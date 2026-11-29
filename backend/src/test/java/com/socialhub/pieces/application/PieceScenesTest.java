@@ -294,6 +294,8 @@ class PieceScenesTest {
 
     @Test
     void aScenePathWithALineBreakIsRefusedInSpanish() {
+        // En Windows, Path.of rechaza el salto de línea antes de llegar a VideoAssembler (InvalidPathException).
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name", "").startsWith("Windows"));
         assertThatThrownBy(() -> new VideoAssembler(new FfmpegService(ffmpeg))
                 .concat(List.of(Path.of("a\nb.mp4")), data.resolve("x.mp4")))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("salto de línea");
