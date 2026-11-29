@@ -24,12 +24,13 @@ class PublicationSoundTest {
     }
 
     @Test
-    void theThreeModesHaveTheirLabelAndNeedTheTrackName() {
+    void theThreeModesHaveTheirLabelAndOnlyTheLitoquesTrackNeedsTheName() {
         assertThat(PublicationSound.of("none", null).mode()).isEqualTo(PublicationSound.Mode.NONE);
         assertThat(PublicationSound.of("litoques_track", " Púa ").label()).isEqualTo("Tema de Litoques en el vídeo: Púa");
         assertThat(PublicationSound.of("network", "Púa").label()).isEqualTo("Elegir en la red: Púa");
-        assertThatThrownBy(() -> PublicationSound.of("network", null)).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Falta el nombre del tema");
+        // El tema de la red es opcional: sin tema, la pieza sale sin sonido y con aviso
+        assertThat(PublicationSound.of("network", null).track()).isNull();
+        assertThat(PublicationSound.of("network", " ").label()).isEqualTo("Elegir en la red");
         assertThatThrownBy(() -> PublicationSound.of("litoques_track", "  ")).hasMessageContaining("Falta el nombre del tema");
         assertThatThrownBy(() -> PublicationSound.of("loud", "x")).hasMessageContaining("Sonido no válido");
         assertThatThrownBy(() -> PublicationSound.of("network", "x".repeat(201))).hasMessageContaining("200 caracteres");

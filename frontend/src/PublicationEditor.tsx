@@ -238,7 +238,9 @@ function SoundPanel({ publication, locked, onSaved }: { publication: Publication
   const [error, setError] = useState<string | null>(null);
   // Si la publicación cambia desde fuera, el selector vuelve a su valor guardado
   useEffect(() => { setMode(current?.mode ?? 'none'); setTrack(current?.track ?? ''); }, [publication.id, current?.mode, current?.track]);
+  // Con «Tema de Litoques» el nombre es obligatorio; con «Elegir en la red» es opcional (decisión 72)
   const needsTrack = mode !== 'none';
+  const trackRequired = mode === 'litoques_track';
   const changed = mode !== (current?.mode ?? 'none') || (needsTrack && track.trim() !== (current?.track ?? ''));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,10 +260,10 @@ function SoundPanel({ publication, locked, onSaved }: { publication: Publication
           </select></label>
         {needsTrack && (
           <label>Nombre del tema
-            <input required disabled={locked || busy} maxLength={200} value={track} onChange={e => setTrack(e.target.value)}
-              placeholder={mode === 'network' ? 'El tema que buscarás en la red' : 'El tema de Litoques'} /></label>
+            <input required={trackRequired} disabled={locked || busy} maxLength={200} value={track} onChange={e => setTrack(e.target.value)}
+              placeholder={mode === 'network' ? 'Opcional: el tema que buscarás en la red' : 'El tema de Litoques'} /></label>
         )}
-        <button className="btn" disabled={locked || busy || !changed || (needsTrack && !track.trim())}>Guardar sonido</button>
+        <button className="btn" disabled={locked || busy || !changed || (trackRequired && !track.trim())}>Guardar sonido</button>
       </form>
       {locked && <p className="src">No se puede cambiar: la publicación ya está programada o publicada.</p>}
       {error && <p className="error" role="alert">{error}</p>}

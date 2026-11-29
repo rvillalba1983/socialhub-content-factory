@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
  * Por ahora solo se guarda y se enseña; el montaje del audio es de otro bloque.
  *
  * @param mode  qué se pide
- * @param track nombre del tema (para que Raúl o Claude lo busquen); obligatorio salvo en {@link Mode#NONE}, donde no hay
+ * @param track nombre del tema (para que Raúl o Claude lo busquen); obligatorio en {@link Mode#LITOQUES_TRACK}; opcional en
+ *              {@link Mode#NETWORK} (sin tema, la pieza sale sin sonido y con aviso); en {@link Mode#NONE} no hay
  */
 @ValueObject
 public record PublicationSound(Mode mode, @Nullable String track) {
@@ -42,7 +43,7 @@ public record PublicationSound(Mode mode, @Nullable String track) {
         if (mode == Mode.NONE) {
             // Sin sonido no hay tema: se descarta el que venga
             name = null;
-        } else if (name == null) {
+        } else if (name == null && mode == Mode.LITOQUES_TRACK) {
             throw new IllegalArgumentException("Falta el nombre del tema: con «" + label(mode, null) + "» hay que decir cuál es.");
         }
         if (name != null && name.length() > MAX_TRACK) {

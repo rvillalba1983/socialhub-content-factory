@@ -228,8 +228,8 @@ class PieceGenerator {
                 throw bad(p, "sonido no válido «" + sound.mode() + "»: usa none (sin sonido), litoques_track (tema de Litoques) "
                         + "o network (elegir en la red)");
             }
-            if (!sound.mode().equals("none") && !notBlank(sound.track())) {
-                throw bad(p, "con el sonido «" + sound.mode() + "» hay que decir el nombre del tema («sonido.tema»)");
+            if (sound.mode().equals("litoques_track") && !notBlank(sound.track())) {
+                throw bad(p, "con el sonido «litoques_track» hay que decir el nombre del tema («sonido.tema»)");
             }
             if (notBlank(sound.track()) && sound.track().strip().length() > 200) {
                 throw bad(p, "el nombre del tema del sonido supera los 200 caracteres");
