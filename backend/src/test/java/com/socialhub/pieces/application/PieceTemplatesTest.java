@@ -366,12 +366,14 @@ class PieceTemplatesTest {
         var sound = new PromoSpec.Sound("network", "Púa");
         var batch = run(piece("historia", "h", "ig", null, null, "material/page 12.png", null, null, null, sound));
         assertThat(batch.pieces().getFirst().sound()).isEqualTo(sound);
-        for (var bad : List.of(new PromoSpec.Sound("loud", "x"), new PromoSpec.Sound("litoques_track", null),
-                new PromoSpec.Sound("network", " "))) {
+        for (var bad : List.of(new PromoSpec.Sound("loud", "x"), new PromoSpec.Sound("litoques_track", null))) {
             assertThatThrownBy(() -> generator.validate(new PromoSpec("salida", null, null,
                     List.of(piece("historia", "h", "ig", null, null, "material/page 12.png", null, null, null, bad))), files))
                     .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("sonido");
         }
+        // «Elegir en la red» sin tema es válido: la pieza sale sin sonido y con aviso (decisión 72)
+        generator.validate(new PromoSpec("salida", null, null,
+                List.of(piece("historia", "h", "ig", null, null, "material/page 12.png", null, null, null, new PromoSpec.Sound("network", " ")))), files);
         assertThat(new PromoSpec.Sound("none", null)).isNotNull();
         generator.validate(new PromoSpec("salida", null, null,
                 List.of(piece("historia", "h", "ig", null, null, "material/page 12.png", null, null, null, new PromoSpec.Sound("none", null)))), files);
