@@ -46,7 +46,7 @@ export function Factory({ data, live, onRefresh }: {
   const [lod, setLod] = useState(1);
   const [zoom, setZoom] = useState(50);
   const [sel, setSel] = useState<Selection>({ type: null, id: null });
-  const [cc, setCc] = useState<{ promo: string; tab: string; hl: string | null; filter?: string } | null>(null);
+  const [cc, setCc] = useState<{ promo: string; tab: string; hl: string | null; filter?: string; edit?: string } | null>(null);
   const [ops, setOps] = useState(false);
   const [claude, setClaude] = useState(false);
   const [copias, setCopias] = useState(false);
@@ -307,7 +307,7 @@ export function Factory({ data, live, onRefresh }: {
   const goPublication = useCallback((id: string) => {
     const pub = data.publications.find(x => x.id === id);
     if (!pub) return;
-    setSel({ type: null, id: null }); setCc({ promo: pub.promotion_id, tab: 'publicaciones', hl: id });
+    setSel({ type: null, id: null }); setCc({ promo: pub.promotion_id, tab: 'publicaciones', hl: id, edit: id });
   }, [data.publications]);
   /** Lleva a la pantalla donde se resuelve una recomendación de «Qué hacer ahora». */
   const goRecommendation = useCallback((t: RecommendationTarget) => {
@@ -591,7 +591,7 @@ export function Factory({ data, live, onRefresh }: {
 
         {cc && ccPromotion && (
           <ControlCenter key={cc.promo + cc.tab + (cc.hl ?? '') + (cc.filter ?? '')} p={ccPromotion} brand={brands.get(ccPromotion.brand_id)} data={data}
-            initialTab={cc.tab} initialFilter={cc.filter} highlight={cc.hl} onClose={() => setCc(null)} onTask={goTask}
+            initialTab={cc.tab} initialFilter={cc.filter} highlight={cc.hl} initialEditing={cc.edit ?? null} onClose={() => setCc(null)} onTask={goTask}
             onEdit={() => { const id = cc.promo; setCc(null); setReg({ kind: 'promotion', id }); }} onMessage={say} />
         )}
         {ops && <ExternalOperations onClose={() => setOps(false)} />}

@@ -65,6 +65,21 @@ beforeEach(() => { vi.spyOn(api, 'publicationQuality').mockResolvedValue({ issue
 // El editor de publicación pide su historial: por defecto, vacío
 beforeEach(() => { vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([]); });
 
+describe('Incidencias de cada publicación en la tarjeta de la promoción (decisión 36)', () => {
+  it('lista las publicaciones con incidencia y abre su ficha al pulsarlas', () => {
+    const onPublication = vi.fn();
+    const onPromotion = vi.fn();
+    const flagged = { id: '2026-10-28-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel',
+      title: 'Un poema corto', scheduled_on: '2026-10-28', scheduled_time: '19:00', status: 'PUBLISH_ERROR',
+      flag: 'Error de Publer' } as unknown as Snapshot['publications'][number];
+    render(<World data={{ ...snapshot, publications: [flagged] }} sel={{ type: null, id: null }} onStation={() => {}} onTask={() => {}}
+      onTaskAction={() => {}} onArmory={() => {}} onPublication={onPublication} onPromotion={onPromotion} onRegister={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Un poema corto/ }));
+    expect(onPublication).toHaveBeenCalledWith('2026-10-28-instagram');
+    expect(onPromotion).not.toHaveBeenCalled();
+  });
+});
+
 describe('World', () => {
   it('pinta las 8 estaciones del anillo y marca la que tiene errores', () => {
     const { container } = render(<World data={snapshot} sel={{ type: null, id: null }} onStation={() => {}} onTask={() => {}}

@@ -23,12 +23,14 @@ const FILTERS: [string, string][] = [
   ['PUBLISHED', 'Publicadas'], ['issues', 'Con incidencia'],
 ];
 
-export function ControlCenter({ p, brand, data, initialTab, initialFilter = 'all', highlight, onClose, onTask, onEdit, onMessage }: {
+export function ControlCenter({ p, brand, data, initialTab, initialFilter = 'all', highlight, initialEditing = null, onClose, onTask, onEdit, onMessage }: {
   p: Promotion; brand?: Brand; data: Snapshot; initialTab: string; initialFilter?: string; highlight: string | null;
+  /** Publicación que se abre directamente en su ficha editable (desde la tarjeta de la promoción, decisión 36). */
+  initialEditing?: string | null;
   onClose: () => void; onTask: (id: string) => void; onEdit: () => void; onMessage?: (message: string) => void;
 }) {
   /** Publicación abierta en el editor: su id, «new» para una nueva o null. */
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(initialEditing);
   /** Propuesta que se está rechazando (pide el motivo). */
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

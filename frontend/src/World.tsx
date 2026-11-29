@@ -85,7 +85,7 @@ export function World({ data, sel, onStation, onTask, onTaskAction, onArmory, on
         style={{ left: TR.x0 + 175, top: TR.y0 + 85, width: TR.x1 - TR.x0 - 350, height: HUB_H,
           ...(dense ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, ['--rows' as string]: rows } : {}) }}>
         {data.promotions.map(p => (
-          <PromotionCard key={p.id} p={p} brand={brands.get(p.brand_id)} data={data} onOpen={() => onPromotion(p.id)} />
+          <PromotionCard key={p.id} p={p} brand={brands.get(p.brand_id)} data={data} onOpen={() => onPromotion(p.id)} onPublication={onPublication} />
         ))}
         {data.promotions.length === 0 && (
           <article className="promo welcome">
@@ -151,7 +151,9 @@ function Track({ data, brandOf }: { data: Snapshot; brandOf: (p?: string | null)
   );
 }
 
-function PromotionCard({ p, brand, data, onOpen }: { p: Promotion; brand?: Brand; data: Snapshot; onOpen: () => void }) {
+function PromotionCard({ p, brand, data, onOpen, onPublication }: {
+  p: Promotion; brand?: Brand; data: Snapshot; onOpen: () => void; onPublication?: (id: string) => void;
+}) {
   const pubs = data.publications.filter(x => x.promotion_id === p.id);
   const count = (codes: PublicationStatus[]) => pubs.filter(x => codes.includes(x.status)).length;
   const groups: [string, number, string][] = ([
@@ -166,7 +168,8 @@ function PromotionCard({ p, brand, data, onOpen }: { p: Promotion; brand?: Brand
   const total = groups.reduce((a, g) => a + g[1], 0) || 1;
   const today = data.now.slice(0, 10);
   const next = pubs.find(x => x.scheduled_on >= today && x.status !== 'PUBLISHED' && x.status !== 'CANCELLED');
-  const incidents = pubs.filter(x => x.flag || x.status === 'PUBLISH_ERROR').length
+  const incidentPubs = pubs.filter(x => x.flag || x.status === 'PUBLISH_ERROR');
+  const incidents = incidentPubs.length
     + data.tasks.filter(t => t.promotion_id === p.id && t.status === 'FAILED').length;
   const waitingRaul = data.tasks.filter(t => (t.promotion_id === p.id || !t.promotion_id) && t.human
     && t.status !== 'COMPLETED' && t.status !== 'CANCELLED').length;
@@ -200,6 +203,19 @@ function PromotionCard({ p, brand, data, onOpen }: { p: Promotion; brand?: Brand
         <div className={incidents ? 'bad' : ''}><small>Incidencias</small><b>{incidents}</b></div>
         <div><small>Esperan a Raúl</small><b>{waitingRaul}</b></div>
       </div>
+      {incidentPubs.length > 0 && (
+        <ul className="incidents only-3" aria-label="Publicaciones con incidencia">
+          {incidentPubs.slice(0, 3).map(x => (
+            <li key={x.id}>
+              <button type="button" className="incident" title={x.flag ?? 'Error de publicación'}
+                onClick={e => { e.stopPropagation(); (onPublication ?? onOpen)(x.id); }}>
+                <small>Aviso</small> {x.title}
+              </button>
+            </li>
+          ))}
+          {incidentPubs.length > 3 && <li><small>y {incidentPubs.length - 3} más en el centro de control</small></li>}
+        </ul>
+      )}
       <button className="open-cc" onClick={e => { e.stopPropagation(); onOpen(); }}>Abrir centro de control →</button>
     </article>
   );
