@@ -1247,6 +1247,22 @@ describe('Propuestas de la semana', () => {
   });
 });
 
+describe('Filtro de Aprobadas', () => {
+  it('muestra solo las publicaciones aprobadas', () => {
+    const approved: Publication = {
+      id: '2030-11-20-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel', title: 'Versos aprobados',
+      scheduled_on: '2030-11-20', scheduled_time: '19:00', timezone: 'Europe/Madrid', status: 'APPROVED', route: 'Publer',
+      note: '', demo: false,
+    };
+    const draft: Publication = { ...approved, id: '2030-11-21-instagram', title: 'Borrador suelto', scheduled_on: '2030-11-21', status: 'DRAFT' };
+    render(<ControlCenter p={snapshot.promotions[0]} data={{ ...snapshot, publications: [approved, draft] }} initialTab="publicaciones"
+      highlight={null} onClose={() => {}} onTask={() => {}} onEdit={() => {}} onMessage={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobadas' }));
+    expect(screen.getByText('Versos aprobados')).toBeInTheDocument();
+    expect(screen.queryByText('Borrador suelto')).not.toBeInTheDocument();
+  });
+});
+
 describe('Copias', () => {
   const list = {
     local_folder: '/datos/copias', folder_available: false, keep: 14,

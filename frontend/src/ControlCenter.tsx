@@ -19,7 +19,7 @@ const TABS: [string, string][] = [
 ];
 
 const FILTERS: [string, string][] = [
-  ['all', 'Todas'], ['PROPOSAL', 'Propuestas'], ['pending', 'Pendientes'], ['IN_REVIEW', 'En revisión'], ['SCHEDULED', 'Programadas'],
+  ['all', 'Todas'], ['PROPOSAL', 'Propuestas'], ['pending', 'Pendientes'], ['IN_REVIEW', 'En revisión'], ['APPROVED', 'Aprobadas'], ['SCHEDULED', 'Programadas'],
   ['PUBLISHED', 'Publicadas'], ['issues', 'Con incidencia'],
 ];
 
