@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.socialhub.platform.DomainException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PublicationTest {
@@ -119,5 +121,58 @@ class PublicationTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Publication.Details(Platform.TIKTOK, "Reel", "T", LocalDate.of(2026, 11, 2),
                 LocalTime.NOON, "Marte/Olympus", "Publer", null, null, null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theHistoryNamesWhoChangedEachStatus() {
+        Publication p = at(PublicationStatus.APPROVED);
+        p.changeStatus(PublicationStatus.SCHEDULED, Instant.parse("2026-10-01T00:00:00Z"), HALF_HOUR);
+        p.moveTo(PublicationStatus.PUBLISHING);
+        List<Publication.StatusChange> changes = p.drainPendingChanges();
+        assertThat(changes).extracting(Publication.StatusChange::actor)
+                .containsExactly(Publication.ACTOR_RAUL, Publication.ACTOR_SOCIALHUB);
+        assertThat(changes.get(0).from()).isEqualTo(PublicationStatus.APPROVED);
+        assertThat(changes.get(0).to()).isEqualTo(PublicationStatus.SCHEDULED);
+        assertThat(p.drainPendingChanges()).isEmpty();
+    }
+
+    @Test
+    void reschedulingAScheduledPublicationNeedsTheMarginAndKeepsItScheduled() {
+        Publication p = at(PublicationStatus.SCHEDULED);
+        Instant now = Instant.parse("2026-10-01T07:50:00Z");
+        // 10:00 en Madrid son las 08:00Z: solo quedan 10 minutos de margen
+        assertThatThrownBy(() -> p.reschedule(LocalDate.of(2026, 10, 1), LocalTime.of(10, 0), now, HALF_HOUR))
+                .isInstanceOf(DomainException.class).hasMessageContaining("al menos a");
+        assertThat(p.getScheduledOn()).isEqualTo(LocalDate.of(2026, 11, 2));
+        assertThat(p.drainPendingChanges()).isEmpty();
+
+        p.reschedule(LocalDate.of(2026, 11, 3), LocalTime.of(20, 0), now, HALF_HOUR);
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
+        assertThat(p.getScheduledOn()).isEqualTo(LocalDate.of(2026, 11, 3));
+        assertThat(p.getScheduledTime()).isEqualTo(LocalTime.of(20, 0));
+        List<Publication.StatusChange> changes = p.drainPendingChanges();
+        assertThat(changes).hasSize(1);
+        assertThat(changes.get(0).from()).isEqualTo(PublicationStatus.SCHEDULED);
+        assertThat(changes.get(0).to()).isEqualTo(PublicationStatus.SCHEDULED);
+        assertThat(changes.get(0).actor()).isEqualTo(Publication.ACTOR_RAUL);
+        assertThat(changes.get(0).reason()).contains("2026-11-02").contains("2026-11-03");
+    }
+
+    @Test
+    void anApprovedPublicationChangesDateWithoutMarginAndAPublishedOneNever() {
+        Publication p = at(PublicationStatus.APPROVED);
+        p.reschedule(LocalDate.of(2026, 10, 2), LocalTime.of(9, 0), Instant.parse("2026-10-01T23:59:00Z"), HALF_HOUR);
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.APPROVED);
+        assertThat(p.getScheduledOn()).isEqualTo(LocalDate.of(2026, 10, 2));
+        assertThatThrownBy(() -> at(PublicationStatus.PUBLISHED).reschedule(LocalDate.of(2026, 10, 2), LocalTime.of(9, 0),
+                Instant.parse("2026-10-01T23:59:00Z"), HALF_HOUR)).isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void hasMarginSaysWhetherThereIsTimeLeftForTheMargin() {
+        Publication p = at(PublicationStatus.APPROVED);
+        // 2 de noviembre a las 19:00 en Madrid son las 18:00Z
+        assertThat(p.hasMargin(Instant.parse("2026-11-02T17:00:00Z"), HALF_HOUR)).isTrue();
+        assertThat(p.hasMargin(Instant.parse("2026-11-02T17:45:00Z"), HALF_HOUR)).isFalse();
     }
 }

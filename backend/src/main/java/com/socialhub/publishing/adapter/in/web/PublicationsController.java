@@ -111,6 +111,31 @@ class PublicationsController implements PublicationsApi {
     }
 
     @Override
+    public ResponseEntity<PublicationDto> reschedulePublication(String publicationId, String requestGuard,
+                                                                com.socialhub.api.model.PublicationRescheduleDto reschedule) {
+        var moved = service.reschedule(publicationId, reschedule.getNewOn(),
+                java.time.LocalTime.parse(reschedule.getNewTime(), PublicationWebMapper.HH_MM));
+        return ResponseEntity.ok(mapper.toDto(moved));
+    }
+
+    @Override
+    public ResponseEntity<List<com.socialhub.api.model.PublicationStatusChangeEntryDto>> getPublicationStatusHistory(
+            String publicationId) {
+        return ResponseEntity.ok(queries.statusHistory(publicationId).stream().map(this::toHistoryDto).toList());
+    }
+
+    private com.socialhub.api.model.PublicationStatusChangeEntryDto toHistoryDto(
+            com.socialhub.publishing.domain.Publication.StatusChange change) {
+        var dto = new com.socialhub.api.model.PublicationStatusChangeEntryDto();
+        dto.setAt(change.at() == null ? null : change.at().atOffset(ZoneOffset.UTC));
+        dto.setFrom(change.from() == null ? null : PublicationStatusDto.valueOf(change.from().name()));
+        dto.setTo(PublicationStatusDto.valueOf(change.to().name()));
+        dto.setActor(change.actor());
+        dto.setReason(change.reason());
+        return dto;
+    }
+
+    @Override
     public ResponseEntity<PublicationFileListDto> listPublicationFiles(String publicationId) {
         return ResponseEntity.ok(new PublicationFileListDto(queries.files(publicationId).stream().map(mapper::toDto).toList()));
     }

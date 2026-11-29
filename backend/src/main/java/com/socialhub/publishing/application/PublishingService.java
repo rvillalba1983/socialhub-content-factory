@@ -145,6 +145,28 @@ class PublishingService implements PublishingCommands {
                 p.getRoute(), p.getNote(), p.getCaption(), p.getHashtags()));
     }
 
+    /**
+     * Cambia la fecha en un solo paso. Lo que puede fallar se comprueba antes de tocar nada. Si está programada, se
+     * retira primero el encargo anterior (con la hora vieja, que es la que busca la vía), luego se cambia la fecha y se
+     * vuelve a programar.
+     */
+    @Transactional
+    @Override
+    public Publication reschedule(String id, java.time.LocalDate day, java.time.LocalTime time) {
+        Publication publication = find(id);
+        java.time.Instant now = clock.instant();
+        java.time.Duration margin = settings.minMarginFor(publication.getPlatform().name());
+        publication.checkReschedule(day, time, now, margin);
+        boolean scheduled = publication.getStatus() == PublicationStatus.SCHEDULED;
+        if (scheduled && !mode.isDemo()) engine.stop(publication, "Raúl ha cambiado la fecha");
+        publication.reschedule(day, time, now, margin);
+        if (scheduled && !mode.isDemo()) engine.start(publication);
+        if (MANUAL_FLAG.equals(publication.getFlag()) && publication.hasMargin(now, margin)) publication.flag(null);
+        publications.save(publication);
+        events.publishEvent(new FactoryChanged("publication", id));
+        return publication;
+    }
+
     /** Raúl da por resuelta la incidencia anotada. */
     @Transactional
     @Override
@@ -354,7 +376,7 @@ class PublishingService implements PublishingCommands {
                 publications.save(p);
                 continue;
             }
-            p.moveTo(PublicationStatus.APPROVED);
+            p.moveTo(PublicationStatus.APPROVED, com.socialhub.publishing.domain.Publication.ACTOR_CLAUDE);
             publications.save(p);
             count++;
         }

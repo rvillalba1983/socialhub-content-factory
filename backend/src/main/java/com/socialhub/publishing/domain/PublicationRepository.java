@@ -28,5 +28,9 @@ public interface PublicationRepository {
 
     boolean exists(String id);
 
+    /** Guarda la publicación y anota en su historial los cambios pendientes. */
     Publication save(Publication publication);
+
+    /** Historial de una publicación, del más antiguo al más reciente. */
+    List<Publication.StatusChange> historyOf(String publicationId);
 }

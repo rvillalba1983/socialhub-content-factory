@@ -233,6 +233,14 @@ class PublishingQueriesService implements PublishingQueries {
     @Override
     public java.util.Optional<Publication> find(String id) { return publications.findById(id); }
 
+    @Override
+    public List<Publication.StatusChange> statusHistory(String publicationId) {
+        if (publications.findById(publicationId).isEmpty()) {
+            throw new com.socialhub.platform.NotFoundException("No existe la publicación " + publicationId);
+        }
+        return publications.historyOf(publicationId);
+    }
+
     /** Publicaciones de una promoción entre dos fechas (incluidas), por fecha y hora. */
     @Override
     public List<Publication> between(String promotionId, java.time.LocalDate from, java.time.LocalDate to) {
