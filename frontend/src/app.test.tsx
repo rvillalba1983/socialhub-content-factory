@@ -62,6 +62,8 @@ const snapshot: Snapshot = {
 afterEach(() => vi.restoreAllMocks());
 // El panel de calidad de cada publicación pide sus avisos: por defecto, ninguno
 beforeEach(() => { vi.spyOn(api, 'publicationQuality').mockResolvedValue({ issues: [], open: 0 }); });
+// El editor de publicación pide su historial: por defecto, vacío
+beforeEach(() => { vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([]); });
 
 describe('World', () => {
   it('pinta las 8 estaciones del anillo y marca la que tiene errores', () => {
@@ -1244,6 +1246,35 @@ describe('Propuestas de la semana', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pedir propuestas a Claude' }));
     await waitFor(() => expect(order).toHaveBeenCalledWith('p', expect.objectContaining({ type: 'WEEKLY_PROPOSALS' })));
+  });
+});
+
+describe('Cambiar fecha, historial y motivos (decisión 39)', () => {
+  const scheduled: Publication = {
+    id: '2030-11-18-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel', title: 'Tres versos',
+    scheduled_on: '2030-11-18', scheduled_time: '19:00', timezone: 'Europe/Madrid', status: 'SCHEDULED', route: 'Publer',
+    note: '', demo: false,
+  };
+
+  it('cambia la fecha en un solo paso, explica los cambios bloqueados y muestra el historial', async () => {
+    vi.spyOn(api, 'publicationFiles').mockResolvedValue({ items: [] });
+    const history = vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([
+      { at: '2030-11-10T09:00:00Z', from: 'APPROVED', to: 'SCHEDULED', actor: 'Raúl' },
+      { at: '2030-11-10T09:05:00Z', from: 'SCHEDULED', to: 'SCHEDULED', actor: 'Raúl', reason: 'Fecha: 2030-11-18 19:00 → 2030-11-19 20:00' },
+    ]);
+    const reschedule = vi.spyOn(api, 'reschedulePublication').mockResolvedValue({ ...scheduled, scheduled_on: '2030-11-19', scheduled_time: '20:00:00' });
+    const onSaved = vi.fn();
+    render(<PublicationEditor promotionId="p" publication={scheduled} onClose={() => {}} onSaved={onSaved} />);
+
+    fireEvent.change(screen.getByLabelText('Nueva fecha'), { target: { value: '2030-11-19' } });
+    fireEvent.change(screen.getByLabelText('Nueva hora'), { target: { value: '20:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
+    await waitFor(() => expect(reschedule).toHaveBeenCalledWith('2030-11-18-instagram', { new_on: '2030-11-19', new_time: '20:00' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.anything(), 'Fecha cambiada'));
+
+    expect(history).toHaveBeenCalledWith('2030-11-18-instagram');
+    expect(await screen.findByText(/Fecha: 2030-11-18 19:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Para revisarla, primero tiene que estar en «Borrador»/)).toBeInTheDocument();
   });
 });
 
