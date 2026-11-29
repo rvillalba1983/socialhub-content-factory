@@ -978,7 +978,8 @@ describe('Encargos a Claude', () => {
       daily_limit: 10, used_today: 3, models: [
         { type: 'RESEARCH' as const, label: 'Investigación', model: 'SONNET' as const, on_pc: false },
         { type: 'WEEKLY_BALANCE' as const, label: 'Balance semanal', model: 'OPUS' as const, on_pc: false },
-        { type: 'PUBLER_SCHEDULE' as const, label: 'Programar en Publer', model: 'SONNET' as const, on_pc: true },
+        { type: 'PUBLER_SCHEDULE' as const, label: 'Programar en Publer', model: 'SONNET' as const, on_pc: true, automatic: true },
+        { type: 'PUBLER_CANCEL' as const, label: 'Cancelar en Publer', model: 'SONNET' as const, on_pc: true, automatic: false },
       ],
     };
     vi.spyOn(api, 'aiSettings').mockResolvedValue(settings);
@@ -998,10 +999,13 @@ describe('Encargos a Claude', () => {
     fireEvent.change(screen.getByLabelText(/Encargos al día/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ daily_limit: 5, models: [
-      { type: 'RESEARCH', model: 'SONNET' }, { type: 'WEEKLY_BALANCE', model: 'OPUS' }, { type: 'PUBLER_SCHEDULE', model: 'SONNET' },
+      { type: 'RESEARCH', model: 'SONNET' }, { type: 'WEEKLY_BALANCE', model: 'OPUS' }, { type: 'PUBLER_SCHEDULE', model: 'SONNET' }, { type: 'PUBLER_CANCEL', model: 'SONNET' },
     ] }));
     // Los encargos con Chrome en el PC no se piden a mano
     expect(screen.getByText(/con Chrome en tu PC; no cuenta en el límite/)).toBeInTheDocument();
+    // «Cancelar en Publer» no es automático: también va con Chrome, pero sí cuenta en el límite
+    expect(screen.getByText('· con Chrome en tu PC')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Cancelar en Publer/ })).toBeNull();
     expect(screen.queryByRole('option', { name: /Programar en Publer/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Qué tiene que hacer'), { target: { value: 'Salas de poesía' } });
