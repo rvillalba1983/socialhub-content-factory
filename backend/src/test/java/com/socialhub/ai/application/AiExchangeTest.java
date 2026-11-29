@@ -201,6 +201,27 @@ class AiExchangeTest {
     }
 
     @Test
+    @Order(9)
+    void theLastResultWinsEvenAfterClaudeAskedForHelp() throws Exception {
+        write(put("/api/ai/settings"), "{\"daily_limit\":10,\"models\":[{\"type\":\"RESEARCH\",\"model\":\"SONNET\"}]}")
+                .andExpect(status().isOk());
+        String asked = order("Librerías con poesía en Granada");
+        waitFor(() -> "WAITING".equals(task(asked).get("status").asString()), "encargo enviado");
+        result(asked, """
+                {"contract":"socialhub.task-result","version":1,"taskId":"%s","status":"needs_human","outputs":{},
+                 "error":"¿Incluyo librerías de Málaga?","agent":{"runtime":"tarea programada en la nube"}}"""
+                .formatted(asked));
+        waitFor(() -> task(asked).get("human").asBoolean(), "Claude pide ayuda");
+        result(asked, """
+                {"contract":"socialhub.task-result","version":1,"taskId":"%s","status":"completed",
+                 "outputs":{"summary":"4 librerías","report":"# Librerías"},
+                 "agent":{"runtime":"tarea programada en la nube","model":"sonnet"},
+                 "startedAt":"2026-11-02T10:00:00Z","finishedAt":"2026-11-02T10:02:00Z"}""".formatted(asked));
+        waitFor(() -> "COMPLETED".equals(task(asked).get("status").asString()), "el último resultado vale");
+        assertThat(task(asked).get("result").asString()).startsWith("4 librerías");
+    }
+
+    @Test
     @Order(7)
     void whenTheOrdersFolderIsMissingTheOrderWaitsBlocked() throws Exception {
         Path away = drive.resolve("DeLito/encargos-fuera");

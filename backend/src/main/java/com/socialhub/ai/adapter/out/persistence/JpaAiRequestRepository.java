@@ -38,6 +38,12 @@ class JpaAiRequestRepository implements AiRequestRepository {
     }
 
     @Override
+    public Optional<AiRequest> latestNeedsHumanOf(String taskId) {
+        return jpa.findFirstByTaskIdAndStatusOrderBySentAtDesc(taskId, AiRequest.Status.NEEDS_HUMAN)
+                .map(AiRequestEntity::toDomain);
+    }
+
+    @Override
     public Optional<AiRequest> latestWithdrawnOf(String taskId) {
         return jpa.findFirstByTaskIdAndStatusOrderBySentAtDesc(taskId, AiRequest.Status.WITHDRAWN)
                 .map(AiRequestEntity::toDomain);

@@ -283,6 +283,13 @@ class ProductionService implements ProductionOrders, ProductionTasks, Production
         return tasks.findById(taskId).filter(Task::isWaitingForAi).map(ProductionService::toAiTask);
     }
 
+    /** Como {@link #waitingAiTask}, también si Claude ya pidió ayuda (decisión 74). */
+    @Transactional(readOnly = true)
+    @Override
+    public java.util.Optional<AiTask> awaitingAiResult(String taskId) {
+        return tasks.findById(taskId).filter(Task::isAwaitingAiResult).map(ProductionService::toAiTask);
+    }
+
     @Transactional
     @Override
     public void delegateToAi(String taskId, String model, String reason) {

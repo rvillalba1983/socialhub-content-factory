@@ -58,6 +58,9 @@ public interface ProductionAiTasks {
     /** El encargo que espera un resultado de Claude, si lo hay con ese identificador. */
     Optional<AiTask> waitingAiTask(String taskId);
 
+    /** Como {@link #waitingAiTask}, pero también si Claude ya pidió ayuda: el siguiente resultado lo cierra (decisión 74). */
+    Optional<AiTask> awaitingAiResult(String taskId);
+
     void delegateToAi(String taskId, String model, String reason);
 
     void keepQueued(String taskId, String reason);
