@@ -166,6 +166,8 @@ button:disabled{opacity:.4;cursor:default}
 .vp[data-lod="1"] .min-2,.vp[data-lod="1"] .only-2,.vp[data-lod="1"] .only-3{display:none}
 .vp[data-lod="2"] .only-1,.vp[data-lod="2"] .only-3{display:none}
 .vp[data-lod="3"] .only-1,.vp[data-lod="3"] .only-2{display:none}
+/* Nivel 3: cada tarea se ve solo por su título; el resto (agente, progreso, motivo, pasos) está en su panel (decisión 76) */
+.vp[data-lod="3"] .tk > :not(.tk-top){display:none}
 .kpi.k-run{--c:var(--run)}.kpi.k-wait{--c:var(--wait)}.kpi.k-block{--c:var(--block)}.kpi.k-err{--c:var(--err)}
 .kpi.zero{--c:var(--line-2)}
 

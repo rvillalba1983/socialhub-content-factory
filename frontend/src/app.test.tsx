@@ -65,6 +65,18 @@ beforeEach(() => { vi.spyOn(api, 'publicationQuality').mockResolvedValue({ issue
 // El editor de publicación pide su historial: por defecto, vacío
 beforeEach(() => { vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([]); });
 
+describe('Tareas en el mapa (decisión 76)', () => {
+  it('cada tarea de una estación lleva su título y al pulsarla abre su panel', () => {
+    const onTask = vi.fn();
+    const { container } = render(<World data={snapshot} sel={{ type: null, id: null }} onStation={() => {}} onTask={onTask}
+      onTaskAction={() => {}} onArmory={() => {}} onPromotion={() => {}} onRegister={() => {}} />);
+    const row = container.querySelector('li.tk') as HTMLElement;
+    expect(row.querySelector('.tk-title')).toHaveTextContent('Tarea de prueba');
+    fireEvent.click(row);
+    expect(onTask).toHaveBeenCalledWith('t13');
+  });
+});
+
 describe('Incidencias de cada publicación en la tarjeta de la promoción (decisión 36)', () => {
   it('lista las publicaciones con incidencia y abre su ficha al pulsarlas', () => {
     const onPublication = vi.fn();
