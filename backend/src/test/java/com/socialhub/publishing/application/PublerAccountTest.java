@@ -91,8 +91,15 @@ class PublerAccountTest {
     static void folders() throws Exception {
         orders = Files.createDirectories(drive.resolve("marcas/encargos"));
         approved = Files.createDirectories(drive.resolve("marcas/aprobados"));
-        // Solo importa la extensión: la comprobación de calidad no abre los vídeos
-        video = Files.write(approved.resolve("pieza.mp4"), new byte[] {0, 0, 0, 24, 'f', 't', 'y', 'p'});
+        // La comprobación de calidad abre los vídeos de TikTok: uno real, vertical 9:16 y con imagen
+        // (misma carpeta de FFmpeg que las pruebas de piezas: la librería recuerda dónde lo extrajo en esta JVM)
+        Path data = Path.of("target", "test-ffmpeg").toAbsolutePath();
+        var ffmpeg = new com.socialhub.tools.adapter.out.ffmpeg.FfmpegTool(
+                new com.socialhub.platform.process.SafeProcess(com.socialhub.platform.observability.ExternalCalls.unobserved()),
+                new com.socialhub.platform.AppPaths(new com.socialhub.platform.SocialHubProperties(data.toString(), null, null, null)));
+        video = approved.resolve("pieza.mp4");
+        ffmpeg.run("prueba", List.of("-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1080x1920:rate=30:duration=3",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", video.toString()), Duration.ofMinutes(2));
     }
 
     @Test
