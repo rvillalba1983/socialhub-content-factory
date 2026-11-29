@@ -65,10 +65,19 @@ class AiSkillsTest {
         assertThat(AiSkills.forOrder(AiRequestType.BRAND_KIT, Map.of())).containsExactly("brand-profile", "design-and-templates", "dataviz",
                 "frontend-design");
         for (AiRequestType type : List.of(AiRequestType.WEEKLY_BALANCE, AiRequestType.RESEARCH, AiRequestType.WEEKLY_PROPOSALS,
-                AiRequestType.PUBLER_SCHEDULE, AiRequestType.PUBLISH_CHECK, AiRequestType.PUBLIC_LINK, AiRequestType.CALENDAR_READ,
+                AiRequestType.PUBLER_SCHEDULE, AiRequestType.PUBLER_CANCEL, AiRequestType.PUBLISH_CHECK, AiRequestType.PUBLIC_LINK, AiRequestType.CALENDAR_READ,
                 AiRequestType.METRICS_READ)) {
             assertThat(AiSkills.forOrder(type, lot(publication("INSTAGRAM", "Carrusel")))).as(type.name()).isEmpty();
         }
+    }
+
+    @Test
+    void cancelInPublerCarriesItsOwnFixedRuleAndTheOthersDoNot() {
+        assertThat(AiStandingRules.forType(AiRequestType.PUBLER_CANCEL)).contains(AiStandingRules.PUBLER_CANCEL_ONLY, AiStandingRules.NEVER_SILENT)
+                .doesNotContain(AiStandingRules.NO_AI_IMAGES);
+        assertThat(AiStandingRules.PUBLER_CANCEL_ONLY).contains("SOLO la entrada indicada").contains("needs_human")
+                .contains("nunca programes ni publiques");
+        assertThat(AiStandingRules.forType(AiRequestType.PUBLER_SCHEDULE)).doesNotContain(AiStandingRules.PUBLER_CANCEL_ONLY);
     }
 
     @Test

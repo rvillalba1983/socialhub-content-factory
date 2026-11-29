@@ -59,6 +59,12 @@ class PublishingEngine {
     static final Duration RECHECK = Duration.ofMinutes(5);
     static final String LATE_FLAG = "Posible duplicado: ";
     static final String STILL_SCHEDULED = "Estaba programada en ";
+    /** Cancelada en SocialHub: el encargo «Cancelar en Publer» está pedido y aún no ha vuelto (decisión 66). */
+    static final String PENDING_REMOVAL_FLAG = "Pendiente de borrar en Publer";
+    /** Claude borró la entrada de Publer. */
+    static final String REMOVED_FLAG = "Cancelada en Publer";
+    /** Claude no encontró la entrada en Publer: se revisa a mano. */
+    static final String NOT_FOUND_FLAG = "No aparece en Publer; revísalo a mano";
     static final String ERROR_FLAG = "Error de publicación: ";
     static final String HELD_FLAG = "Retenida: ";
     /** Cada cuánto se vuelve a probar una publicación retenida (se habrá indicado la cuenta o habrá salido alguna). */
@@ -153,8 +159,19 @@ class PublishingEngine {
                     removed = false;
                     job.note(now, route + ": no se pudo quitar (" + e.getMessage() + ")");
                 }
+                boolean requested = false;
+                if (!removed && owner != null) {
+                    try {
+                        requested = owner.requestRemoval(p, job);
+                    } catch (RuntimeException e) {
+                        job.note(now, route + ": no se pudo pedir que la quiten (" + e.getMessage() + ")");
+                    }
+                }
                 if (removed) {
                     job.note(now, "Quitada de " + route);
+                } else if (requested) {
+                    p.flag(PENDING_REMOVAL_FLAG);
+                    job.note(now, "Sigue programada en " + route + ": se ha pedido a Claude que la borre allí");
                 } else {
                     p.flag(STILL_SCHEDULED + route + ": bórrala allí a mano");
                     job.note(now, "Sigue programada en " + route + ": hay que borrarla allí a mano");
@@ -189,6 +206,7 @@ class PublishingEngine {
     /** Incidencias que anota el motor: al volver a programarla se quitan. */
     static boolean ownFlag(@Nullable String flag) {
         return flag != null && (flag.startsWith(LATE_FLAG) || flag.startsWith(STILL_SCHEDULED)
+                || flag.startsWith(PENDING_REMOVAL_FLAG) || flag.startsWith(REMOVED_FLAG) || flag.startsWith(NOT_FOUND_FLAG)
                 || flag.startsWith(ERROR_FLAG) || flag.startsWith(HELD_FLAG) || flag.startsWith(OFFICIAL_FLAG)
                 || flag.startsWith(DOUBT_FLAG) || flag.startsWith(DELAY_FLAG)
                 || flag.startsWith(PublishingService.MANUAL_FLAG));
@@ -231,6 +249,45 @@ class PublishingEngine {
         Publication p = publications.findById(publicationId).orElse(null);
         if (p == null) return null;
         return lateFlag(job, p, taskId, clock.instant());
+    }
+
+    // ------------------------------------------------------------------ «Cancelar en Publer» (decisión 66)
+
+    /** El aviso es de este borrado (pendiente o «bórrala allí a mano»): el resultado solo toca ese aviso, nunca otro. */
+    private static boolean removalFlag(@Nullable String flag) {
+        return flag != null && (flag.startsWith(PENDING_REMOVAL_FLAG) || flag.startsWith(STILL_SCHEDULED + "Publer"));
+    }
+
+    private @Nullable String removalResult(String publicationId, @Nullable String newFlag, String note) {
+        Publication p = publications.findById(publicationId).orElse(null);
+        if (p == null) return null;
+        jobs.find(publicationId).ifPresent(job -> {
+            job.note(clock.instant(), note);
+            jobs.save(job);
+        });
+        if (removalFlag(p.getFlag())) {
+            p.flag(newFlag);
+            publications.save(p);
+        }
+        changed(publicationId);
+        return note;
+    }
+
+    /** Claude borró la entrada de Publer: queda «Cancelada en Publer» y se quita el aviso «bórrala allí a mano». */
+    @Nullable String removedInPubler(String publicationId) {
+        return removalResult(publicationId, REMOVED_FLAG, "Borrada en Publer por Claude");
+    }
+
+    /** No aparece en Publer: se revisa a mano. */
+    @Nullable String notFoundInPubler(String publicationId) {
+        return removalResult(publicationId, NOT_FOUND_FLAG, "No aparece en Publer: revísalo a mano");
+    }
+
+    /** Claude no pudo borrarla (falló, pidió ayuda o ya estaba publicada): se mantiene «bórrala allí a mano», con el motivo. */
+    @Nullable String removalFailed(String publicationId, String reason) {
+        String why = reason.length() > 300 ? reason.substring(0, 300) + "…" : reason;
+        return removalResult(publicationId, STILL_SCHEDULED + "Publer: bórrala allí a mano (" + why + ")",
+                "No se pudo borrar en Publer: " + why);
     }
 
     /** SocialHub canceló sin enviarlo el encargo que esperaba el trabajo: se sigue por otra vía en vez de esperar una tarea cancelada. */

@@ -1605,7 +1605,7 @@ export interface components {
          * @description Tipo de encargo a Claude
          * @enum {string}
          */
-        AiRequestType: "WEEKLY_SPEC" | "CAPTIONS" | "WEEKLY_BALANCE" | "RESEARCH" | "QUALITY_REVIEW" | "WEEKLY_PROPOSALS" | "PUBLER_SCHEDULE" | "PUBLISH_CHECK" | "CALENDAR_READ" | "METRICS_READ" | "PUBLIC_LINK" | "BRAND_KIT";
+        AiRequestType: "WEEKLY_SPEC" | "CAPTIONS" | "WEEKLY_BALANCE" | "RESEARCH" | "QUALITY_REVIEW" | "WEEKLY_PROPOSALS" | "PUBLER_SCHEDULE" | "PUBLER_CANCEL" | "PUBLISH_CHECK" | "CALENDAR_READ" | "METRICS_READ" | "PUBLIC_LINK" | "BRAND_KIT";
         AiTypeModel: {
             type: components["schemas"]["AiRequestType"];
             label: string;

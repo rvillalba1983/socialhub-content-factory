@@ -280,8 +280,8 @@ class PublishingEngineTest {
 
         write(post("/api/publications/" + id + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
         assertThat(job(id).get("status").asString()).isEqualTo("CANCELLED");
-        assertThat(publication(id).get("flag").asString()).startsWith("Estaba programada en Publer");
-        assertThat(alerts()).anyMatch(a -> a.get("target_id").asString().equals(id));
+        // Estaba en Publer: SocialHub pide a Claude que la borre allí (decisión 66) y mientras tanto lo dice
+        assertThat(publication(id).get("flag").asString()).isEqualTo("Pendiente de borrar en Publer");
 
         write(delete("/api/publications/" + id + "/flag"), "").andExpect(status().isNoContent());
         JsonNode cleared = publication(id);
@@ -330,6 +330,133 @@ class PublishingEngineTest {
         assertThat(m.get("attempts").asInt()).isEqualTo(2);
         assertThat(m.has("views") && !m.get("views").isNull()).isFalse();
         CLOCK.reset();
+    }
+
+    // ---------------------------------------------------------------- «Cancelar en Publer» (decisión 66)
+
+    @Test
+    @Order(7)
+    void cancellingWhatWasScheduledInPublerAsksClaudeToDeleteItAndEachResultLeavesItsMark() throws Exception {
+        CLOCK.reset();
+        // Estos encargos sí cuentan en el límite diario (no son automáticos): se sube para que salgan
+        write(put("/api/ai/settings"), "{\"daily_limit\":50,\"models\":[]}").andExpect(status().isOk());
+        String deleted = scheduledInPubler("13:00");
+        String missing = scheduledInPubler("14:00");
+        String published = scheduledInPubler("15:00");
+        String failed = scheduledInPubler("16:00");
+        for (String id : List.of(deleted, missing, published, failed)) cancel(id);
+
+        // Cada una deja UN encargo, con la cuenta, la hora y el texto para buscarla, y mientras no vuelva dice que está pendiente
+        for (String id : List.of(deleted, missing, published, failed)) {
+            assertThat(publication(id).get("flag").asString()).isEqualTo("Pendiente de borrar en Publer");
+            assertThat(cancelOrders(id)).hasSize(1);
+        }
+        String task = cancelOrders(deleted).getFirst();
+        waitFor(() -> "WAITING".equals(task(task).get("status").asString()), "encargo de cancelación enviado");
+        JsonNode request = pcRequest(task);
+        assertThat(request.get("type").asString()).isEqualTo("socialhub.publer-cancel");
+        JsonNode inputs = request.get("inputs");
+        assertThat(inputs.get("publer_account").asString()).isEqualTo("El DeLito");
+        assertThat(inputs.get("publication").get("id").asString()).isEqualTo(deleted);
+        assertThat(inputs.get("publication").get("scheduled_at").asString()).isEqualTo(DAY.atTime(13, 0).atZone(MADRID).toInstant().toString());
+        assertThat(inputs.get("search").get("account").asString()).isEqualTo("El DeLito");
+        assertThat(inputs.get("how").toString()).contains("BORRA solo esa entrada");
+        assertThat(request.get("rules").toString()).contains("SOLO la entrada indicada");
+
+        // Borrada: «Cancelada en Publer» y ya no queda el aviso de borrarla a mano
+        result(task, completed(task, "{\"deleted\":true,\"found\":true,\"published\":false,\"summary\":\"Borrada\"}"));
+        waitFor(() -> "COMPLETED".equals(task(task).get("status").asString()), "borrada");
+        assertThat(publication(deleted).get("flag").asString()).isEqualTo("Cancelada en Publer");
+        assertThat(alerts()).noneMatch(a -> a.get("target_id").asString().equals(deleted));
+
+        // No aparece: se revisa a mano
+        String t2 = cancelOrders(missing).getFirst();
+        waitFor(() -> "WAITING".equals(task(t2).get("status").asString()), "segundo encargo enviado");
+        result(t2, completed(t2, "{\"deleted\":false,\"found\":false,\"published\":false,\"summary\":\"No está\"}"));
+        waitFor(() -> "COMPLETED".equals(task(t2).get("status").asString()), "no encontrada");
+        assertThat(publication(missing).get("flag").asString()).isEqualTo("No aparece en Publer; revísalo a mano");
+        assertThat(alerts()).anyMatch(a -> a.get("target_id").asString().equals(missing));
+
+        // Ya publicada (Claude pide ayuda y no la borra): se mantiene «bórrala allí a mano», con el motivo
+        String t3 = cancelOrders(published).getFirst();
+        waitFor(() -> "WAITING".equals(task(t3).get("status").asString()), "tercer encargo enviado");
+        result(t3, """
+                {"contract":"socialhub.task-result","version":1,"taskId":"%s","status":"needs_human","error":"Ya está publicada en Publer",
+                 "outputs":{"deleted":false,"found":true,"published":true,"summary":"salió"},
+                 "agent":{"runtime":"tarea programada en el PC","model":"sonnet"}}""".formatted(t3));
+        waitFor(() -> publication(published).get("flag").asString("").contains("Ya está publicada en Publer"), "publicada");
+        assertThat(publication(published).get("flag").asString()).startsWith("Estaba programada en Publer: bórrala allí a mano");
+        assertThat(alerts()).anyMatch(a -> a.get("target_id").asString().equals(published));
+
+        // Falla: lo mismo, con su motivo
+        String t4 = cancelOrders(failed).getFirst();
+        waitFor(() -> "WAITING".equals(task(t4).get("status").asString()), "cuarto encargo enviado");
+        result(t4, """
+                {"contract":"socialhub.task-result","version":1,"taskId":"%s","status":"failed","error":"Publer no responde","outputs":{},
+                 "agent":{"runtime":"tarea programada en el PC","model":"sonnet"}}""".formatted(t4));
+        waitFor(() -> publication(failed).get("flag").asString("").contains("Publer no responde"), "fallida");
+        assertThat(publication(failed).get("flag").asString()).startsWith("Estaba programada en Publer: bórrala allí a mano");
+    }
+
+    @Test
+    @Order(8)
+    void nothingIsAskedOfClaudeForWhatWasNeverScheduledInPubler() throws Exception {
+        CLOCK.reset();
+        // Aprobada y nunca programada: cancelarla no toca nada
+        String approvedOnly = approvedStory("17:00");
+        cancel(approvedOnly);
+        assertThat(cancelOrders(approvedOnly)).isEmpty();
+        assertThat(publication(approvedOnly).path("flag").isNull() || !publication(approvedOnly).has("flag")).isTrue();
+
+        // Programada, pero con el encargo «Programar en Publer» aún sin resultado: se retira ese encargo y no hay nada que borrar
+        String waiting = approvedStory("18:00");
+        schedule(waiting);
+        write(post("/api/publications/" + waiting + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
+        assertThat(cancelOrders(waiting)).isEmpty();
+        assertThat(publication(waiting).path("flag").isNull() || !publication(waiting).has("flag")).isTrue();
+
+        // Un solo encargo vivo por publicación: sacarla dos veces de «Programada» (con una reprogramación en medio) no deja dos
+        String again = scheduledInPubler("19:00");
+        write(post("/api/publications/" + again + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
+        assertThat(cancelOrders(again)).hasSize(1);
+        String first = cancelOrders(again).getFirst();
+        waitFor(() -> "WAITING".equals(task(first).get("status").asString()), "primer encargo enviado");
+        schedule(again);
+        assertThat(publication(again).path("flag").isNull() || !publication(again).has("flag")).isTrue();
+        String task = job(again).get("task_id").asString();
+        waitFor(() -> "WAITING".equals(task(task).get("status").asString()), "reprogramación enviada");
+        result(task, completed(task, "{\"scheduled\":true,\"scheduled_for\":\"%s\"}".formatted(DAY.atTime(19, 0).atZone(MADRID).toInstant())));
+        waitFor(() -> "SCHEDULED".equals(job(again).get("status").asString()), "reprogramada");
+        write(post("/api/publications/" + again + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
+        assertThat(cancelOrders(again)).hasSize(1).doesNotContain(first);
+        assertThat(task(first).get("status").asString()).isEqualTo("CANCELLED");
+    }
+
+    /** Aprobada, programada y con el encargo de Claude hecho: queda «Programada» en Publer. */
+    private String scheduledInPubler(String time) throws Exception {
+        String id = approvedStory(time);
+        int hour = Integer.parseInt(time.substring(0, 2));
+        Instant at = DAY.atTime(hour, 0).atZone(MADRID).toInstant();
+        schedule(id);
+        String task = job(id).get("task_id").asString();
+        waitFor(() -> "WAITING".equals(task(task).get("status").asString()), "encargo enviado");
+        result(task, completed(task, "{\"scheduled\":true,\"scheduled_for\":\"%s\"}".formatted(at)));
+        waitFor(() -> "SCHEDULED".equals(job(id).get("status").asString()), "programada");
+        return id;
+    }
+
+    private void cancel(String id) throws Exception {
+        write(post("/api/publications/" + id + "/status-changes"), "{\"status\":\"CANCELLED\",\"reason\":\"REPEATED\"}").andExpect(status().isOk());
+    }
+
+    /** Los encargos «Cancelar en Publer» de esa publicación (en la cola o ya enviados): sus tareas, sin repetir. */
+    private List<String> cancelOrders(String publicationId) throws Exception {
+        List<String> found = new java.util.ArrayList<>();
+        for (JsonNode t : get("/api/tasks").get("items")) {
+            if (t.path("type").asString("").equals("AI_PUBLER_CANCEL") && t.path("inputs").toString().contains(publicationId)
+                    && !"CANCELLED".equals(t.path("status").asString())) found.add(t.get("id").asString());
+        }
+        return found;
     }
 
     /** Espera al encargo «Leer métricas» enviado a para-claude-pc (distinto de {@code besides}) y devuelve su tarea. */

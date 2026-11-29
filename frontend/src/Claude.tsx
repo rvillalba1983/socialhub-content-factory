@@ -18,6 +18,7 @@ const INPUT_HINT: Record<AiRequestType, string> = {
   QUALITY_REVIEW: 'El identificador de una publicación. También desde la propia publicación.',
   WEEKLY_PROPOSALS: 'Opcional: un día de la semana. Sin fecha, la que viene. Sale solo los lunes a las 18:00.',
   PUBLER_SCHEDULE: 'Lo encarga SocialHub al pasar una publicación a «Programada».',
+  PUBLER_CANCEL: 'Lo encarga SocialHub al cancelar una publicación que estaba programada en Publer: Claude borra esa entrada.',
   PUBLISH_CHECK: 'Lo encarga SocialHub pasada la hora de publicación.',
   CALENDAR_READ: 'Lo encarga SocialHub cada día, desde las 7:00.',
   METRICS_READ: 'Lo encarga SocialHub a los 7 días de cada publicación.',
@@ -145,7 +146,7 @@ function SettingsCard({ settings, onSaved }: { settings: AiSettings; onSaved: (s
       <label className="field"><span>Encargos al día (hoy: {settings.used_today})</span>
         <input type="number" min={0} max={100} required value={limit} onChange={e => setLimit(Number(e.target.value))} /></label>
       {models.map(m => (
-        <label key={m.type} className="field"><span>Modelo para «{m.label}»{m.on_pc ? <small className="src"> · con Chrome en tu PC; no cuenta en el límite</small>
+        <label key={m.type} className="field"><span>Modelo para «{m.label}»{m.on_pc ? <small className="src"> · con Chrome en tu PC{m.automatic ? '; no cuenta en el límite' : ''}</small>
           : m.automatic && <small className="src"> · lo encarga SocialHub; no cuenta en el límite</small>}</span>
           <select value={m.model} onChange={e => setModels(models.map(x => (x.type === m.type ? { ...x, model: e.target.value as AiModel } : x)))}>
             {AI_MODELS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}

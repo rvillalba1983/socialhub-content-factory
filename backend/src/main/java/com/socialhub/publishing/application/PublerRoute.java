@@ -128,6 +128,24 @@ class PublerRoute implements PublishRoute {
                 "Retirada porque la publicación ya no está programada");
     }
 
+    /**
+     * Cancelada en SocialHub una publicación que ya estaba programada en Publer (decisión 66): Claude, con Chrome, borra esa
+     * entrada y solo esa. A lo sumo un encargo vivo por publicación: el anterior, si seguía abierto, se retira.
+     */
+    @Override
+    public boolean requestRemoval(Publication p, PublishJob job) {
+        String brandId = promotions.brandOf(p.getPromotionId());
+        // Sin la cuenta de la marca Claude no sabría en qué calendario buscar: se borra a mano
+        if (accounts.account(brandId, p.getPlatform()).isEmpty()) return false;
+        orders.supersede(p.getPromotionId(), AiRequestType.PUBLER_CANCEL, p.getId(), null, AiOrders.REPLACED);
+        String task = orders.submitInternal(p.getPromotionId(), AiRequestType.PUBLER_CANCEL,
+                "Cancelar en Publer: " + p.getTitle(),
+                "Borra de Publer la entrada de la publicación indicada (la hora y el texto), sin tocar nada más. Nunca programes ni publiques.",
+                List.of(p.getId()));
+        log.info("Cancelar en Publer de {}: encargo {}", p.getId(), task);
+        return true;
+    }
+
     /** Motivo de la retención cuando la marca no tiene cuenta de Publer en esa red. */
     static String missingAccount(String brandName, com.socialhub.publishing.domain.Platform platform) {
         return "Falta la cuenta de Publer de " + brandName + " para " + (platform == com.socialhub.publishing.domain.Platform.INSTAGRAM ? "Instagram" : "TikTok");

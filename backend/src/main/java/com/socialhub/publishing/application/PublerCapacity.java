@@ -55,7 +55,8 @@ class PublerCapacity {
             // Cancelada pero que sigue en Publer hasta que Raúl la borre allí: ocupa hueco. (Si Raúl la vuelve a programar,
             // el trabajo nuevo sustituye a este y el hueco lo cuenta el nuevo.)
             if (job.getStatus() == PublishJob.Status.CANCELLED
-                    && (p.getFlag() == null || !p.getFlag().startsWith(PublishingEngine.STILL_SCHEDULED + "Publer"))) continue;
+                    && (p.getFlag() == null || !(p.getFlag().startsWith(PublishingEngine.STILL_SCHEDULED + "Publer")
+                    || p.getFlag().startsWith(PublishingEngine.PENDING_REMOVAL_FLAG)))) continue;
             if (brands.contains(promotions.brandOf(p.getPromotionId()))) n++;
         }
         return n;

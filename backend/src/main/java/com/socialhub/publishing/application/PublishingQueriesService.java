@@ -161,7 +161,8 @@ class PublishingQueriesService implements PublishingQueries {
         for (Publication p : publications.findFlagged()) {
             String flag = p.getFlag();
             if (flag == null || listed.contains(p.getId())) continue;
-            if (flag.startsWith(PublishingEngine.LATE_FLAG) || flag.startsWith(PublishingEngine.STILL_SCHEDULED)) {
+            if (flag.startsWith(PublishingEngine.LATE_FLAG) || flag.startsWith(PublishingEngine.STILL_SCHEDULED)
+                    || flag.startsWith(PublishingEngine.NOT_FOUND_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), false, "Revisa la programación: " + p.getTitle(), flag));
             } else if (flag.startsWith(PublishingEngine.DOUBT_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), true, "Revisar antes de reintentar: " + p.getTitle(), flag));

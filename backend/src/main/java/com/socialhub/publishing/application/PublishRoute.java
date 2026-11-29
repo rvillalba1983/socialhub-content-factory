@@ -92,4 +92,12 @@ public interface PublishRoute {
      * retira ese encargo para que nadie la programe después.
      */
     default void withdrawPending(Publication publication, PublishJob job) {}
+
+    /**
+     * Raúl la ha sacado de «Programada» y la vía no puede quitarla por sí misma ({@link #unschedule} devolvió {@code false}): la
+     * vía pide que se quite con un encargo (en Publer, a Claude con Chrome). Solo se llama si la vía llegó a programarla.
+     *
+     * @return {@code true} si ha quedado pedido; {@code false} si hay que quitarla a mano
+     */
+    default boolean requestRemoval(Publication publication, PublishJob job) { return false; }
 }

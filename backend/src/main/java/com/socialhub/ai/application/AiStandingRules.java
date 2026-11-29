@@ -48,6 +48,11 @@ final class AiStandingRules {
             + "claro en «error». Si ya estaba hecho (por ejemplo, la publicación ya está programada en Publer a esa hora), no es un fallo: "
             + "devuelve «completed» con lo que ya hay. Un encargo que no hace nada y no dice por qué es el peor caso.";
 
+    /** «Cancelar en Publer»: lo único que Claude borra, y en ningún caso publica ni programa (decisión 66). */
+    static final String PUBLER_CANCEL_ONLY = "Cancelar en Publer: borra SOLO la entrada indicada (cuenta, hora y texto de inputs.publication). "
+            + "Si ya está publicada no la borres y devuelve «needs_human»; si hay más de una que encaje, no borres ninguna. "
+            + "No toques ninguna otra entrada ni ninguna red, y nunca programes ni publiques nada.";
+
     /** Los encargos que usan skills y llevan las reglas fijas del bloque 4. */
     static boolean usesSkills(AiRequestType type) {
         return type == AiRequestType.WEEKLY_SPEC || type == AiRequestType.CAPTIONS || type == AiRequestType.BRAND_KIT
@@ -63,6 +68,7 @@ final class AiStandingRules {
         List<String> rules = new ArrayList<>(List.of(ASK_HUMAN, USE_ANSWERS, NEVER_SILENT));
         if (usesSkills(type)) rules.addAll(List.of(NO_AI_IMAGES, LITERAL_VERSES, BRAND_COLOR));
         if (quotes(type)) rules.add(CITATIONS);
+        if (type == AiRequestType.PUBLER_CANCEL) rules.add(PUBLER_CANCEL_ONLY);
         return rules;
     }
 }

@@ -145,7 +145,7 @@ class AiResultReader {
                 }
                 default -> {
                     String reason = text(result.path("error"), String.join(" · ", warnings(result)));
-                    if (type.automatic()) failed(sent, "Claude pide ayuda: " + reason);
+                    if (type.reportsHelp()) failed(sent, "Claude pide ayuda: " + reason);
                     finish(sent, AiRequest.Status.NEEDS_HUMAN, file, result, reason);
                     production.aiNeedsHuman(taskId, reason.isBlank() ? "Claude necesita que lo revises." : reason,
                             options(result));

@@ -432,6 +432,21 @@ class PublerRouteTest {
     }
 
     @Test
+    void aCancelledPublicationPendingToBeDeletedInPublerKeepsItsSlotUntilClaudeDeletesIt() {
+        var mine = publication("mine", "promo-delito", Platform.TIKTOK, 1);
+        var pending = publication("pending", "promo-delito", Platform.TIKTOK, 2);
+        var removed = publication("removed", "promo-delito", Platform.TIKTOK, 3);
+        for (var p : List.of(pending, removed)) {
+            open.add(new PublishJob(p.getId(), PublishJob.Status.CANCELLED, 0, "Publer", null, List.of(), null, null, null, 1, null, null, null,
+                    null, List.of(), NOW, NOW, 0));
+        }
+        pending.flag("Pendiente de borrar en Publer");
+        removed.flag("Cancelada en Publer");
+
+        assertThat(new PublerCapacity(jobs, publications, promotions, accounts, 10).used(TIKTOK_ACCOUNT, Platform.TIKTOK, mine.getId(), NOW)).isEqualTo(1);
+    }
+
+    @Test
     void withAMarginOverEightHoursTheOrderUsesTheSameLimitAsTheHandlerAndFailsWhenItNoLongerFits() {
         var p = publication("p1", "promo-litoques", Platform.TIKTOK, 0);
         // La hora de publicación está a menos de 12 h de NOW y el margen de la red es de 12 h: ya no queda margen aunque falten más de 8 h

@@ -12,6 +12,11 @@ public enum AiRequestType {
     QUALITY_REVIEW("Revisión de calidad", "rev", "socialhub.quality-review"),
     WEEKLY_PROPOSALS("Propuestas de la semana", "est", "socialhub.weekly-proposals"),
     PUBLER_SCHEDULE("Programar en Publer", "prog", "socialhub.publer-schedule", true),
+    /**
+     * Borrar en Publer la entrada de una publicación cancelada en SocialHub (decisión 66). Lo hace Claude con Chrome en el PC, como
+     * «Programar en Publer», pero cuenta en el límite diario: no es automático.
+     */
+    PUBLER_CANCEL("Cancelar en Publer", "prog", "socialhub.publer-cancel", true, false),
     PUBLISH_CHECK("Comprobar publicación", "pub", "socialhub.publish-check", true),
     CALENDAR_READ("Leer calendario de Publer y la red", "prog", "socialhub.calendar-read", true),
     METRICS_READ("Leer métricas", "ana", "socialhub.metrics-read", true),
@@ -43,7 +48,13 @@ public enum AiRequestType {
     }
 
     /** Tiene «deadline» (hora límite del contrato). */
-    public boolean hasDeadline() { return this == PUBLER_SCHEDULE || this == PUBLIC_LINK; }
+    public boolean hasDeadline() { return this == PUBLER_SCHEDULE || this == PUBLIC_LINK || this == PUBLER_CANCEL; }
+
+    /**
+     * Si Claude pide ayuda (needs_human) el módulo que lo encargó también se entera, como en un fallo: «Cancelar en Publer» tiene
+     * que dejar el aviso «bórrala allí a mano» con el motivo aunque Raúl pueda contestar después.
+     */
+    public boolean reportsHelp() { return automatic || this == PUBLER_CANCEL; }
 
     /** El encargo no lleva el título de trabajo de la tarea (la publicación a Publer: lo que sale en la red es solo su texto). */
     public boolean hidesWorkTitle() { return this == PUBLER_SCHEDULE; }
