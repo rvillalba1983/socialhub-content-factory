@@ -348,5 +348,24 @@ public final class Publication {
         this.status = PublicationStatus.PUBLISHED;
     }
 
+    /**
+     * La red ya la tiene publicada aunque se cancelara antes (decisión 73): pasa de Cancelada a Publicada con lo que
+     * se ha leído en la red. Lo anota Claude en la lectura del calendario, no Raúl.
+     */
+    public void publishedDespiteCancel(@Nullable String externalId, @Nullable String url, Instant at) {
+        if (status != PublicationStatus.CANCELLED) {
+            throw new DomainException("Solo una cancelada pasa a publicada por lo que lee la red.");
+        }
+        if ((externalId == null || externalId.isBlank()) && (url == null || url.isBlank())) {
+            throw new DomainException("Falta el identificador o el enlace que da la red.");
+        }
+        this.externalId = externalId;
+        this.confirmation = url == null || url.isBlank() ? "ID externo " + externalId : url;
+        this.publishedAt = at;
+        record(PublicationStatus.CANCELLED, PublicationStatus.PUBLISHED, ACTOR_CLAUDE,
+                "Publicada en la red; estaba cancelada en SocialHub");
+        this.status = PublicationStatus.PUBLISHED;
+    }
+
     public void flag(@Nullable String text) { this.flag = text; }
 }

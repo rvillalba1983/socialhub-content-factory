@@ -137,6 +137,27 @@ class PublicationTest {
     }
 
     @Test
+    void aCancelledPublicationTheNetworkAlreadyPublishedBecomesPublished() {
+        Publication p = at(PublicationStatus.CANCELLED);
+        p.publishedDespiteCancel("17890", "https://www.tiktok.com/@elde_lito/video/1", Instant.parse("2026-11-24T18:06:00Z"));
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
+        assertThat(p.getConfirmation()).contains("https://www.tiktok.com/@elde_lito/video/1");
+        List<Publication.StatusChange> changes = p.drainPendingChanges();
+        assertThat(changes).hasSize(1);
+        assertThat(changes.get(0).from()).isEqualTo(PublicationStatus.CANCELLED);
+        assertThat(changes.get(0).to()).isEqualTo(PublicationStatus.PUBLISHED);
+        assertThat(changes.get(0).actor()).isEqualTo(Publication.ACTOR_CLAUDE);
+    }
+
+    @Test
+    void onlyACancelledOneBecomesPublishedThisWayAndOnlyWithProofFromTheNetwork() {
+        assertThatThrownBy(() -> at(PublicationStatus.SCHEDULED).publishedDespiteCancel("17890", null, Instant.now()))
+                .isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> at(PublicationStatus.CANCELLED).publishedDespiteCancel(" ", null, Instant.now()))
+                .isInstanceOf(DomainException.class);
+    }
+
+    @Test
     void reschedulingAScheduledPublicationNeedsTheMarginAndKeepsItScheduled() {
         Publication p = at(PublicationStatus.SCHEDULED);
         Instant now = Instant.parse("2026-10-01T07:50:00Z");

@@ -14,6 +14,8 @@ import com.socialhub.publishing.domain.ExternalCalendarRepository.Source;
 import com.socialhub.publishing.domain.ExternalCalendarRepository.State;
 import com.socialhub.publishing.domain.ExternalCalendarRepository.Status;
 import com.socialhub.publishing.domain.Platform;
+import com.socialhub.publishing.domain.PublicationRepository;
+import com.socialhub.publishing.domain.PublicationStatus;
 import com.socialhub.publishing.domain.PublishJob;
 import com.socialhub.publishing.domain.PublishJobRepository;
 import com.socialhub.publishing.domain.PubloraAccountRepository;
@@ -62,6 +64,7 @@ class ExternalCalendarService implements ExternalCalendar {
     private final PubloraGateway publora;
     private final SecretStore secrets;
     private final PublishJobRepository jobs;
+    private final PublicationRepository publications;
     private final PromotionQueries promotions;
     private final AiOrders orders;
     private final TransactionTemplate transactions;
@@ -69,13 +72,15 @@ class ExternalCalendarService implements ExternalCalendar {
     private final Clock clock;
 
     ExternalCalendarService(ExternalCalendarRepository calendar, PubloraAccountRepository accounts, PubloraGateway publora,
-                     SecretStore secrets, PublishJobRepository jobs, PromotionQueries promotions, AiOrders orders,
+                     SecretStore secrets, PublishJobRepository jobs, PublicationRepository publications,
+                     PromotionQueries promotions, AiOrders orders,
                      TransactionTemplate transactions, ApplicationEventPublisher events, Clock clock) {
         this.calendar = calendar;
         this.accounts = accounts;
         this.publora = publora;
         this.secrets = secrets;
         this.jobs = jobs;
+        this.publications = publications;
         this.promotions = promotions;
         this.orders = orders;
         this.transactions = transactions;
@@ -226,11 +231,26 @@ class ExternalCalendarService implements ExternalCalendar {
         Instant[] n = networkWindow(day);
         calendar.replace(brand, Source.PUBLER, p[0], p[1], publer, now);
         calendar.replace(brand, Source.NETWORK, n[0], n[1], network, now);
+        network.stream()
+                .filter(i -> i.status() == Status.PUBLISHED && i.publicationId() != null)
+                .filter(i -> i.url() != null || i.externalId() != null)
+                .forEach(this::publishedDespiteCancel);
         State before = calendar.state(brand, Source.PUBLER).orElse(null);
         calendar.saveState(brand, new State(Source.PUBLER, before == null ? day : before.requestedOn(),
                 before == null ? null : before.taskId(), now, null));
         calendar.saveState(brand, new State(Source.NETWORK, null, null, now, null));
         events.publishEvent(new FactoryChanged("calendar", brand));
+    }
+
+    /** Una cancelada que la red tiene publicada (Publer la publicó antes de cancelarla, decisión 34) pasa a Publicada. */
+    private void publishedDespiteCancel(Item item) {
+        publications.findById(item.publicationId())
+                .filter(p -> p.getStatus() == PublicationStatus.CANCELLED)
+                .ifPresent(p -> {
+                    p.publishedDespiteCancel(item.externalId(), item.url(), item.at());
+                    publications.save(p);
+                    events.publishEvent(new FactoryChanged("publication", p.getId()));
+                });
     }
 
     void readFailed(String promotionId, String reason) {
