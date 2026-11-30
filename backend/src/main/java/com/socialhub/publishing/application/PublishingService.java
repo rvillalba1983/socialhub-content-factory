@@ -1,10 +1,12 @@
 package com.socialhub.publishing.application;
 
+import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.platform.AppModeHolder;
 import com.socialhub.platform.NotFoundException;
 import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
+import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PublishingCommands;
 import com.socialhub.publishing.domain.Publication;
@@ -397,5 +399,13 @@ class PublishingService implements PublishingCommands {
             publications.save(p);
         }
         events.publishEvent(new FactoryChanged("publication", null));
+    }
+
+    /** Raúl cancela a mano el encargo de borrar en Publer: la entrada queda «bórrala allí a mano», no esperando a nadie. */
+    @EventListener
+    @Transactional
+    public void on(TaskCancelledByHand cancelled) {
+        if (!AiRequestType.PUBLER_CANCEL.taskType().equals(cancelled.type()) || cancelled.inputs().isEmpty()) return;
+        engine.removalFailed(cancelled.inputs().getFirst(), "Raúl canceló a mano el encargo de borrarla");
     }
 }

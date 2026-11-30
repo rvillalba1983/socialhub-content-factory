@@ -1,5 +1,6 @@
 package com.socialhub.production.domain.events;
 
+import java.util.List;
 import org.jmolecules.event.annotation.DomainEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -8,7 +9,7 @@ public final class ProductionEvents {
 
     private ProductionEvents() {}
 
-    public sealed interface TaskNotice permits ReviewApproved, SwitchedToManual, TaskInterrupted {}
+    public sealed interface TaskNotice permits ReviewApproved, SwitchedToManual, TaskInterrupted, TaskCancelledByHand {}
 
     /** Raúl ha aprobado una revisión: las publicaciones en revisión de esa promoción quedan aprobadas. */
     @DomainEvent
@@ -21,4 +22,8 @@ public final class ProductionEvents {
     /** Una tarea en ejecución se ha pausado o cancelado: el motor debe parar lo que estuviera haciendo. */
     @DomainEvent
     public record TaskInterrupted(String taskId) implements TaskNotice {}
+
+    /** Raúl cancela o descarta a mano una tarea: quien dependía de ella debe enterarse (no se retira sola ni al reprogramar). */
+    @DomainEvent
+    public record TaskCancelledByHand(String taskId, @Nullable String type, List<String> inputs) implements TaskNotice {}
 }

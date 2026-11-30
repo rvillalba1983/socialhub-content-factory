@@ -109,6 +109,10 @@ class AiOrdersService implements AiOrders {
     @Transactional
     public String submit(String promotionId, AiRequestType type, String title, String goal, List<String> inputs) {
         if (type.automatic()) throw new IllegalArgumentException("«" + type.label() + "» lo encarga SocialHub al publicar");
+        // Borrar en Publer solo sale al cancelar una publicación que estaba programada: nunca a mano
+        if (type == AiRequestType.PUBLER_CANCEL) {
+            throw new IllegalArgumentException("«" + type.label() + "» lo encarga SocialHub al cancelar una publicación");
+        }
         String taskId = submitInternal(promotionId, type, title, goal, inputs);
         production.markManual(taskId);
         return taskId;

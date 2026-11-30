@@ -5,6 +5,7 @@ import static com.socialhub.production.domain.TaskStatus.*;
 import com.socialhub.platform.DomainException;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
+import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
 import com.socialhub.production.domain.events.ProductionEvents.TaskInterrupted;
 import com.socialhub.production.domain.events.ProductionEvents.TaskNotice;
 import java.time.Instant;
@@ -207,6 +208,7 @@ public final class Task {
                 paused = false;
                 reason = command == TaskCommandType.DISCARD ? "Descartada por ti." : "Cancelada por ti.";
                 record(now, command == TaskCommandType.DISCARD ? "Descartada" : "Cancelada");
+                pendingNotices.add(new TaskCancelledByHand(id, type, inputs));
             }
             case RETRY -> {
                 attempts++;

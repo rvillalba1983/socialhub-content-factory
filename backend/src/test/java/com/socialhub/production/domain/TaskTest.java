@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.socialhub.platform.DomainException;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
+import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
 import com.socialhub.production.domain.events.ProductionEvents.TaskInterrupted;
 import java.time.Instant;
 import java.util.List;
@@ -86,6 +87,18 @@ class TaskTest {
         assertThat(t.isHuman()).isTrue();
         assertThat(t.getAgent()).isEqualTo(Agent.raul());
         assertThat(t.pendingNotices()).containsExactly(new SwitchedToManual("t", "promo"));
+    }
+
+    @Test
+    void cancellingByHandTellsTheOthersButRetiringAnOrderDoesNot() {
+        Task byHand = task(TaskStatus.QUEUED, Agent.ai(AiModel.SONNET), false, "AI_PUBLER_CANCEL", 1, Set.of());
+        byHand.execute(TaskCommandType.CANCEL, null, NOW);
+        assertThat(byHand.pendingNotices()).containsExactly(new TaskCancelledByHand("t", "AI_PUBLER_CANCEL", List.of()));
+
+        Task retired = task(TaskStatus.QUEUED, Agent.ai(AiModel.SONNET), false, "AI_PUBLER_CANCEL", 1, Set.of());
+        retired.withdraw("Retirada: ya no hacía falta", NOW);
+        assertThat(retired.getStatus()).isEqualTo(TaskStatus.CANCELLED);
+        assertThat(retired.pendingNotices()).isEmpty();
     }
 
     @Test
@@ -179,10 +192,11 @@ class TaskTest {
     void cancellingARunningTaskInterruptsIt() {
         Task t = task(TaskStatus.RUNNING);
         t.execute(TaskCommandType.CANCEL, null, NOW);
-        assertThat(t.pendingNotices()).containsExactly(new TaskInterrupted("t"));
+        assertThat(t.pendingNotices()).containsExactly(new TaskInterrupted("t"), new TaskCancelledByHand("t", "GENERIC", List.of()));
         Task queued = task(TaskStatus.QUEUED);
         queued.execute(TaskCommandType.CANCEL, null, NOW);
-        assertThat(queued.pendingNotices()).isEmpty();
+        // Una en cola no se interrumpe: solo avisa de que se ha cancelado a mano
+        assertThat(queued.pendingNotices()).containsExactly(new TaskCancelledByHand("t", "GENERIC", List.of()));
     }
 
     @Test
