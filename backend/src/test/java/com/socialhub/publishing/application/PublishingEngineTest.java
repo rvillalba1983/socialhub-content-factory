@@ -1,10 +1,13 @@
 package com.socialhub.publishing.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.socialhub.platform.DomainException;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -436,6 +439,16 @@ class PublishingEngineTest {
         write(post("/api/publications/" + again + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
         assertThat(openCancelOrders(again)).hasSize(1).doesNotContain(first);
         assertThat(task(first).get("status").asString()).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    @Order(9)
+    void aPublicationScheduledInPublerCannotBeRescheduledInPlace() throws Exception {
+        CLOCK.reset();
+        String id = scheduledInPubler("18:00");
+        assertThatThrownBy(() -> engine.requireNotScheduledInPubler(id))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("pásala a «Aprobada»");
     }
 
     /** Aprobada, programada y con el encargo de Claude hecho: queda «Programada» en Publer. */

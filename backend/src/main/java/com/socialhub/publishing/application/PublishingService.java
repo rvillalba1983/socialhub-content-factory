@@ -158,8 +158,9 @@ class PublishingService implements PublishingCommands {
         Publication publication = find(id);
         java.time.Instant now = clock.instant();
         java.time.Duration margin = settings.minMarginFor(publication.getPlatform().name());
+        if (publication.getStatus() == PublicationStatus.SCHEDULED) engine.requireNotScheduledInPubler(id);
         publication.checkReschedule(day, time, now, margin);
-        boolean scheduled = publication.getStatus() == PublicationStatus.SCHEDULED;
+        boolean scheduled =publication.getStatus() == PublicationStatus.SCHEDULED;
         if (scheduled && !mode.isDemo()) engine.stop(publication, "Raúl ha cambiado la fecha");
         publication.reschedule(day, time, now, margin);
         if (scheduled && !mode.isDemo()) engine.start(publication);

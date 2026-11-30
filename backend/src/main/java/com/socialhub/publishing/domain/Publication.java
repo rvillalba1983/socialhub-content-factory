@@ -306,9 +306,14 @@ public final class Publication {
      * Comprueba que se puede cambiar la fecha sin cambiar nada: solo si está aprobada o programada y, si está
      * programada, con el margen mínimo de publicación desde ahora.
      *
+     * Con un borrado pendiente en Publer no se cambia la fecha: el borrado busca la entrada por su fecha (decisión 79).
+     *
      * @return el instante de la nueva fecha
      */
     public Instant checkReschedule(LocalDate on, LocalTime time, Instant now, Duration minMargin) {
+        if (removalPending()) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de cambiar la fecha.");
+        }
         if (status != PublicationStatus.SCHEDULED && status != PublicationStatus.APPROVED) {
             throw new DomainException("Solo se cambia la fecha de una publicación aprobada o programada.");
         }

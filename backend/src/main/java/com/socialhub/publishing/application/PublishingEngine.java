@@ -6,6 +6,7 @@ import com.socialhub.ai.domain.ClaudePasses;
 import com.socialhub.ai.domain.ClaudePickups;
 import com.socialhub.platform.AppMode;
 import com.socialhub.platform.AppModeHolder;
+import com.socialhub.platform.DomainException;
 import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PublishRouteId;
@@ -527,6 +528,20 @@ class PublishingEngine {
 
     private @Nullable PublishRoute route(@Nullable String label) {
         return routes.stream().filter(r -> r.id().label().equals(label)).findFirst().orElse(null);
+    }
+
+    /**
+     * Si la publicación ya está programada en Publer, su fecha no se cambia sin antes quitarla: el borrado busca la
+     * entrada por la fecha que tiene al enviarse (decisión 80). Si el encargo solo está pedido, no hay nada que quitar.
+     */
+    void requireNotScheduledInPubler(String publicationId) {
+        boolean inPubler = jobs.find(publicationId).filter(j -> j.getStatus() == PublishJob.Status.SCHEDULED)
+                .flatMap(j -> Optional.ofNullable(route(j.getRoute())))
+                .filter(r -> r.id() == PublishRouteId.PUBLER)
+                .isPresent();
+        if (inPubler) {
+            throw new DomainException("Está programada en Publer: pásala a «Aprobada», espera a que Claude la borre y cambia la fecha desde ahí.");
+        }
     }
 
     private void check(PublishJob job, Publication p, Instant now) {

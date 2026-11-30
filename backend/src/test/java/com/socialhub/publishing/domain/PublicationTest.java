@@ -60,6 +60,14 @@ class PublicationTest {
     }
 
     @Test
+    void aPendingDeletionInPublerBlocksRescheduleUntilItIsDone() {
+        Publication p = at(PublicationStatus.APPROVED);
+        p.flag(Publication.PENDING_REMOVAL_FLAG);
+        assertThatThrownBy(() -> p.checkReschedule(LocalDate.of(2026, 11, 3), LocalTime.of(19, 0), Instant.now(), Duration.ofHours(6)))
+                .isInstanceOf(DomainException.class).hasMessageContaining("borrado pendiente");
+    }
+
+    @Test
     void neverBecomesPublishedWithoutConfirmation() {
         Publication p = at(PublicationStatus.PUBLISHING);
         assertThatThrownBy(() -> p.moveTo(PublicationStatus.PUBLISHED)).isInstanceOf(DomainException.class);

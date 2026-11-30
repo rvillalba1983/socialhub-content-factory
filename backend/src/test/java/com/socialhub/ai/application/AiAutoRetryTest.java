@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.socialhub.ai.domain.AiRequestType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -94,6 +95,12 @@ class AiAutoRetryTest {
         }
         assertThat(task(id).get("status").asString()).isEqualTo("FAILED");
         assertThat(task(id).get("events").toString()).contains("Reintentado por SocialHub sin esperar a Raúl");
+    }
+
+    @Test
+    void aFailedDeletionInPublerIsNeverRetriedBySocialHub() {
+        assertThat(AiAutoRetry.retriedBySocialHub(AiRequestType.PUBLER_CANCEL)).isFalse();
+        assertThat(AiAutoRetry.retriedBySocialHub(AiRequestType.RESEARCH)).isTrue();
     }
 
     private JsonNode request(Path orders, String id, int attempt) throws Exception {
