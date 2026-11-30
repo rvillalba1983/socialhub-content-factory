@@ -14,6 +14,7 @@ import com.socialhub.publishing.PublishingQueries;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 class FactoryAttentionService implements FactoryAttention {
+
+    /** Mismo id que la comprobación de latidos (módulo drive). */
+    static final String LATIDOS_ID = "latidos";
 
     private final PublishingQueries publishing;
     private final ArmoryQueries armory;
@@ -42,13 +46,18 @@ class FactoryAttentionService implements FactoryAttention {
                 real ? heldOrders.current() : List.of(), recs, real ? publer.full() : List.of()), recs);
     }
 
-    private static List<FactoryAlert> alerts(List<ProductionAlert> production, List<ArmoryQueries.BlockedService> blocked,
-                                             List<PublishingQueries.PublishAlert> publishing, List<AiHeldOrders.Held> held,
-                                             List<Recommendation> recommendations, List<PublerAccounts.Full> fullPubler) {
+    static List<FactoryAlert> alerts(List<ProductionAlert> production, List<ArmoryQueries.BlockedService> blocked,
+                                     List<PublishingQueries.PublishAlert> publishing, List<AiHeldOrders.Held> held,
+                                     List<Recommendation> recommendations, List<PublerAccounts.Full> fullPubler) {
         List<FactoryAlert> alerts = new ArrayList<>();
+        String folderGaps = folderGaps(blocked);
         for (var p : production) {
+            // Un encargo que falla o pide ayuda, con las carpetas sin latido de hoy (decisión 42)
+            boolean task = p.target() == ProductionAlert.Target.TASK
+                    && (p.kind() == ProductionAlert.Kind.FAILED || p.kind() == ProductionAlert.Kind.BLOCKED);
+            String detail = folderGaps != null && task ? p.detail() + " · " + folderGaps : p.detail();
             alerts.add(new FactoryAlert(FactoryAlert.Kind.valueOf(p.kind().name()), FactoryAlert.TargetType.valueOf(p.target().name()),
-                    p.targetId(), p.stationId(), p.title(), p.detail()));
+                    p.targetId(), p.stationId(), p.title(), detail));
         }
         // Encargos a Claude que no pueden salir hasta que Raúl arregle algo (por ejemplo, una carpeta)
         for (var h : held) {
@@ -86,5 +95,14 @@ class FactoryAttentionService implements FactoryAttention {
                     item.name(), item.note()));
         }
         return alerts;
+    }
+
+    /** La nota de la comprobación de latidos cuando alguna carpeta no tiene latido de hoy; si no, {@code null}. */
+    static @Nullable String folderGaps(List<ArmoryQueries.BlockedService> blocked) {
+        return blocked.stream()
+                .filter(b -> LATIDOS_ID.equals(b.id()))
+                .map(ArmoryQueries.BlockedService::note)
+                .findFirst()
+                .orElse(null);
     }
 }
