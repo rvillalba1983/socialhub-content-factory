@@ -185,6 +185,18 @@ class PublerCancelTest {
     }
 
     @Test
+    void aPublicationBackInSocialHubRetiresTheOrderAndLeavesItsEntryToRaul() {
+        publication("Texto");
+        when(queries.find("p1")).thenReturn(Optional.of(Publication.builder().id("p1").promotionId("promo").platform(Platform.INSTAGRAM)
+                .type("Carrusel").title("Título de trabajo").scheduledOn(DAY).scheduledTime(LocalTime.of(19, 0))
+                .status(PublicationStatus.IDEA).caption("Texto").hashtags("#poesia").note("nota interna").build()));
+        assertThat(handler().obsolete(job())).isTrue();
+
+        handler().onCancelled(job(), "Retirada: ya no hacía falta enviarla");
+        verify(engine).removalFailed("p1", "la publicación volvió a SocialHub antes de borrarla");
+    }
+
+    @Test
     void theOrderIsNotSentIfThePublicationNoLongerExistsAndItsDeadlineIsItsTime() {
         publication("Texto");
         assertThat(handler().obsolete(job())).isFalse();
