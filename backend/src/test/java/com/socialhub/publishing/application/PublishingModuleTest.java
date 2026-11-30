@@ -157,4 +157,21 @@ class PublishingModuleTest {
                         flag -> flag != null && flag.startsWith(PublishingEngine.STILL_SCHEDULED))
                 .andVerify(flag -> assertThat(flag).contains("bórrala allí a mano"));
     }
+
+    @Test
+    void aPendingDeletionInPublerIsListedInTheAlerts() {
+        String promotionId = promotion();
+        Publication p = publication(promotionId, PublicationStatus.DRAFT);
+        publishing.changeStatus(p.getId(), PublicationStatus.CANCELLED, RejectionReason.TONE, "Prueba");
+        transactions.executeWithoutResult(t -> {
+            Publication stored = repository.findById(p.getId()).orElseThrow();
+            stored.flag(PublishingEngine.PENDING_REMOVAL_FLAG);
+            repository.save(stored);
+        });
+
+        assertThat(queries.publishAlerts()).anySatisfy(a -> {
+            assertThat(a.publicationId()).isEqualTo(p.getId());
+            assertThat(a.title()).startsWith("Pendiente de borrar en Publer");
+        });
+    }
 }

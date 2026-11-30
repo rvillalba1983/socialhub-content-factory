@@ -164,6 +164,8 @@ class PublishingQueriesService implements PublishingQueries {
             if (flag.startsWith(PublishingEngine.LATE_FLAG) || flag.startsWith(PublishingEngine.STILL_SCHEDULED)
                     || flag.startsWith(PublishingEngine.NOT_FOUND_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), false, "Revisa la programación: " + p.getTitle(), flag));
+            } else if (flag.startsWith(PublishingEngine.PENDING_REMOVAL_FLAG)) {
+                alerts.add(new PublishAlert(p.getId(), false, "Pendiente de borrar en Publer: " + p.getTitle(), flag));
             } else if (flag.startsWith(PublishingEngine.DOUBT_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), true, "Revisar antes de reintentar: " + p.getTitle(), flag));
             } else if (flag.startsWith(PublishingEngine.OFFICIAL_FLAG)
