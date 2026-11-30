@@ -67,6 +67,9 @@ public interface PromotionQueries {
     /** Carpeta con el papel «Material» de la marca (su raíz, sin las excepciones de sus promociones). */
     Optional<String> brandMaterialFolder(String brandId);
 
+    /** Carpeta con el papel «Generados» de la marca (sin las excepciones de sus promociones). */
+    Optional<String> brandGeneratedFolder(String brandId);
+
     /**
      * Carpetas donde buscar el material (imágenes y vídeos) de una promoción: sus recursos de tipo Drive y la carpeta
      * «Material» en vigor (la suya o la de la marca), sin repetir.

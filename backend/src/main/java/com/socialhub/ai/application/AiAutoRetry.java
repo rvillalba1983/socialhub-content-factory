@@ -27,13 +27,22 @@ class AiAutoRetry {
     private final ProductionAiTasks production;
     private final Clock clock;
 
+    /**
+     * Solo se reintentan solos los encargos que SocialHub puede volver a poner en cola sin preguntar a Raúl. Un borrado
+     * fallido en Publer no: se queda como «bórrala allí a mano» (decisión 66), porque una entrada nueva a la misma hora
+     * podría ser la que borrara (decisión 80).
+     */
+    static boolean retriedBySocialHub(AiRequestType type) {
+        return !type.automatic() && type != AiRequestType.PUBLER_CANCEL;
+    }
+
     /** @return cuántos encargos se han vuelto a poner en cola */
     int retryDue() {
         Instant now = clock.instant();
         int n = 0;
         for (var task : production.retryableAiTasks()) {
             AiRequestType type = AiRequestType.ofTaskType(task.type()).orElse(null);
-            if (type == null || type.automatic()) continue;
+            if (type == null || !retriedBySocialHub(type)) continue;
             if (now.isBefore(task.failedAt().plus(WAIT))) continue;
             try {
                 production.autoRetry(task.id());

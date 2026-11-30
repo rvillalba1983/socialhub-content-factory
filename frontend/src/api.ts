@@ -2,6 +2,8 @@ import type {
   BrandKitView, BrandKitVersion, BrandKitRequestInput, BrandKitRejection, Backup, BackupList, Restoration, AiOrder, AiOrderInput, BrandIdentity, ExternalCalendar, PublicationMetrics, PromotionMetrics, SlotProposal, PublishJob, PubloraStatus, PubloraAccountList, PubloraAccountInput, PublerAccountList, PublerAccountInput, PublerMoveInput, PublerMoveResult, PublishSettings, PublishSettingsInput, AudioSettings, AudioSettingsInput, InstagramStatus, InstagramCheck, InstagramAccount, InstagramOAuthStart, InstagramRenewal, InstagramDetectedAccountList, QualityReport, RejectionReason, EditorialDecision, EditorialMemory, AiRequestPage, AiSettings, AiSettingsInput, AppMode, AppModeState, AppVersion, Autostart, UpdateStatus, LogsFolder, Brand, FolderInput, FolderList, Publication, PublicationFile, PublicationFileList, PublicationSoundInput, PublicationInput, PublicationStatus, PieceOrder, PieceSpecList, BrandInput, ExternalOperationPage, Promotion, PromotionInput, OperationOutcome, Snapshot, Station, StationCommandType, Task, TaskCommand,
 } from './model';
 
+import type { PublicationStatusChangeEntry } from './model';
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -56,6 +58,9 @@ export const api = {
   nextFreeSlot: (id: string) => call<SlotProposal>(`/api/publications/${encodeURIComponent(id)}/next-free-slot`),
   moveToFreeSlot: (id: string, move: { new_on: string; new_time: string; accept_after_end?: boolean }) =>
     post<Publication>(`/api/publications/${encodeURIComponent(id)}/moves`, { ...move, confirmed: true }),
+  reschedulePublication: (id: string, change: { new_on: string; new_time: string }) =>
+    post<Publication>(`/api/publications/${encodeURIComponent(id)}/reschedule`, change),
+  publicationStatusHistory: (id: string) => call<PublicationStatusChangeEntry[]>(`/api/publications/${encodeURIComponent(id)}/status-history`),
   rejectPublicationText: (id: string, reason: RejectionReason, note?: string) =>
     post<Publication>(`/api/publications/${encodeURIComponent(id)}/text-rejections`, { reason, note }),
   restorePublicationText: (id: string) =>

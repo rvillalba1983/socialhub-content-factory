@@ -92,8 +92,11 @@ class AiResultReader {
             return;
         }
         String taskId = result.path("taskId").asString("");
-        Optional<AiRequest> request = taskId.isEmpty() ? Optional.empty()
+        Optional<AiRequest> waiting = taskId.isEmpty() ? Optional.empty()
                 : requests.latestWaitingOf(taskId);
+        // Si Claude ya pidió ayuda y luego llega otro resultado, el último que llega es el que vale (decisión 74)
+        Optional<AiRequest> request = waiting.isEmpty() && !taskId.isEmpty() && production.awaitingAiResult(taskId).isPresent()
+                ? requests.latestNeedsHumanOf(taskId) : waiting;
         List<String> errors = validator.validate(result);
         if (!errors.isEmpty()) {
             String detail = "No cumple el contrato task-result.v1: " + String.join("; ", errors.subList(0, Math.min(5, errors.size())));
@@ -113,7 +116,7 @@ class AiResultReader {
                 && lateResult(taskId, file, modified, result)) {
             return;
         }
-        if (request.isEmpty() || production.waitingAiTask(taskId).isEmpty()) {
+        if (request.isEmpty() || production.awaitingAiResult(taskId).isEmpty()) {
             record(file, modified, request.map(r -> r.id().value()).orElse(null), "IGNORED",
                     "Ninguna tarea espera este resultado (" + taskId + ")");
             return;
@@ -145,7 +148,7 @@ class AiResultReader {
                 }
                 default -> {
                     String reason = text(result.path("error"), String.join(" · ", warnings(result)));
-                    if (type.automatic()) failed(sent, "Claude pide ayuda: " + reason);
+                    if (type.reportsHelp()) failed(sent, "Claude pide ayuda: " + reason);
                     finish(sent, AiRequest.Status.NEEDS_HUMAN, file, result, reason);
                     production.aiNeedsHuman(taskId, reason.isBlank() ? "Claude necesita que lo revises." : reason,
                             options(result));
@@ -188,7 +191,7 @@ class AiResultReader {
         AiRequestType type = sent.type();
         var handler = handlers.of(type);
         if (handler.isEmpty() || sent.promotionId() == null) return;
-        production.waitingAiTask(sent.taskId()).ifPresent(task -> handler.get().onFailed(
+        production.awaitingAiResult(sent.taskId()).ifPresent(task -> handler.get().onFailed(
                 new AiJob(task.id(), type, sent.promotionId(), sent.brandId(), task.title(), task.goal(), task.inputs(), task.createdAt(),
                         sent.requestPath(), task.manual()),
                 reason));
@@ -198,7 +201,7 @@ class AiResultReader {
     private String apply(AiRequest sent, AiRequestType type, JsonNode result, Path file) {
         var handler = handlers.of(type);
         if (handler.isEmpty() || sent.promotionId() == null) return summary(result, file);
-        var task = production.waitingAiTask(sent.taskId()).orElseThrow();
+        var task = production.awaitingAiResult(sent.taskId()).orElseThrow();
         AiJob job = new AiJob(task.id(), type, sent.promotionId(), sent.brandId(), task.title(), task.goal(),
                 task.inputs(), task.createdAt(), sent.requestPath(), task.manual());
         String text = handler.get().apply(job, result.path("outputs"), result);

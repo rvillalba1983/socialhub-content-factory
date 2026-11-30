@@ -200,10 +200,12 @@ class PiecesToQualityFlowTest {
         JsonNode none = f.ok(f.put("/api/publications/2026-12-05-tiktok/sound", "{\"mode\":\"none\",\"track\":\"x\"}"));
         assertThat(none.get("sound").get("mode").asString()).isEqualTo("none");
         assertThat(none.get("sound").path("track").isString()).isFalse();
-        // Con tema de Litoques o de la red hace falta el nombre
-        var missing = f.put("/api/publications/2026-12-05-tiktok/sound", "{\"mode\":\"network\"}").andReturn().getResponse();
+        // El tema de Litoques en el vídeo es obligatorio; el de la red es opcional (decisión 72)
+        var missing = f.put("/api/publications/2026-12-05-tiktok/sound", "{\"mode\":\"litoques_track\"}").andReturn().getResponse();
         assertThat(missing.getStatus()).isEqualTo(400);
         assertThat(missing.getContentAsString()).contains("Falta el nombre del tema");
+        JsonNode networkWithoutTheme = f.ok(f.put("/api/publications/2026-12-05-tiktok/sound", "{\"mode\":\"network\"}"));
+        assertThat(networkWithoutTheme.get("sound").get("label").asString()).isEqualTo("Elegir en la red");
         assertThat(f.put("/api/publications/2026-12-05-tiktok/sound", "{\"mode\":\"loud\"}").andReturn().getResponse().getStatus()).isEqualTo(400);
         assertThat(f.put("/api/publications/no-existe/sound", "{\"mode\":\"none\"}").andReturn().getResponse().getStatus()).isEqualTo(404);
     }

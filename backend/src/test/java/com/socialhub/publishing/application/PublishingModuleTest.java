@@ -1,9 +1,12 @@
 package com.socialhub.publishing.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.socialhub.platform.DomainException;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
+import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
 import com.socialhub.promotion.PromotionCommands;
 import com.socialhub.promotion.domain.BrandDraft;
 import com.socialhub.promotion.domain.PromotionDraft;
@@ -11,8 +14,10 @@ import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationRepository;
 import com.socialhub.publishing.domain.PublicationStatus;
+import com.socialhub.publishing.domain.RejectionReason;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.modulith.test.ApplicationModuleTest;
@@ -136,5 +141,55 @@ class PublishingModuleTest {
                 .andWaitForStateChange(() -> queries.find(p.getId()).orElseThrow().getFlag(),
                         flag -> PublishingService.MANUAL_FLAG.equals(flag))
                 .andVerify(flag -> assertThat(flag).isEqualTo(PublishingService.MANUAL_FLAG));
+    }
+
+    @Test
+    void cancellingByHandTheOrderToDeleteFromPublerLeavesTheEntryToRaul(Scenario scenario) {
+        String promotionId = promotion();
+        Publication p = publication(promotionId, PublicationStatus.DRAFT);
+        publishing.changeStatus(p.getId(), PublicationStatus.CANCELLED, RejectionReason.TONE, "Prueba");
+        transactions.executeWithoutResult(t -> {
+            Publication stored = repository.findById(p.getId()).orElseThrow();
+            stored.flag(PublishingEngine.PENDING_REMOVAL_FLAG);
+            repository.save(stored);
+        });
+
+        scenario.publish(new TaskCancelledByHand("cancel-1", "AI_PUBLER_CANCEL", List.of(p.getId())))
+                .andWaitForStateChange(() -> queries.find(p.getId()).orElseThrow().getFlag(),
+                        flag -> flag != null && flag.startsWith(PublishingEngine.STILL_SCHEDULED))
+                .andVerify(flag -> assertThat(flag).contains("bórrala allí a mano"));
+    }
+
+    @Test
+    void aCancelledPublicationWhoseEntryIsBeingDeletedCannotGoBackToIdea() {
+        String promotionId = promotion();
+        Publication p = publication(promotionId, PublicationStatus.DRAFT);
+        publishing.changeStatus(p.getId(), PublicationStatus.CANCELLED, RejectionReason.TONE, "Prueba");
+        transactions.executeWithoutResult(t -> {
+            Publication stored = repository.findById(p.getId()).orElseThrow();
+            stored.flag(PublishingEngine.PENDING_REMOVAL_FLAG);
+            repository.save(stored);
+        });
+
+        assertThatThrownBy(() -> publishing.changeStatus(p.getId(), PublicationStatus.IDEA, null, null))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("borrado pendiente");
+    }
+
+    @Test
+    void aPendingDeletionInPublerIsListedInTheAlerts() {
+        String promotionId = promotion();
+        Publication p = publication(promotionId, PublicationStatus.DRAFT);
+        publishing.changeStatus(p.getId(), PublicationStatus.CANCELLED, RejectionReason.TONE, "Prueba");
+        transactions.executeWithoutResult(t -> {
+            Publication stored = repository.findById(p.getId()).orElseThrow();
+            stored.flag(PublishingEngine.PENDING_REMOVAL_FLAG);
+            repository.save(stored);
+        });
+
+        assertThat(queries.publishAlerts()).anySatisfy(a -> {
+            assertThat(a.publicationId()).isEqualTo(p.getId());
+            assertThat(a.title()).startsWith("Pendiente de borrar en Publer");
+        });
     }
 }

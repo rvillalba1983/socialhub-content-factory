@@ -110,6 +110,9 @@ public interface PublishingQueries {
 
     java.util.Optional<Publication> find(String id);
 
+    /** Historial de cambios de estado y de fecha de una publicación, del más antiguo al más reciente. */
+    List<Publication.StatusChange> statusHistory(String publicationId);
+
     /** Publicaciones de una promoción entre dos fechas (incluidas), por fecha y hora. */
     List<Publication> between(String promotionId, java.time.LocalDate from, java.time.LocalDate to);
 

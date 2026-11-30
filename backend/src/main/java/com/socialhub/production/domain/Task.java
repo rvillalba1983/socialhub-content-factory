@@ -5,6 +5,7 @@ import static com.socialhub.production.domain.TaskStatus.*;
 import com.socialhub.platform.DomainException;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
+import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
 import com.socialhub.production.domain.events.ProductionEvents.TaskInterrupted;
 import com.socialhub.production.domain.events.ProductionEvents.TaskNotice;
 import java.time.Instant;
@@ -207,6 +208,7 @@ public final class Task {
                 paused = false;
                 reason = command == TaskCommandType.DISCARD ? "Descartada por ti." : "Cancelada por ti.";
                 record(now, command == TaskCommandType.DISCARD ? "Descartada" : "Cancelada");
+                pendingNotices.add(new TaskCancelledByHand(id, type, inputs));
             }
             case RETRY -> {
                 attempts++;
@@ -353,6 +355,7 @@ public final class Task {
     public void aiFailed(String errorText, Instant now) {
         requireWaitingForAi();
         status = FAILED;
+        human = false;
         error = errorText;
         reason = null;
         record(now, "Error de Claude: " + errorText);
@@ -422,10 +425,15 @@ public final class Task {
     }
 
     /** Está esperando el resultado de Claude (y no lo está mirando Raúl). */
-    public boolean isWaitingForAi() { return status == WAITING && isAiRequest() && !human && !paused; }
+    public boolean isWaitingForAi() { return isAwaitingAiResult() && !human; }
+
+    /**
+     * Espera un resultado de Claude, aunque Claude ya haya pedido ayuda: el último resultado que llega vale (decisión 74).
+     */
+    public boolean isAwaitingAiResult() { return status == WAITING && isAiRequest() && !paused; }
 
     private void requireWaitingForAi() {
-        if (!isWaitingForAi()) throw new DomainException("La tarea no está esperando un resultado de Claude");
+        if (!isAwaitingAiResult()) throw new DomainException("La tarea no está esperando un resultado de Claude");
     }
 
     /** Falta una carpeta: la tarea se bloquea sin gastar intento y espera a que aparezca. */
@@ -531,6 +539,7 @@ public final class Task {
     private void complete(String resultText) {
         status = COMPLETED;
         paused = false;
+        human = false;
         progress = 100;
         reason = null;
         result = resultText;

@@ -228,8 +228,8 @@ class PieceGenerator {
                 throw bad(p, "sonido no válido «" + sound.mode() + "»: usa none (sin sonido), litoques_track (tema de Litoques) "
                         + "o network (elegir en la red)");
             }
-            if (!sound.mode().equals("none") && !notBlank(sound.track())) {
-                throw bad(p, "con el sonido «" + sound.mode() + "» hay que decir el nombre del tema («sonido.tema»)");
+            if (sound.mode().equals("litoques_track") && !notBlank(sound.track())) {
+                throw bad(p, "con el sonido «litoques_track» hay que decir el nombre del tema («sonido.tema»)");
             }
             if (notBlank(sound.track()) && sound.track().strip().length() > 200) {
                 throw bad(p, "el nombre del tema del sonido supera los 200 caracteres");
@@ -406,13 +406,18 @@ class PieceGenerator {
                 img = drawTemplate(ctx, p, template.get(), c.campos(), c.img(), p.fondoSvg(), W, height, pieceTitle(p) + " cierre",
                         0.5, 0.5, p.nombre() + " (cierre)");
             } else {
-                int closeW = 900, closeH = tall ? 1100 : 800, closeY = tall ? 100 : 60;
+                // En TikTok la foto del cierre ocupa todo el lienzo 1080×1920 (decisión 70); la franja inferior lleva el texto
+                int closeW = tall ? W : 900, closeH = tall ? height : 800, closeX = tall ? 0 : 90, closeY = tall ? 0 : 60;
                 Base base = base(ctx, c.img(), p.fondoSvg(), W, height, closeW, closeH, pieceTitle(p) + " cierre", pieceTitle(p), 0.5,
                         p.nombre() + " (cierre)");
                 img = canvas(W, height, CREAM);
                 Graphics2D g = graphics(img);
-                g.drawImage(cover(base.image(), closeW, closeH, 0.5, 0.5), 90, closeY, null);
+                g.drawImage(cover(base.image(), closeW, closeH, 0.5, 0.5), closeX, closeY, null);
                 int y = tall ? 1300 : 900;
+                if (tall) {
+                    g.setColor(CREAM);
+                    g.fillRect(0, 1240, W, height - 1240);
+                }
                 // Pidió plantilla pero no hay kit aprobado y no trajo líneas: se usan el título y el texto de «campos»
                 List<String> closingLines = !c.lineas().isEmpty() ? c.lineas()
                         : java.util.stream.Stream.of(field(c.campos(), "titulo"), field(c.campos(), "texto")).filter(PieceGenerator::notBlank).toList();

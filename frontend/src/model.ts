@@ -52,6 +52,29 @@ export const PUBLICATION_NEXT: Record<PublicationStatus, PublicationStatus[]> = 
   CANCELLED: ['IDEA'],
 };
 
+/** Un cambio del historial de una publicación: quién, cuándo y de qué estado a cuál (o un cambio de fecha). */
+export interface PublicationStatusChangeEntry {
+  at: string;
+  from?: PublicationStatus;
+  to: PublicationStatus;
+  actor: string;
+  reason?: string;
+}
+
+/** Por qué no se puede pasar a ese estado desde el actual (la tabla de transiciones de arriba). */
+export function transitionMotive(from: PublicationStatus, to: PublicationStatus): string {
+  if (from === 'PUBLISHING' || from === 'PUBLISHED') return 'Una publicación que se está publicando o ya está publicada no cambia de estado a mano.';
+  if (to === 'PUBLISHING' || to === 'PUBLISHED' || to === 'PUBLISH_ERROR') return 'Solo lo pone SocialHub al publicar.';
+  if (to === 'SCHEDULED') return 'Para programarla, primero tiene que estar «Aprobada».';
+  if (to === 'APPROVED') return 'Para aprobarla, primero tiene que estar «En revisión».';
+  if (to === 'IN_REVIEW') return 'Para revisarla, primero tiene que estar en «Borrador».';
+  if (to === 'DRAFT') return 'Para pasarla a «Borrador», primero tiene que estar «En producción» o en revisión.';
+  if (to === 'IN_PRODUCTION') return 'Para pasarla a «En producción», primero tiene que ser una propuesta o un borrador.';
+  if (to === 'PROPOSAL') return 'Solo una idea pasa a propuesta.';
+  if (to === 'IDEA') return 'Solo vuelven a idea una propuesta o una cancelada.';
+  return `No se puede pasar de «${PUBLICATION_STATUS[from].label}» a «${PUBLICATION_STATUS[to].label}».`;
+}
+
 /** Motivos fijos de un rechazo (memoria editorial). */
 export const REJECTION_REASONS: [RejectionReason, string][] = [
   ['TONE', 'Tono'], ['REPEATED', 'Repetido'], ['OFF_BRAND', 'Fuera de la marca'], ['WRONG_DATA', 'Error de datos'],

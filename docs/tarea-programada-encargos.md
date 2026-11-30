@@ -230,4 +230,36 @@ Cambios de SocialHub; el texto de las tareas de arriba ya los recoge, pero no es
 - **Sin material interno:** los textos y el spec no reciben la nota interna de la publicación; el sonido solo con el aviso de que no es texto público.
 - **«Programar en Publer»:** `inputs.publication` solo lleva id, red, tipo, texto, hashtags, hora y archivos (sin título ni nota); `inputs.title` y `goal` son genéricos. El sonido: Claude nunca añade música desde Publer; con «Elegir en la red» deja `outputs.note` y `warnings` con «Falta elegir el sonido «X» en la red». `inputs.min_publish_margin_minutes` y su «deadline»: pasado el margen mínimo, no programar (status `failed`).
 - **Una sola programación viva por publicación:** al pedir otra, SocialHub cancela la anterior y retira su archivo de `para-claude-pc` si Claude aún no ha dejado resultado.
-- **Pendiente de decisión de Raúl (decisión 38):** cancelar en Publer sigue siendo a mano. La opción de un encargo `socialhub.publer-cancel` no está en el texto de las tareas hasta que Raúl la elija.
+- **Cancelar en Publer (decisión 38, opción b elegida el 29 nov, decisión 66):** SocialHub ya crea el encargo `socialhub.publer-cancel`; el texto de «Publicar con Chrome» todavía no lo conoce. Ver la sección siguiente.
+
+## Encargo nuevo «Cancelar en Publer» (`socialhub.publer-cancel`, fase 13, bloque 7, decisión 66)
+
+Solo texto: **no está aplicado en ninguna tarea real.** SocialHub (rama `fase-13-arreglos`) ya crea el encargo; la tarea «Publicar con Chrome» aún no lo conoce.
+
+**Aviso importante: el texto actual de «Publicar con Chrome» prohíbe borrar en Publer** (regla «nunca borres nada en Publer») y no tiene el paso para este tipo. Con ese texto, un encargo `publer-cancel` no se haría bien. El cambio de abajo **se muestra a Raúl y se aplica al reactivar la tarea, al final de la fase 13 (decisión 45)**, no antes. Mientras tanto la tarea sigue desactivada y no se toca. El OK de Raúl (29 nov) vale solo para este encargo y solo para borrar esa entrada.
+
+- **Quién lo hace:** «Publicar con Chrome», con Claude in Chrome, en `para-claude-pc` (como `publer-schedule`). No es automático: cuenta en el límite diario de encargos a Claude.
+- **Cuándo se pide:** al cancelar o sacar de «Programada» una publicación que Claude había programado en Publer. Uno solo vivo por publicación.
+- **Entrada:** `inputs.publer_account`; `inputs.publication` {`id`, `platform`, `scheduled_at` (UTC), `scheduled_at_madrid`, `timezone`, `text_start` (primeros 200 caracteres), `files` (solo nombres)}; `inputs.search` {`account`, `time_utc`, `time_madrid`, `tolerance_minutes: 1`, `text_start`}; `inputs.how`.
+
+Texto que se añadiría al punto 3 de la tarea (y a las reglas):
+
+```
+   · socialhub.publer-cancel → en Publer, en la cuenta inputs.publer_account, busca en el calendario la entrada de la
+     hora inputs.search.time_madrid (±1 min) cuyo texto empiece por inputs.search.text_start.
+     - Si la encuentras y sigue programada: BORRA solo esa entrada y comprueba que ya no aparece.
+       status "completed", outputs {deleted: true, found: true, published: false, summary}.
+     - Si ya está publicada: NO la borres. status "needs_human", motivo en «error»,
+       outputs {deleted: false, found: true, published: true, summary}.
+     - Si no aparece: no borres nada. status "completed", outputs {deleted: false, found: false, published: false, summary}.
+     - Si encaja más de una entrada: no borres ninguna, status "needs_human" explicando cuáles.
+     - Si no puedes (sin acceso, Publer no responde…): status "failed" con el motivo en «error» y «warnings».
+
+REGLAS (cambio): en lugar de «nunca borres nada en Publer»:
+- Solo borras en Publer con socialhub.publer-cancel, y solo la entrada que indica el encargo. No toques ninguna otra
+  entrada ni ninguna red. Nunca programes ni publiques con este encargo.
+```
+
+**Qué hace SocialHub con el resultado:** `deleted: true` → la publicación queda «Cancelada en Publer» y se quita el aviso «bórrala allí a mano»; `found: false` → aviso «No aparece en Publer; revísalo a mano»; `needs_human`, `failed` o `published: true` → se mantiene «bórrala allí a mano» con el motivo. Hasta que llegue el resultado, la ficha dice «Pendiente de borrar en Publer».
+
+**Para la reactivación (decisión 45):** mostrar a Raúl este cambio exacto del texto, aplicarlo con su OK a «Publicar con Chrome» junto con el resto de cambios de la fase 13 (permiso sobre `generados` entera, decisión 42), y probar con una publicación de prueba.

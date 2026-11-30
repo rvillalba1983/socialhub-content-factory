@@ -38,5 +38,11 @@ public interface AiOrders {
     int supersede(String promotionId, AiRequestType type, String inputId, @org.jspecify.annotations.Nullable String exceptTaskId,
                   String reason);
 
+    /**
+     * Si hay un encargo de ese tipo para ese dato que ya salió a Drive y aún no tiene resultado. Quien dependa de su resultado
+     * espera a que llegue. SocialHub no sabe si Claude ya lo ha recogido: «ya salió» es lo más cerca que puede estar.
+     */
+    boolean inProgress(String promotionId, AiRequestType type, String inputId);
+
     String REPLACED = "Sustituida por un encargo nuevo";
 }

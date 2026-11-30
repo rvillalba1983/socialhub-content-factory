@@ -161,8 +161,11 @@ class PublishingQueriesService implements PublishingQueries {
         for (Publication p : publications.findFlagged()) {
             String flag = p.getFlag();
             if (flag == null || listed.contains(p.getId())) continue;
-            if (flag.startsWith(PublishingEngine.LATE_FLAG) || flag.startsWith(PublishingEngine.STILL_SCHEDULED)) {
+            if (flag.startsWith(PublishingEngine.LATE_FLAG) || flag.startsWith(PublishingEngine.STILL_SCHEDULED)
+                    || flag.startsWith(PublishingEngine.NOT_FOUND_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), false, "Revisa la programación: " + p.getTitle(), flag));
+            } else if (flag.startsWith(PublishingEngine.PENDING_REMOVAL_FLAG)) {
+                alerts.add(new PublishAlert(p.getId(), false, "Pendiente de borrar en Publer: " + p.getTitle(), flag));
             } else if (flag.startsWith(PublishingEngine.DOUBT_FLAG)) {
                 alerts.add(new PublishAlert(p.getId(), true, "Revisar antes de reintentar: " + p.getTitle(), flag));
             } else if (flag.startsWith(PublishingEngine.OFFICIAL_FLAG)
@@ -231,6 +234,14 @@ class PublishingQueriesService implements PublishingQueries {
 
     @Override
     public java.util.Optional<Publication> find(String id) { return publications.findById(id); }
+
+    @Override
+    public List<Publication.StatusChange> statusHistory(String publicationId) {
+        if (publications.findById(publicationId).isEmpty()) {
+            throw new com.socialhub.platform.NotFoundException("No existe la publicación " + publicationId);
+        }
+        return publications.historyOf(publicationId);
+    }
 
     /** Publicaciones de una promoción entre dos fechas (incluidas), por fecha y hora. */
     @Override

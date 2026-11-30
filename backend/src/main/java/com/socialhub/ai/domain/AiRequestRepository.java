@@ -22,6 +22,9 @@ public interface AiRequestRepository {
     /** El último envío de la tarea que sigue esperando respuesta. */
     Optional<AiRequest> latestWaitingOf(String taskId);
 
+    /** El último envío de la tarea al que Claude respondió pidiendo ayuda: el siguiente resultado que llegue lo sustituye (decisión 74). */
+    Optional<AiRequest> latestNeedsHumanOf(String taskId);
+
     /** El último envío de la tarea que SocialHub retiró (puede que Claude lo hiciera igualmente y su resultado llegue tarde). */
     Optional<AiRequest> latestWithdrawnOf(String taskId);
 

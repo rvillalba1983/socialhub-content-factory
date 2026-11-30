@@ -62,6 +62,35 @@ const snapshot: Snapshot = {
 afterEach(() => vi.restoreAllMocks());
 // El panel de calidad de cada publicación pide sus avisos: por defecto, ninguno
 beforeEach(() => { vi.spyOn(api, 'publicationQuality').mockResolvedValue({ issues: [], open: 0 }); });
+// El editor de publicación pide su historial: por defecto, vacío
+beforeEach(() => { vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([]); });
+
+describe('Tareas en el mapa (decisión 76)', () => {
+  it('cada tarea de una estación lleva su título y al pulsarla abre su panel', () => {
+    const onTask = vi.fn();
+    const { container } = render(<World data={snapshot} sel={{ type: null, id: null }} onStation={() => {}} onTask={onTask}
+      onTaskAction={() => {}} onArmory={() => {}} onPromotion={() => {}} onRegister={() => {}} />);
+    const row = container.querySelector('li.tk') as HTMLElement;
+    expect(row.querySelector('.tk-title')).toHaveTextContent('Tarea de prueba');
+    fireEvent.click(row);
+    expect(onTask).toHaveBeenCalledWith('t13');
+  });
+});
+
+describe('Incidencias de cada publicación en la tarjeta de la promoción (decisión 36)', () => {
+  it('lista las publicaciones con incidencia y abre su ficha al pulsarlas', () => {
+    const onPublication = vi.fn();
+    const onPromotion = vi.fn();
+    const flagged = { id: '2026-10-28-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel',
+      title: 'Un poema corto', scheduled_on: '2026-10-28', scheduled_time: '19:00', status: 'PUBLISH_ERROR',
+      flag: 'Error de Publer' } as unknown as Snapshot['publications'][number];
+    render(<World data={{ ...snapshot, publications: [flagged] }} sel={{ type: null, id: null }} onStation={() => {}} onTask={() => {}}
+      onTaskAction={() => {}} onArmory={() => {}} onPublication={onPublication} onPromotion={onPromotion} onRegister={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Un poema corto/ }));
+    expect(onPublication).toHaveBeenCalledWith('2026-10-28-instagram');
+    expect(onPromotion).not.toHaveBeenCalled();
+  });
+});
 
 describe('World', () => {
   it('pinta las 8 estaciones del anillo y marca la que tiene errores', () => {
@@ -978,7 +1007,8 @@ describe('Encargos a Claude', () => {
       daily_limit: 10, used_today: 3, models: [
         { type: 'RESEARCH' as const, label: 'Investigación', model: 'SONNET' as const, on_pc: false },
         { type: 'WEEKLY_BALANCE' as const, label: 'Balance semanal', model: 'OPUS' as const, on_pc: false },
-        { type: 'PUBLER_SCHEDULE' as const, label: 'Programar en Publer', model: 'SONNET' as const, on_pc: true },
+        { type: 'PUBLER_SCHEDULE' as const, label: 'Programar en Publer', model: 'SONNET' as const, on_pc: true, automatic: true },
+        { type: 'PUBLER_CANCEL' as const, label: 'Cancelar en Publer', model: 'SONNET' as const, on_pc: true, automatic: false },
       ],
     };
     vi.spyOn(api, 'aiSettings').mockResolvedValue(settings);
@@ -998,10 +1028,13 @@ describe('Encargos a Claude', () => {
     fireEvent.change(screen.getByLabelText(/Encargos al día/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ daily_limit: 5, models: [
-      { type: 'RESEARCH', model: 'SONNET' }, { type: 'WEEKLY_BALANCE', model: 'OPUS' }, { type: 'PUBLER_SCHEDULE', model: 'SONNET' },
+      { type: 'RESEARCH', model: 'SONNET' }, { type: 'WEEKLY_BALANCE', model: 'OPUS' }, { type: 'PUBLER_SCHEDULE', model: 'SONNET' }, { type: 'PUBLER_CANCEL', model: 'SONNET' },
     ] }));
     // Los encargos con Chrome en el PC no se piden a mano
     expect(screen.getByText(/con Chrome en tu PC; no cuenta en el límite/)).toBeInTheDocument();
+    // «Cancelar en Publer» no es automático: también va con Chrome, pero sí cuenta en el límite
+    expect(screen.getByText('· con Chrome en tu PC')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Cancelar en Publer/ })).toBeNull();
     expect(screen.queryByRole('option', { name: /Programar en Publer/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Qué tiene que hacer'), { target: { value: 'Salas de poesía' } });
@@ -1240,6 +1273,51 @@ describe('Propuestas de la semana', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pedir propuestas a Claude' }));
     await waitFor(() => expect(order).toHaveBeenCalledWith('p', expect.objectContaining({ type: 'WEEKLY_PROPOSALS' })));
+  });
+});
+
+describe('Cambiar fecha, historial y motivos (decisión 39)', () => {
+  const scheduled: Publication = {
+    id: '2030-11-18-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel', title: 'Tres versos',
+    scheduled_on: '2030-11-18', scheduled_time: '19:00', timezone: 'Europe/Madrid', status: 'SCHEDULED', route: 'Publer',
+    note: '', demo: false,
+  };
+
+  it('cambia la fecha en un solo paso, explica los cambios bloqueados y muestra el historial', async () => {
+    vi.spyOn(api, 'publicationFiles').mockResolvedValue({ items: [] });
+    const history = vi.spyOn(api, 'publicationStatusHistory').mockResolvedValue([
+      { at: '2030-11-10T09:00:00Z', from: 'APPROVED', to: 'SCHEDULED', actor: 'Raúl' },
+      { at: '2030-11-10T09:05:00Z', from: 'SCHEDULED', to: 'SCHEDULED', actor: 'Raúl', reason: 'Fecha: 2030-11-18 19:00 → 2030-11-19 20:00' },
+    ]);
+    const reschedule = vi.spyOn(api, 'reschedulePublication').mockResolvedValue({ ...scheduled, scheduled_on: '2030-11-19', scheduled_time: '20:00:00' });
+    const onSaved = vi.fn();
+    render(<PublicationEditor promotionId="p" publication={scheduled} onClose={() => {}} onSaved={onSaved} />);
+
+    fireEvent.change(screen.getByLabelText('Nueva fecha'), { target: { value: '2030-11-19' } });
+    fireEvent.change(screen.getByLabelText('Nueva hora'), { target: { value: '20:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar fecha' }));
+    await waitFor(() => expect(reschedule).toHaveBeenCalledWith('2030-11-18-instagram', { new_on: '2030-11-19', new_time: '20:00' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.anything(), 'Fecha cambiada'));
+
+    expect(history).toHaveBeenCalledWith('2030-11-18-instagram');
+    expect(await screen.findByText(/Fecha: 2030-11-18 19:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Para revisarla, primero tiene que estar en «Borrador»/)).toBeInTheDocument();
+  });
+});
+
+describe('Filtro de Aprobadas', () => {
+  it('muestra solo las publicaciones aprobadas', () => {
+    const approved: Publication = {
+      id: '2030-11-20-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel', title: 'Versos aprobados',
+      scheduled_on: '2030-11-20', scheduled_time: '19:00', timezone: 'Europe/Madrid', status: 'APPROVED', route: 'Publer',
+      note: '', demo: false,
+    };
+    const draft: Publication = { ...approved, id: '2030-11-21-instagram', title: 'Borrador suelto', scheduled_on: '2030-11-21', status: 'DRAFT' };
+    render(<ControlCenter p={snapshot.promotions[0]} data={{ ...snapshot, publications: [approved, draft] }} initialTab="publicaciones"
+      highlight={null} onClose={() => {}} onTask={() => {}} onEdit={() => {}} onMessage={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobadas' }));
+    expect(screen.getByText('Versos aprobados')).toBeInTheDocument();
+    expect(screen.queryByText('Borrador suelto')).not.toBeInTheDocument();
   });
 });
 

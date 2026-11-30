@@ -1572,6 +1572,51 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /api/publications/{publication_id}/reschedule:
+    post:
+      tags: [Publications]
+      operationId: reschedulePublication
+      summary: Cambia la fecha y la hora en un solo paso
+      description: >
+        Solo de una publicación aprobada o programada. Si está programada, retira antes el encargo anterior y la vuelve a
+        programar a la nueva hora, con el margen mínimo de publicación. Si tenía el aviso de publicación manual y vuelve a
+        haber margen, el aviso se quita solo. Queda en el historial.
+      parameters:
+        - $ref: "#/components/parameters/PublicationId"
+        - $ref: "#/components/parameters/RequestGuard"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublicationReschedule" }
+      responses:
+        "200":
+          description: Publicación con su nueva fecha
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Publication" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/publications/{publication_id}/status-history:
+    get:
+      tags: [Publications]
+      operationId: getPublicationStatusHistory
+      summary: Historial de cambios de estado y de fecha, con quién y cuándo
+      parameters:
+        - $ref: "#/components/parameters/PublicationId"
+      responses:
+        "200":
+          description: Cambios, del más antiguo al más reciente
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PublicationStatusChangeEntry" }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /api/publications/{publication_id}/quality-acceptances:
     post:
       tags: [Publications]
@@ -2272,7 +2317,7 @@ components:
     AiRequestType:
       description: Tipo de encargo a Claude
       type: string
-      enum: [WEEKLY_SPEC, CAPTIONS, WEEKLY_BALANCE, RESEARCH, QUALITY_REVIEW, WEEKLY_PROPOSALS, PUBLER_SCHEDULE,
+      enum: [WEEKLY_SPEC, CAPTIONS, WEEKLY_BALANCE, RESEARCH, QUALITY_REVIEW, WEEKLY_PROPOSALS, PUBLER_SCHEDULE, PUBLER_CANCEL,
              PUBLISH_CHECK, CALENDAR_READ, METRICS_READ, PUBLIC_LINK, BRAND_KIT]
 
     AiTypeModel:
@@ -3489,6 +3534,23 @@ components:
         new_time: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
         confirmed: { type: boolean, description: Raúl ha visto la hora actual y la nueva y lo confirma }
         accept_after_end: { type: boolean, default: false }
+
+    PublicationReschedule:
+      type: object
+      required: [new_on, new_time]
+      properties:
+        new_on: { type: string, format: date }
+        new_time: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+
+    PublicationStatusChangeEntry:
+      type: object
+      required: [at, to, actor]
+      properties:
+        at: { type: string, format: date-time }
+        from: { $ref: "#/components/schemas/PublicationStatus" }
+        to: { $ref: "#/components/schemas/PublicationStatus" }
+        actor: { type: string, description: "Quién lo cambió: Raúl, SocialHub o Claude" }
+        reason: { type: string, description: "Qué cambió, cuando hace falta explicarlo (p. ej. la fecha anterior y la nueva)" }
 
     PublicationInput:
       type: object

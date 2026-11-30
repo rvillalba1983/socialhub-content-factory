@@ -1154,6 +1154,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publications/{publication_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cambia la fecha y la hora en un solo paso
+         * @description Solo de una publicación aprobada o programada. Si está programada, retira antes el encargo anterior y la vuelve a programar a la nueva hora, con el margen mínimo de publicación. Si tenía el aviso de publicación manual y vuelve a haber margen, el aviso se quita solo. Queda en el historial.
+         */
+        post: operations["reschedulePublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{publication_id}/status-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de cambios de estado y de fecha, con quién y cuándo */
+        get: operations["getPublicationStatusHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publications/{publication_id}/quality-acceptances": {
         parameters: {
             query?: never;
@@ -1623,7 +1660,7 @@ export interface components {
          * @description Tipo de encargo a Claude
          * @enum {string}
          */
-        AiRequestType: "WEEKLY_SPEC" | "CAPTIONS" | "WEEKLY_BALANCE" | "RESEARCH" | "QUALITY_REVIEW" | "WEEKLY_PROPOSALS" | "PUBLER_SCHEDULE" | "PUBLISH_CHECK" | "CALENDAR_READ" | "METRICS_READ" | "PUBLIC_LINK" | "BRAND_KIT";
+        AiRequestType: "WEEKLY_SPEC" | "CAPTIONS" | "WEEKLY_BALANCE" | "RESEARCH" | "QUALITY_REVIEW" | "WEEKLY_PROPOSALS" | "PUBLER_SCHEDULE" | "PUBLER_CANCEL" | "PUBLISH_CHECK" | "CALENDAR_READ" | "METRICS_READ" | "PUBLIC_LINK" | "BRAND_KIT";
         AiTypeModel: {
             type: components["schemas"]["AiRequestType"];
             label: string;
@@ -2665,6 +2702,21 @@ export interface components {
             /** @default false */
             accept_after_end: boolean;
         };
+        PublicationReschedule: {
+            /** Format: date */
+            new_on: string;
+            new_time: string;
+        };
+        PublicationStatusChangeEntry: {
+            /** Format: date-time */
+            at: string;
+            from?: components["schemas"]["PublicationStatus"];
+            to: components["schemas"]["PublicationStatus"];
+            /** @description Quién lo cambió: Raúl, SocialHub o Claude */
+            actor: string;
+            /** @description Qué cambió, cuando hace falta explicarlo (p. ej. la fecha anterior y la nueva) */
+            reason?: string;
+        };
         PublicationInput: {
             platform: components["schemas"]["Platform"];
             /** @example Carrusel */
@@ -2969,6 +3021,8 @@ export type PublicationOutcome = components['schemas']['PublicationOutcome'];
 export type DuplicateRef = components['schemas']['DuplicateRef'];
 export type SlotProposal = components['schemas']['SlotProposal'];
 export type SlotMove = components['schemas']['SlotMove'];
+export type PublicationReschedule = components['schemas']['PublicationReschedule'];
+export type PublicationStatusChangeEntry = components['schemas']['PublicationStatusChangeEntry'];
 export type PublicationInput = components['schemas']['PublicationInput'];
 export type PublicationFile = components['schemas']['PublicationFile'];
 export type PublicationFileList = components['schemas']['PublicationFileList'];
@@ -5057,6 +5111,62 @@ export interface operations {
             400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reschedulePublication: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Debe valer 1. Impide que otras webs abiertas en el navegador hagan peticiones en nombre del usuario. */
+                "X-SocialHub-Request": components["parameters"]["RequestGuard"];
+            };
+            path: {
+                publication_id: components["parameters"]["PublicationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationReschedule"];
+            };
+        };
+        responses: {
+            /** @description Publicación con su nueva fecha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Publication"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPublicationStatusHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: components["parameters"]["PublicationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cambios, del más antiguo al más reciente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationStatusChangeEntry"][];
+                };
+            };
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

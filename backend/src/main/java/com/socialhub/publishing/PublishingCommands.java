@@ -81,4 +81,10 @@ public interface PublishingCommands {
      * @param acceptAfterEnd Raúl acepta que quede después de la fecha final de la promoción
      */
     Publication moveToFreeSlot(String id, java.time.LocalDate day, java.time.LocalTime time, boolean confirmed, boolean acceptAfterEnd);
+
+    /**
+     * Cambia la fecha y la hora en un solo paso. Si está programada, retira antes el encargo anterior y la vuelve a
+     * programar; con margen, quita el aviso de publicación manual. Queda en el historial.
+     */
+    Publication reschedule(String id, java.time.LocalDate day, java.time.LocalTime time);
 }

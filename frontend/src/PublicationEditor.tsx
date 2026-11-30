@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, api } from './api';
 import { Icon } from './icons';
 import {
-  PUBLICATION_NEXT, PUBLICATION_STATUS, PUBLICATION_TYPES, REJECTION_REASONS, routesFor, dateTime, marginFor, spanText, type RejectionReason, type Publication, type PublicationMetrics, type PublishJob, type QualityReport, type PublicationFile, type PublicationInput, type SoundMode,
+  transitionMotive, type PublicationStatusChangeEntry, PUBLICATION_NEXT, PUBLICATION_STATUS, PUBLICATION_TYPES, REJECTION_REASONS, routesFor, dateTime, marginFor, spanText, type RejectionReason, type Publication, type PublicationMetrics, type PublishJob, type QualityReport, type PublicationFile, type PublicationInput, type SoundMode,
   type PublicationStatus, type PublishSettings, type StatusCode,
 } from './model';
 import { Pill } from './ui';
@@ -168,7 +168,7 @@ export function PublicationEditor({ promotionId, publication, onClose, onSaved }
         <label className="field"><span>Observaciones</span>
           <textarea rows={2} disabled={locked} maxLength={2000} value={form.note ?? ''} onChange={e => set('note', e.target.value)} /></label>
         {publication?.status === 'SCHEDULED' && (
-          <p className="src">Está programada: para cambiar algo, vuelve a «Aprobada» y prográmala otra vez.</p>
+          <p className="src">Está programada: el texto, los archivos y el sonido no se cambian. La fecha se cambia con «Cambiar fecha» más abajo; para lo demás, pásala a «Aprobada» (se retira de su vía).</p>
         )}
         <div className="form-actions">
           {error && <p className="error" role="alert">{error}</p>}
@@ -188,6 +188,10 @@ export function PublicationEditor({ promotionId, publication, onClose, onSaved }
                 Pasar a «{PUBLICATION_STATUS[next].label}»</button>
             ))}
           </div>
+          <RescheduleForm publication={publication} busy={busy} margin={marginText(publishSettings, publication.platform)}
+            onReschedule={(on, time) => void run(() => api.reschedulePublication(publication.id, { new_on: on, new_time: time }), 'Fecha cambiada')} />
+          <TransitionsPanel publication={publication} />
+          <HistoryPanel publication={publication} />
           {rejecting && (
             <ReasonForm title={rejecting === 'CANCEL' ? 'Por qué la cancelas' : 'Por qué descartas el texto'}
               action={rejecting === 'CANCEL' ? 'Cancelar publicación' : 'Descartar texto'}
@@ -223,6 +227,70 @@ export function PublicationEditor({ promotionId, publication, onClose, onSaved }
   );
 }
 
+/** Cambio de fecha en un solo paso (decisión 39): si está programada, se retira de su vía y se vuelve a programar. */
+function RescheduleForm({ publication, busy, margin, onReschedule }: {
+  publication: Publication; busy: boolean; margin: string; onReschedule: (on: string, time: string) => void;
+}) {
+  const [on, setOn] = useState(publication.scheduled_on);
+  const [time, setTime] = useState(publication.scheduled_time.slice(0, 5));
+  if (publication.status !== 'SCHEDULED' && publication.status !== 'APPROVED') return null;
+  const changed = on !== publication.scheduled_on || time !== publication.scheduled_time.slice(0, 5);
+  return (
+    <form className="status-row" aria-label="Cambiar fecha" onSubmit={e => { e.preventDefault(); onReschedule(on, time); }}>
+      <span>Fecha</span>
+      <input required type="date" aria-label="Nueva fecha" value={on} onChange={e => setOn(e.target.value)} />
+      <input required type="time" aria-label="Nueva hora" value={time} onChange={e => setTime(e.target.value)} />
+      <button className="btn" disabled={busy || !changed}>Cambiar fecha</button>
+      <p className="src">{publication.status === 'SCHEDULED'
+        ? `Se retira de su vía, se vuelve a programar a la nueva hora y el margen mínimo sigue siendo de ${margin}.`
+        : 'Solo cambia la fecha; la publicación sigue aprobada.'}</p>
+    </form>
+  );
+}
+
+/** Qué cambios no se pueden hacer desde el estado actual y por qué (la tabla de transiciones, decisión 39). */
+function TransitionsPanel({ publication }: { publication: Publication }) {
+  const allowed = PUBLICATION_NEXT[publication.status];
+  const blocked = (Object.keys(PUBLICATION_STATUS) as PublicationStatus[])
+    .filter(s => s !== publication.status && !allowed.includes(s));
+  return (
+    <details className="src">
+      <summary>Cambios que no se pueden hacer desde «{PUBLICATION_STATUS[publication.status].label}»</summary>
+      <ul>
+        {blocked.map(s => <li key={s}><b>«{PUBLICATION_STATUS[s].label}»:</b> {transitionMotive(publication.status, s)}</li>)}
+      </ul>
+    </details>
+  );
+}
+
+/** Historial de la publicación: quién cambió el estado o la fecha, y cuándo (decisión 39). */
+function HistoryPanel({ publication }: { publication: Publication }) {
+  const [entries, setEntries] = useState<PublicationStatusChangeEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.publicationStatusHistory(publication.id)
+      .then(list => { if (live) { setEntries(list); setError(null); } })
+      .catch(e => { if (live) setError(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [publication.id, publication.status, publication.scheduled_on, publication.scheduled_time]);
+  const describe = (e: PublicationStatusChangeEntry) => {
+    if (!e.from) return e.reason ?? `Creada como «${PUBLICATION_STATUS[e.to].label}»`;
+    if (e.from === e.to) return e.reason ?? `Sin estado nuevo («${PUBLICATION_STATUS[e.to].label}»)`;
+    return `«${PUBLICATION_STATUS[e.from].label}» → «${PUBLICATION_STATUS[e.to].label}»`;
+  };
+  return (
+    <details className="src">
+      <summary>Historial de cambios</summary>
+      {error && <p className="error" role="alert">{error}</p>}
+      {entries && entries.length === 0 && <p>Sin cambios anotados.</p>}
+      <ul>
+        {entries?.slice().reverse().map((e, i) => <li key={i}>{dateTime(e.at)} · {e.actor} · {describe(e)}</li>)}
+      </ul>
+    </details>
+  );
+}
+
 const SOUND_MODES: { mode: SoundMode; label: string }[] = [
   { mode: 'none', label: 'Sin sonido' },
   { mode: 'litoques_track', label: 'Tema de Litoques en el vídeo' },
@@ -238,7 +306,9 @@ function SoundPanel({ publication, locked, onSaved }: { publication: Publication
   const [error, setError] = useState<string | null>(null);
   // Si la publicación cambia desde fuera, el selector vuelve a su valor guardado
   useEffect(() => { setMode(current?.mode ?? 'none'); setTrack(current?.track ?? ''); }, [publication.id, current?.mode, current?.track]);
+  // Con «Tema de Litoques» el nombre es obligatorio; con «Elegir en la red» es opcional (decisión 72)
   const needsTrack = mode !== 'none';
+  const trackRequired = mode === 'litoques_track';
   const changed = mode !== (current?.mode ?? 'none') || (needsTrack && track.trim() !== (current?.track ?? ''));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,10 +328,10 @@ function SoundPanel({ publication, locked, onSaved }: { publication: Publication
           </select></label>
         {needsTrack && (
           <label>Nombre del tema
-            <input required disabled={locked || busy} maxLength={200} value={track} onChange={e => setTrack(e.target.value)}
-              placeholder={mode === 'network' ? 'El tema que buscarás en la red' : 'El tema de Litoques'} /></label>
+            <input required={trackRequired} disabled={locked || busy} maxLength={200} value={track} onChange={e => setTrack(e.target.value)}
+              placeholder={mode === 'network' ? 'Opcional: el tema que buscarás en la red' : 'El tema de Litoques'} /></label>
         )}
-        <button className="btn" disabled={locked || busy || !changed || (needsTrack && !track.trim())}>Guardar sonido</button>
+        <button className="btn" disabled={locked || busy || !changed || (trackRequired && !track.trim())}>Guardar sonido</button>
       </form>
       {locked && <p className="src">No se puede cambiar: la publicación ya está programada o publicada.</p>}
       {error && <p className="error" role="alert">{error}</p>}

@@ -5,6 +5,8 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -48,6 +50,8 @@ public final class Publication {
     private @Nullable Instant publishedAt;
     private final boolean demo;
     private final long version;
+    /** Cambios de estado y de fecha que aún no están en el historial; quien guarda la publicación los escribe. */
+    private final List<StatusChange> pendingChanges = new ArrayList<>();
 
     @Builder
     public Publication(String id, String promotionId, Platform platform, String type, String title,
@@ -91,6 +95,15 @@ public final class Publication {
             Set.of(PublicationStatus.PUBLISHING, PublicationStatus.PUBLISHED, PublicationStatus.PUBLISH_ERROR);
 
     /** Estados con los que se puede dar de alta una publicación: antes de la revisión. */
+    /** Quién cambia el estado: Raúl (a mano), SocialHub (al programar y publicar) o Claude (al aprobar una revisión). */
+    public static final String ACTOR_RAUL = "Raúl";
+    public static final String ACTOR_SOCIALHUB = "SocialHub";
+    public static final String ACTOR_CLAUDE = "Claude";
+
+    /** Un cambio de estado (o de fecha, con el mismo estado) para el historial. {@code at} es null hasta guardarse. */
+    public record StatusChange(@Nullable Instant at, @Nullable PublicationStatus from, PublicationStatus to, String actor,
+                               @Nullable String reason) {}
+
     public static final Set<PublicationStatus> INITIAL = Set.of(PublicationStatus.IDEA, PublicationStatus.PROPOSAL,
             PublicationStatus.IN_PRODUCTION, PublicationStatus.DRAFT);
 
@@ -117,10 +130,12 @@ public final class Publication {
         if (!INITIAL.contains(status)) {
             throw new IllegalArgumentException("Una publicación nueva empieza como idea, propuesta, en producción o borrador.");
         }
-        return new Publication(id, promotionId, details.platform(), details.type().strip(), details.title().strip(),
+        Publication created = new Publication(id, promotionId, details.platform(), details.type().strip(), details.title().strip(),
                 details.scheduledOn(), details.scheduledTime(), details.timezone(), status, details.route().strip(), null,
                 blankToNull(details.note()), null, null, null, demo, 0, blankToNull(details.caption()),
                 blankToNull(details.hashtags()), null, null, null, null, null);
+        created.record(null, status, ACTOR_RAUL, "Alta");
+        return created;
     }
 
     /** Fecha y hora de publicación en su zona horaria. */
@@ -220,6 +235,9 @@ public final class Publication {
         if (status == PublicationStatus.PUBLISHING || status == PublicationStatus.PUBLISHED) {
             throw new DomainException("No se cambia una publicación que se está publicando o ya está publicada.");
         }
+        if (removalPending()) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de cambiarla.");
+        }
     }
 
     /** Cambia el sonido pedido. No se cambia mientras está programada, publicándose o publicada. */
@@ -235,13 +253,25 @@ public final class Publication {
         this.hashtags = blankToNull(hashtags);
     }
 
+    /**
+     * Marca de una publicación cancelada cuyo borrado en Publer está pedido y aún no ha vuelto (decisión 66). Mientras dura,
+     * no se cambia el texto ni se vuelve a Idea: el borrado busca la entrada de Publer por su texto (decisión 79).
+     */
+    public static final String PENDING_REMOVAL_FLAG = "Pendiente de borrar en Publer";
+
+    /** Hay un borrado pendiente en Publer para esta publicación. */
+    public boolean removalPending() { return flag != null && flag.startsWith(PENDING_REMOVAL_FLAG); }
+
     /** Cambio de estado pedido por Raúl. Los estados de publicación los pone solo SocialHub. */
     public void changeStatus(PublicationStatus next, Instant now, Duration minMargin) {
+        if (removalPending() && next == PublicationStatus.IDEA) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de devolverla a Idea.");
+        }
         if (AUTOMATIC.contains(next)) {
             throw new DomainException("«" + next.label() + "» solo lo pone SocialHub al publicar, con confirmación.");
         }
         if (next == PublicationStatus.SCHEDULED) requireMargin(scheduledAt(), now, minMargin);
-        moveTo(next);
+        moveTo(next, ACTOR_RAUL);
     }
 
     /** Nunca al instante: la hora tiene que quedar a {@code minMargin} o más de ahora (el «Margen mínimo de publicación»). */
@@ -257,13 +287,67 @@ public final class Publication {
     }
 
     public void moveTo(PublicationStatus next) {
+        moveTo(next, ACTOR_SOCIALHUB);
+    }
+
+    /** Pasa a otro estado, quedando anotado en el historial con quién lo ha cambiado. */
+    public void moveTo(PublicationStatus next, String actor) {
         if (next == PublicationStatus.PUBLISHED) {
             throw new DomainException("Una publicación solo pasa a «Publicada» con confirmación de la plataforma.");
         }
         if (!status.canMoveTo(next)) {
             throw new DomainException("No se puede pasar de «" + status.label() + "» a «" + next.label() + "».");
         }
+        record(status, next, actor, null);
         status = next;
+    }
+
+    /**
+     * Comprueba que se puede cambiar la fecha sin cambiar nada: solo si está aprobada o programada y, si está
+     * programada, con el margen mínimo de publicación desde ahora.
+     *
+     * Con un borrado pendiente en Publer no se cambia la fecha: el borrado busca la entrada por su fecha (decisión 79).
+     *
+     * @return el instante de la nueva fecha
+     */
+    public Instant checkReschedule(LocalDate on, LocalTime time, Instant now, Duration minMargin) {
+        if (removalPending()) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de cambiar la fecha.");
+        }
+        if (status != PublicationStatus.SCHEDULED && status != PublicationStatus.APPROVED) {
+            throw new DomainException("Solo se cambia la fecha de una publicación aprobada o programada.");
+        }
+        Instant when = on.atTime(time).atZone(ZoneId.of(timezone)).toInstant();
+        if (status == PublicationStatus.SCHEDULED) requireMargin(when, now, minMargin);
+        return when;
+    }
+
+    /**
+     * Cambia la fecha y la hora en un solo paso, anotado en el historial. Una programada sigue programada: quien
+     * llama retira antes el encargo anterior y la vuelve a programar.
+     */
+    public void reschedule(LocalDate on, LocalTime time, Instant now, Duration minMargin) {
+        checkReschedule(on, time, now, minMargin);
+        String before = scheduledOn + " " + scheduledTime;
+        this.scheduledOn = on;
+        this.scheduledTime = time;
+        record(status, status, ACTOR_RAUL, "Fecha: " + before + " → " + on + " " + time);
+    }
+
+    /** Hay margen mínimo de publicación entre ahora y la hora de publicación. */
+    public boolean hasMargin(Instant now, Duration minMargin) {
+        return !scheduledAt().isBefore(now.plus(minMargin));
+    }
+
+    private void record(@Nullable PublicationStatus from, PublicationStatus to, String actor, @Nullable String reason) {
+        pendingChanges.add(new StatusChange(null, from, to, actor, reason));
+    }
+
+    /** Cambios que faltan por guardar en el historial. Quien guarda la publicación los escribe y los vacía. */
+    public List<StatusChange> drainPendingChanges() {
+        List<StatusChange> drained = List.copyOf(pendingChanges);
+        pendingChanges.clear();
+        return drained;
     }
 
     /**
@@ -280,6 +364,26 @@ public final class Publication {
         this.externalId = externalId;
         this.confirmation = confirmation == null || confirmation.isBlank() ? "ID externo " + externalId : confirmation;
         this.publishedAt = at;
+        record(this.status, PublicationStatus.PUBLISHED, ACTOR_SOCIALHUB, null);
+        this.status = PublicationStatus.PUBLISHED;
+    }
+
+    /**
+     * La red ya la tiene publicada aunque se cancelara antes (decisión 73): pasa de Cancelada a Publicada con lo que
+     * se ha leído en la red. Lo anota Claude en la lectura del calendario, no Raúl.
+     */
+    public void publishedDespiteCancel(@Nullable String externalId, @Nullable String url, Instant at) {
+        if (status != PublicationStatus.CANCELLED) {
+            throw new DomainException("Solo una cancelada pasa a publicada por lo que lee la red.");
+        }
+        if ((externalId == null || externalId.isBlank()) && (url == null || url.isBlank())) {
+            throw new DomainException("Falta el identificador o el enlace que da la red.");
+        }
+        this.externalId = externalId;
+        this.confirmation = url == null || url.isBlank() ? "ID externo " + externalId : url;
+        this.publishedAt = at;
+        record(PublicationStatus.CANCELLED, PublicationStatus.PUBLISHED, ACTOR_CLAUDE,
+                "Publicada en la red; estaba cancelada en SocialHub");
         this.status = PublicationStatus.PUBLISHED;
     }
 

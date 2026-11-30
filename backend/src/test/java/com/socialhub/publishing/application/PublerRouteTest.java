@@ -132,6 +132,19 @@ class PublerRouteTest {
     }
 
     @Test
+    void aNewScheduleWaitsWhileClaudeIsStillDeletingTheOldEntry() {
+        var p = publication("p-hold", "promo-litoques", Platform.TIKTOK, 3);
+        when(orders.inProgress("promo-litoques", AiRequestType.PUBLER_CANCEL, "p-hold")).thenReturn(true);
+
+        assertThat(route().schedule(p, job(p), NOW)).isInstanceOf(PublishRoute.Outcome.Held.class);
+        verify(orders, never()).submitInternal(anyString(), eq(AiRequestType.PUBLER_SCHEDULE), anyString(), anyString(), anyList());
+
+        // Cuando el borrado termina (o no hay ninguno), la programación sigue como siempre
+        when(orders.inProgress("promo-litoques", AiRequestType.PUBLER_CANCEL, "p-hold")).thenReturn(false);
+        assertThat(route().schedule(p, job(p), NOW)).isEqualTo(new PublishRoute.Outcome.Pending("task-1"));
+    }
+
+    @Test
     void withTheAccountTheOrderIsCreated() {
         var p = publication("p1", "promo-litoques", Platform.TIKTOK, 0);
         assertThat(route().schedule(p, job(p), NOW)).isEqualTo(new PublishRoute.Outcome.Pending("task-1"));
@@ -429,6 +442,21 @@ class PublerRouteTest {
         route().withdrawPending(p, job(p));
         verify(orders).supersede("promo-litoques", AiRequestType.PUBLER_SCHEDULE, "p1", null,
                 "Retirada porque la publicación ya no está programada");
+    }
+
+    @Test
+    void aCancelledPublicationPendingToBeDeletedInPublerKeepsItsSlotUntilClaudeDeletesIt() {
+        var mine = publication("mine", "promo-delito", Platform.TIKTOK, 1);
+        var pending = publication("pending", "promo-delito", Platform.TIKTOK, 2);
+        var removed = publication("removed", "promo-delito", Platform.TIKTOK, 3);
+        for (var p : List.of(pending, removed)) {
+            open.add(new PublishJob(p.getId(), PublishJob.Status.CANCELLED, 0, "Publer", null, List.of(), null, null, null, 1, null, null, null,
+                    null, List.of(), NOW, NOW, 0));
+        }
+        pending.flag("Pendiente de borrar en Publer");
+        removed.flag("Cancelada en Publer");
+
+        assertThat(new PublerCapacity(jobs, publications, promotions, accounts, 10).used(TIKTOK_ACCOUNT, Platform.TIKTOK, mine.getId(), NOW)).isEqualTo(1);
     }
 
     @Test

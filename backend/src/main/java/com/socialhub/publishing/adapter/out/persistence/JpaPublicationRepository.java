@@ -18,6 +18,7 @@ class JpaPublicationRepository implements PublicationRepository {
 
     private final PublicationJpaRepository jpa;
     private final PublicationPersistenceMapper mapper;
+    private final PublicationStatusHistoryJpaRepository history;
 
     @Override
     public PublicationPage find(PublicationFilter filter, long offset, int limit) {
@@ -83,6 +84,18 @@ class JpaPublicationRepository implements PublicationRepository {
         mapper.update(publication, entity);
         // Una entidad ya cargada se guarda sola al confirmar la transacción (sin merge)
         if (existing.isEmpty()) jpa.save(entity);
+        for (Publication.StatusChange change : publication.drainPendingChanges()) {
+            history.save(new PublicationStatusHistoryEntity(publication.getId(), change.from(), change.to(),
+                    change.actor(), change.reason()));
+        }
         return publication;
+    }
+
+    @Override
+    public List<Publication.StatusChange> historyOf(String publicationId) {
+        return history.findByPublicationIdOrderByIdAsc(publicationId).stream()
+                .map(e -> new Publication.StatusChange(e.getChangedAt(), e.getFromStatus(), e.getToStatus(),
+                        e.getActor(), e.getReason()))
+                .toList();
     }
 }
