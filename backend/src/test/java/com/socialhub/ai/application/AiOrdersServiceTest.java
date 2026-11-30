@@ -18,6 +18,7 @@ import com.socialhub.promotion.PromotionQueries;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class AiOrdersServiceTest {
@@ -46,20 +47,20 @@ class AiOrdersServiceTest {
     }
 
     @Test
-    void aCancelIsInProgressOnlyWhenClaudeAlreadyHasIt() {
+    void aCancelIsInProgressOnlyOnceItHasLeftForClaude() {
         var cancel = new AiTask("cancel-1", AiRequestType.PUBLER_CANCEL.taskType(), "promo", "Cancelar", "Borrar", List.of("p1"), 1,
                 "SONNET", NOW, false, List.of());
         when(production.coveringAiTasks(AiRequestType.PUBLER_CANCEL.taskType(), "promo"))
                 .thenReturn(List.of(new ProductionAiTasks.Covering(cancel, ProductionAiTasks.Cover.OPEN, NOW, null)));
 
-        // Sin salir todavía a Drive no hay nada en curso
-        when(requests.ofTask("cancel-1")).thenReturn(List.of());
+        // Todavía en cola, sin salir: no hay nada en curso que esperar
+        when(requests.latestWaitingOf("cancel-1")).thenReturn(Optional.empty());
         assertThat(orders.inProgress("promo", AiRequestType.PUBLER_CANCEL, "p1")).isFalse();
 
-        // Ya salió: Claude lo tiene, y eso es lo que impide programar la nueva entrada
+        // Ya salió a Drive y no tiene resultado: la reprogramación de «p1» espera
         var sent = new AiRequest(null, "cancel-1", "el-delito", "promo", AiRequestType.PUBLER_CANCEL, null, 1,
                 AiRequest.Status.SENT, "ruta", null, NOW, null, null, null, null, null, false);
-        when(requests.ofTask("cancel-1")).thenReturn(List.of(sent));
+        when(requests.latestWaitingOf("cancel-1")).thenReturn(Optional.of(sent));
         assertThat(orders.inProgress("promo", AiRequestType.PUBLER_CANCEL, "p1")).isTrue();
         assertThat(orders.inProgress("promo", AiRequestType.PUBLER_CANCEL, "otra")).isFalse();
     }

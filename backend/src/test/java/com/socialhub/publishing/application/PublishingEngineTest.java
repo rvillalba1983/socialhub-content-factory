@@ -421,15 +421,21 @@ class PublishingEngineTest {
         assertThat(cancelOrders(again)).hasSize(1);
         String first = cancelOrders(again).getFirst();
         waitFor(() -> "WAITING".equals(task(first).get("status").asString()), "primer encargo enviado");
+        // Reprogramar mientras el borrado anterior sigue abierto: la nueva programación espera (decisión 78)
         schedule(again);
-        assertThat(publication(again).path("flag").isNull() || !publication(again).has("flag")).isTrue();
+        assertThat(job(again).get("status").asString()).isEqualTo("HELD");
+        // Claude borra la entrada anterior; cuando termina, la reprogramación sale en el siguiente intento
+        result(first, completed(first, "{\"deleted\":true}"));
+        waitFor(() -> "COMPLETED".equals(task(first).get("status").asString()), "borrado hecho");
+        CLOCK.forward(Duration.ofMinutes(6));
+        engine.tick();
         String task = job(again).get("task_id").asString();
         waitFor(() -> "WAITING".equals(task(task).get("status").asString()), "reprogramación enviada");
         result(task, completed(task, "{\"scheduled\":true,\"scheduled_for\":\"%s\"}".formatted(DAY.atTime(19, 0).atZone(MADRID).toInstant())));
         waitFor(() -> "SCHEDULED".equals(job(again).get("status").asString()), "reprogramada");
         write(post("/api/publications/" + again + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
-        assertThat(cancelOrders(again)).hasSize(1).doesNotContain(first);
-        assertThat(task(first).get("status").asString()).isEqualTo("CANCELLED");
+        assertThat(openCancelOrders(again)).hasSize(1).doesNotContain(first);
+        assertThat(task(first).get("status").asString()).isEqualTo("COMPLETED");
     }
 
     /** Aprobada, programada y con el encargo de Claude hecho: queda «Programada» en Publer. */
@@ -450,6 +456,16 @@ class PublishingEngineTest {
     }
 
     /** Los encargos «Cancelar en Publer» de esa publicación (en la cola o ya enviados): sus tareas, sin repetir. */
+    /** Los encargos de borrar de esa publicación que aún no tienen resultado. */
+    private List<String> openCancelOrders(String publicationId) throws Exception {
+        List<String> found = new java.util.ArrayList<>();
+        for (JsonNode t : get("/api/tasks").get("items")) {
+            if (t.path("type").asString("").equals("AI_PUBLER_CANCEL") && t.path("inputs").toString().contains(publicationId)
+                    && !List.of("CANCELLED", "COMPLETED").contains(t.path("status").asString())) found.add(t.get("id").asString());
+        }
+        return found;
+    }
+
     private List<String> cancelOrders(String publicationId) throws Exception {
         List<String> found = new java.util.ArrayList<>();
         for (JsonNode t : get("/api/tasks").get("items")) {

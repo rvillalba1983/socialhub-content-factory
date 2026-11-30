@@ -39,8 +39,8 @@ public interface AiOrders {
                   String reason);
 
     /**
-     * Si hay un encargo de ese tipo para ese dato que Claude ya tiene: sale a Drive y aún no ha dejado su resultado (en curso,
-     * en espera o con reintentos). Quien dependa de su resultado espera a que llegue.
+     * Si hay un encargo de ese tipo para ese dato que ya salió a Drive y aún no tiene resultado. Quien dependa de su resultado
+     * espera a que llegue. SocialHub no sabe si Claude ya lo ha recogido: «ya salió» es lo más cerca que puede estar.
      */
     boolean inProgress(String promotionId, AiRequestType type, String inputId);
 

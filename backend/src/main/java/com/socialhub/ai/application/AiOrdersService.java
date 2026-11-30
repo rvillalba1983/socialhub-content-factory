@@ -47,7 +47,7 @@ class AiOrdersService implements AiOrders {
     public boolean inProgress(String promotionId, AiRequestType type, String inputId) {
         return production.coveringAiTasks(type.taskType(), promotionId).stream()
                 .anyMatch(c -> c.cover() == ProductionAiTasks.Cover.OPEN && c.task().inputs().contains(inputId)
-                        && !requests.ofTask(c.task().id()).isEmpty());
+                        && requests.latestWaitingOf(c.task().id()).isPresent());
     }
 
     @Override

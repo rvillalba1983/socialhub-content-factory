@@ -6,7 +6,6 @@ import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.publishing.domain.PublerAccountRepository;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationFileRepository;
-import com.socialhub.publishing.domain.PublicationStatus;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -119,16 +118,10 @@ class PublerCancelHandler implements AiTypeHandler {
         return queries.find(job.inputs().getFirst()).map(Publication::scheduledAt).orElse(null);
     }
 
-    /** Ya no hay nada que borrar: la publicación ha desaparecido o ha vuelto a SocialHub (ya no está cancelada). */
+    /** La publicación ya no existe: no hay nada que borrar. */
     @Override
     public boolean obsolete(AiJob job) {
-        return queries.find(job.inputs().getFirst()).map(p -> p.getStatus() != PublicationStatus.CANCELLED).orElse(true);
-    }
-
-    /** Retirado antes de enviarse: su entrada sigue en Publer, así que Raúl la borra a mano. */
-    @Override
-    public void onCancelled(AiJob job, String reason) {
-        engine.removalFailed(job.inputs().getFirst(), "la publicación volvió a SocialHub antes de borrarla");
+        return queries.find(job.inputs().getFirst()).isEmpty();
     }
 
     @Override
