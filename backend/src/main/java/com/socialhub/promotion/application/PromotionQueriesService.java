@@ -146,6 +146,11 @@ class PromotionQueriesService implements PromotionQueries {
     }
 
     @Override
+    public Optional<String> brandGeneratedFolder(String brandId) {
+        return Optional.ofNullable(folderRepository.brandFolders(brandId).get(FolderRole.GENERATED));
+    }
+
+    @Override
     public List<String> materialFolders(String promotionId) {
         var all = new LinkedHashSet<String>();
         promotion(promotionId).resources().stream().filter(r -> "DRIVE".equals(r.kind())).map(Promotion.Resource::location)

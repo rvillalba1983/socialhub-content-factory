@@ -1049,7 +1049,8 @@ Raúl pidió apuntar estos puntos para la fase 13 mientras revisaba la tanda del
   - Decidido por Raúl (30 nov): la comprobación diaria (41) se monta al reactivar las tareas, con su OK.
   - Decidido por Raúl (30 nov): SocialHub revisa los latidos antes de la pasada de las 00:30; si falta el de hoy, avisa.
   - Decidido por Raúl (30 nov): el latido es un único archivo por carpeta que se sobrescribe cada día (sin historial). Su propuesta recomendada era un archivo nuevo por día; Raúl eligió la otra opción.
-  - Pendiente (técnico, sin decidir): nombre y contenido del archivo (con la fecha de la última escritura), y qué hace la comprobación si la carpeta no responde en la propia revisión. Claude lo propone antes de programarlo.
+  - Técnico (Claude, 30 nov, sin decidir por Raúl): el archivo se llama `latido.txt` y su fecha es la de última modificación, en hora de Madrid. La comprobación corre cada 5 min y guarda en la armería el estado «Latidos de las carpetas» (OK, BLOCKED con el motivo de cada carpeta, o IDLE). Carpetas: `generados` entera, `info` (dentro de la carpeta Material de la marca) y `para-claude`, `de-claude`, `para-claude-pc` (dentro de Encargos). Se enciende con `socialhub.latidos.enabled=true`, apagado por defecto, hasta reactivar las tareas. Falta confirmar: que la carpeta Material de cada marca es `…\eldelito` y `…\litoques`, y que las tareas escribirán `latido.txt` (sin tocar todavía).
+  - Pendiente: que un encargo que falle por carpetas sin acceso sale en «Necesita atención» con el motivo (decisión 42, parte de los encargos).
   - Al recrear una tarea programada hay que repasar que conserva las carpetas (checklist de regeneración, para el manual).
   - **Las dos tareas siguen activas, sin permiso sobre G: y sin tocar**: cambiarlas requiere el OK de Raúl (decisiones 15 y 25).
 
