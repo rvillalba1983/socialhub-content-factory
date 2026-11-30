@@ -1,7 +1,9 @@
 package com.socialhub.publishing.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.socialhub.platform.DomainException;
 import com.socialhub.production.domain.events.ProductionEvents.ReviewApproved;
 import com.socialhub.production.domain.events.ProductionEvents.SwitchedToManual;
 import com.socialhub.production.domain.events.ProductionEvents.TaskCancelledByHand;
@@ -156,6 +158,22 @@ class PublishingModuleTest {
                 .andWaitForStateChange(() -> queries.find(p.getId()).orElseThrow().getFlag(),
                         flag -> flag != null && flag.startsWith(PublishingEngine.STILL_SCHEDULED))
                 .andVerify(flag -> assertThat(flag).contains("bórrala allí a mano"));
+    }
+
+    @Test
+    void aCancelledPublicationWhoseEntryIsBeingDeletedCannotGoBackToIdea() {
+        String promotionId = promotion();
+        Publication p = publication(promotionId, PublicationStatus.DRAFT);
+        publishing.changeStatus(p.getId(), PublicationStatus.CANCELLED, RejectionReason.TONE, "Prueba");
+        transactions.executeWithoutResult(t -> {
+            Publication stored = repository.findById(p.getId()).orElseThrow();
+            stored.flag(PublishingEngine.PENDING_REMOVAL_FLAG);
+            repository.save(stored);
+        });
+
+        assertThatThrownBy(() -> publishing.changeStatus(p.getId(), PublicationStatus.IDEA, null, null))
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("borrado pendiente");
     }
 
     @Test

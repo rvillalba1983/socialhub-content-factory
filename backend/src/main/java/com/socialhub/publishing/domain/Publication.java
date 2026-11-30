@@ -235,6 +235,9 @@ public final class Publication {
         if (status == PublicationStatus.PUBLISHING || status == PublicationStatus.PUBLISHED) {
             throw new DomainException("No se cambia una publicación que se está publicando o ya está publicada.");
         }
+        if (removalPending()) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de cambiarla.");
+        }
     }
 
     /** Cambia el sonido pedido. No se cambia mientras está programada, publicándose o publicada. */
@@ -250,8 +253,20 @@ public final class Publication {
         this.hashtags = blankToNull(hashtags);
     }
 
+    /**
+     * Marca de una publicación cancelada cuyo borrado en Publer está pedido y aún no ha vuelto (decisión 66). Mientras dura,
+     * no se cambia el texto ni se vuelve a Idea: el borrado busca la entrada de Publer por su texto (decisión 79).
+     */
+    public static final String PENDING_REMOVAL_FLAG = "Pendiente de borrar en Publer";
+
+    /** Hay un borrado pendiente en Publer para esta publicación. */
+    public boolean removalPending() { return flag != null && flag.startsWith(PENDING_REMOVAL_FLAG); }
+
     /** Cambio de estado pedido por Raúl. Los estados de publicación los pone solo SocialHub. */
     public void changeStatus(PublicationStatus next, Instant now, Duration minMargin) {
+        if (removalPending() && next == PublicationStatus.IDEA) {
+            throw new DomainException("Hay un borrado pendiente en Publer de esta publicación: espera a que Claude la borre antes de devolverla a Idea.");
+        }
         if (AUTOMATIC.contains(next)) {
             throw new DomainException("«" + next.label() + "» solo lo pone SocialHub al publicar, con confirmación.");
         }

@@ -43,6 +43,23 @@ class PublicationTest {
     }
 
     @Test
+    void aPendingDeletionInPublerFreezesTheTextAndTheCancellation() {
+        Publication p = at(PublicationStatus.CANCELLED);
+        p.flag(Publication.PENDING_REMOVAL_FLAG);
+        assertThat(p.removalPending()).isTrue();
+        assertThatThrownBy(() -> p.setTexts("Texto nuevo", null)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> p.changeStatus(PublicationStatus.IDEA, Instant.now(), Duration.ofHours(6)))
+                .isInstanceOf(DomainException.class);
+
+        // Cuando Claude ya ha borrado la entrada, vuelve a poder cambiarse
+        p.flag("Cancelada en Publer");
+        assertThat(p.removalPending()).isFalse();
+        p.setTexts("Texto nuevo", null);
+        p.changeStatus(PublicationStatus.IDEA, Instant.now(), Duration.ofHours(6));
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.IDEA);
+    }
+
+    @Test
     void neverBecomesPublishedWithoutConfirmation() {
         Publication p = at(PublicationStatus.PUBLISHING);
         assertThatThrownBy(() -> p.moveTo(PublicationStatus.PUBLISHED)).isInstanceOf(DomainException.class);

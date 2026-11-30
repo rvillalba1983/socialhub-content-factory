@@ -60,7 +60,7 @@ class PublishingEngine {
     static final String LATE_FLAG = "Posible duplicado: ";
     static final String STILL_SCHEDULED = "Estaba programada en ";
     /** Cancelada en SocialHub: el encargo «Cancelar en Publer» está pedido y aún no ha vuelto (decisión 66). */
-    static final String PENDING_REMOVAL_FLAG = "Pendiente de borrar en Publer";
+    static final String PENDING_REMOVAL_FLAG = Publication.PENDING_REMOVAL_FLAG;
     /** Claude borró la entrada de Publer. */
     static final String REMOVED_FLAG = "Cancelada en Publer";
     /** Claude no encontró la entrada en Publer: se revisa a mano. */
