@@ -291,8 +291,26 @@ class PublishingEngine {
     /** Claude no pudo borrarla (falló, pidió ayuda o ya estaba publicada): se mantiene «bórrala allí a mano», con el motivo. */
     @Nullable String removalFailed(String publicationId, String reason) {
         String why = reason.length() > 300 ? reason.substring(0, 300) + "…" : reason;
+        Optional<PublishJob> held = jobs.find(publicationId).filter(j -> j.getStatus() == PublishJob.Status.HELD);
+        if (held.isPresent()) return cancelHeldSchedule(publicationId, held.get(), why);
         return removalResult(publicationId, STILL_SCHEDULED + "Publer: bórrala allí a mano (" + why + ")",
                 "No se pudo borrar en Publer: " + why);
+    }
+
+    /**
+     * La nueva programación esperaba a este borrado. Si el borrado falla, no se programa: la entrada vieja sigue en Publer y
+     * la nueva la duplicaría (decisión 81). Queda el aviso para borrar a mano y volver a programar.
+     */
+    private String cancelHeldSchedule(String publicationId, PublishJob job, String why) {
+        String note = "No se pudo borrar en Publer: " + why + ". La nueva programación no se hace";
+        job.cancel(note, clock.instant());
+        jobs.save(job);
+        publications.findById(publicationId).ifPresent(p -> {
+            p.flag(STILL_SCHEDULED + "Publer: bórrala allí a mano (" + why + "). No se ha programado la nueva fecha: vuelve a programarla después.");
+            publications.save(p);
+        });
+        changed(publicationId);
+        return note;
     }
 
     /** SocialHub canceló sin enviarlo el encargo que esperaba el trabajo: se sigue por otra vía en vez de esperar una tarea cancelada. */

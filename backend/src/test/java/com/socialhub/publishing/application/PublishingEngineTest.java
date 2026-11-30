@@ -451,6 +451,30 @@ class PublishingEngineTest {
                 .hasMessageContaining("pásala a «Aprobada»");
     }
 
+    @Test
+    @Order(10)
+    void aFailedDeletionKeepsAHeldScheduleFromGoingAhead() throws Exception {
+        CLOCK.reset();
+        String id = scheduledInPubler("20:00");
+        write(post("/api/publications/" + id + "/status-changes"), "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
+        String deletion = cancelOrders(id).getFirst();
+        waitFor(() -> "WAITING".equals(task(deletion).get("status").asString()), "borrado enviado");
+
+        // Reprogramar mientras Claude borra: la nueva programación espera al borrado
+        schedule(id);
+        assertThat(job(id).get("status").asString()).isEqualTo("HELD");
+
+        // El borrado falla: la nueva programación no se hace y queda el aviso para borrar a mano
+        result(deletion, """
+                {"contract":"socialhub.task-result","version":1,"taskId":"%s","status":"failed","error":"Publer no responde","outputs":{},
+                 "agent":{"runtime":"tarea programada en el PC","model":"sonnet"}}""".formatted(deletion));
+        waitFor(() -> publication(id).get("flag").asString("").contains("No se ha programado"), "aviso");
+        CLOCK.forward(Duration.ofMinutes(6));
+        engine.tick();
+        assertThat(job(id).get("status").asString()).isEqualTo("CANCELLED");
+        assertThat(publication(id).get("flag").asString()).startsWith("Estaba programada en Publer: bórrala allí a mano");
+    }
+
     /** Aprobada, programada y con el encargo de Claude hecho: queda «Programada» en Publer. */
     private String scheduledInPubler(String time) throws Exception {
         String id = approvedStory(time);
