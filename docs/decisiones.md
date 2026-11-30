@@ -1046,7 +1046,8 @@ Raúl pidió apuntar estos puntos para la fase 13 mientras revisaba la tanda del
   - Decidido por Raúl (30 nov): un encargo que vuelva `failed` o `needs_human` por carpetas no accesibles sale en «Necesita atención» con el motivo y enlaza a la tarea.
   - Decidido por Raúl (30 nov): la comprobación diaria (41) se monta al reactivar las tareas, con su OK.
   - Decidido por Raúl (30 nov): SocialHub revisa los latidos antes de la pasada de las 00:30; si falta el de hoy, avisa.
-  - Pendiente (técnico, sin decidir): formato y nombre del archivo de latido, y qué hace la comprobación si la carpeta no responde en la propia revisión. Claude lo propone antes de programarlo.
+  - Decidido por Raúl (30 nov): el latido es un único archivo por carpeta que se sobrescribe cada día (sin historial). Su propuesta recomendada era un archivo nuevo por día; Raúl eligió la otra opción.
+  - Pendiente (técnico, sin decidir): nombre y contenido del archivo (con la fecha de la última escritura), y qué hace la comprobación si la carpeta no responde en la propia revisión. Claude lo propone antes de programarlo.
   - Al recrear una tarea programada hay que repasar que conserva las carpetas (checklist de regeneración, para el manual).
   - **Las dos tareas siguen activas, sin permiso sobre G: y sin tocar**: cambiarlas requiere el OK de Raúl (decisiones 15 y 25).
 
