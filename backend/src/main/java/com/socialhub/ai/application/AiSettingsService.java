@@ -64,8 +64,8 @@ class AiSettingsService implements AiSettings {
     @Transactional(readOnly = true)
     public long usedToday() {
         Instant startOfDay = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
-        var pc = Arrays.stream(AiRequestType.values()).filter(AiRequestType::automatic).toList();
-        return requests.countSentSinceExcluding(startOfDay, pc);
+        var uncounted = Arrays.stream(AiRequestType.values()).filter(t -> !t.countsInDailyLimit()).toList();
+        return requests.countSentSinceExcluding(startOfDay, uncounted);
     }
 
     private static String key(AiRequestType type) { return "model." + type.name(); }

@@ -111,6 +111,14 @@ class PublerCancelTest {
     // ------------------------------------------------------------------ Cuándo se crea
 
     @Test
+    void removingFromPublerDoesNotUseUpTheDailyLimit() {
+        // Quitar una publicación que ya no se quiere no se deja para el día siguiente (decisión 78)
+        assertThat(AiRequestType.PUBLER_CANCEL.countsInDailyLimit()).isFalse();
+        assertThat(AiRequestType.PUBLER_SCHEDULE.countsInDailyLimit()).isFalse();
+        assertThat(AiRequestType.WEEKLY_SPEC.countsInDailyLimit()).isTrue();
+    }
+
+    @Test
     void requestingTheRemovalCreatesOneOrderForThePublicationAfterWithdrawingTheOpenOnes() {
         var p = publication("Texto");
         var inOrder = org.mockito.Mockito.inOrder(orders);
