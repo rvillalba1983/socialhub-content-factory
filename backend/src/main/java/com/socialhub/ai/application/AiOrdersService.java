@@ -43,6 +43,14 @@ class AiOrdersService implements AiOrders {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean inProgress(String promotionId, AiRequestType type, String inputId) {
+        return production.coveringAiTasks(type.taskType(), promotionId).stream()
+                .anyMatch(c -> c.cover() == ProductionAiTasks.Cover.OPEN && c.task().inputs().contains(inputId)
+                        && !requests.ofTask(c.task().id()).isEmpty());
+    }
+
+    @Override
     @Transactional
     public int supersede(String promotionId, AiRequestType type, String inputId, @org.jspecify.annotations.Nullable String exceptTaskId,
                          String reason) {

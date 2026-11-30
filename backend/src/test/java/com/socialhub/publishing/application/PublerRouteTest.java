@@ -132,6 +132,19 @@ class PublerRouteTest {
     }
 
     @Test
+    void aNewScheduleWaitsWhileClaudeIsStillDeletingTheOldEntry() {
+        var p = publication("p-hold", "promo-litoques", Platform.TIKTOK, 3);
+        when(orders.inProgress("promo-litoques", AiRequestType.PUBLER_CANCEL, "p-hold")).thenReturn(true);
+
+        assertThat(route().schedule(p, job(p), NOW)).isInstanceOf(PublishRoute.Outcome.Held.class);
+        verify(orders, never()).submitInternal(anyString(), eq(AiRequestType.PUBLER_SCHEDULE), anyString(), anyString(), anyList());
+
+        // Cuando el borrado termina (o no hay ninguno), la programación sigue como siempre
+        when(orders.inProgress("promo-litoques", AiRequestType.PUBLER_CANCEL, "p-hold")).thenReturn(false);
+        assertThat(route().schedule(p, job(p), NOW)).isEqualTo(new PublishRoute.Outcome.Pending("task-1"));
+    }
+
+    @Test
     void withTheAccountTheOrderIsCreated() {
         var p = publication("p1", "promo-litoques", Platform.TIKTOK, 0);
         assertThat(route().schedule(p, job(p), NOW)).isEqualTo(new PublishRoute.Outcome.Pending("task-1"));

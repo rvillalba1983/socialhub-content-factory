@@ -38,5 +38,11 @@ public interface AiOrders {
     int supersede(String promotionId, AiRequestType type, String inputId, @org.jspecify.annotations.Nullable String exceptTaskId,
                   String reason);
 
+    /**
+     * Si hay un encargo de ese tipo para ese dato que Claude ya tiene: sale a Drive y aún no ha dejado su resultado (en curso,
+     * en espera o con reintentos). Quien dependa de su resultado espera a que llegue.
+     */
+    boolean inProgress(String promotionId, AiRequestType type, String inputId);
+
     String REPLACED = "Sustituida por un encargo nuevo";
 }

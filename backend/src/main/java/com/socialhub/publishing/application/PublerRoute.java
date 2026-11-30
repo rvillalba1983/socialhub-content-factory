@@ -106,6 +106,10 @@ class PublerRoute implements PublishRoute {
         if (account == null) {
             return new Outcome.Held(missingAccount(brandName(brandId), p.getPlatform()));
         }
+        // Claude ya está borrando la entrada anterior de esta publicación: la nueva no se programa hasta que termine (decisión 78)
+        if (orders.inProgress(p.getPromotionId(), AiRequestType.PUBLER_CANCEL, p.getId())) {
+            return new Outcome.Held("Claude sigue borrando en Publer la entrada anterior de esta publicación: se programa cuando termine");
+        }
         // Plan gratuito de Publer: tope de publicaciones programadas a la vez por cuenta
         if (capacity.full(account, p.getPlatform(), p.getId(), clock.instant())) {
             return new Outcome.Held("La cuenta «" + account + "» de Publer ya tiene " + capacity.limit()
