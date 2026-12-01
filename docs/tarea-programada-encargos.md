@@ -238,7 +238,7 @@ Solo texto: **no está aplicado en ninguna tarea real.** SocialHub (rama `fase-1
 
 **Aviso importante: el texto actual de «Publicar con Chrome» prohíbe borrar en Publer** (regla «nunca borres nada en Publer») y no tiene el paso para este tipo. Con ese texto, un encargo `publer-cancel` no se haría bien. El cambio de abajo **se muestra a Raúl y se aplica al reactivar la tarea, al final de la fase 13 (decisión 45)**, no antes. Mientras tanto la tarea sigue desactivada y no se toca. El OK de Raúl (29 nov) vale solo para este encargo y solo para borrar esa entrada.
 
-- **Quién lo hace:** «Publicar con Chrome», con Claude in Chrome, en `para-claude-pc` (como `publer-schedule`). No es automático: cuenta en el límite diario de encargos a Claude.
+- **Quién lo hace:** «Publicar con Chrome», con Claude in Chrome, en `para-claude-pc` (como `publer-schedule`). No es automático y no cuenta en el límite diario de encargos a Claude.
 - **Cuándo se pide:** al cancelar o sacar de «Programada» una publicación que Claude había programado en Publer. Uno solo vivo por publicación.
 - **Entrada:** `inputs.publer_account`; `inputs.publication` {`id`, `platform`, `scheduled_at` (UTC), `scheduled_at_madrid`, `timezone`, `text_start` (primeros 200 caracteres), `files` (solo nombres)}; `inputs.search` {`account`, `time_utc`, `time_madrid`, `tolerance_minutes: 1`, `text_start`}; `inputs.how`.
 
