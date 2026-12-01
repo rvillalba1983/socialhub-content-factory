@@ -140,7 +140,16 @@ Encima del mapa hay una franja con lo siguiente que te toca hacer, por ejemplo c
 
 La tarjeta **Necesita atención** reúne lo que te toca mirar: errores, bloqueos, publicaciones para hacer a mano o con un posible duplicado, y encargos a Claude que no pueden salir hasta que arregles algo (por ejemplo, la marca sin carpeta de «Encargos»). Al pulsar un aviso vas directo a la tarea, la estación o la publicación.
 
-Encima, el **resumen de hoy** dice cuántas publicaciones han salido hoy, cuántas faltan y cuántas hay programadas para mañana. Solo está en la app: no manda notificaciones.
+Encima, el **resumen de hoy** dice cuántas publicaciones han salido hoy, cuántas faltan y cuántas hay programadas para mañana. El resumen solo está en la app; lo que necesita atención, además, puede avisarte con un globo de Windows (ver abajo).
+
+#### Avisos de Windows (fuera de la app)
+
+SocialHub avisa con un **globo de Windows** (junto al reloj, desde el icono de SocialHub en la bandeja) de **lo que sale en «Necesita atención»**: publicaciones fallidas o que hay que hacer a mano, choques de horario, borrados pendientes en Publer, encargos que no pueden salir, cuentas de Publer llenas, etc. Lo comprueba cada minuto.
+
+- **Cada aviso sale una sola vez**, aunque siga pendiente y aunque reinicies SocialHub. Si el aviso desaparece de «Necesita atención» (lo resuelves) y vuelve a ocurrir, avisa otra vez. Si aparecen más de 3 avisos nuevos de golpe, sale un solo globo con el recuento.
+- **No avisa** de publicaciones que salen bien ni hace resumen diario; no hay correo ni móvil.
+- **Solo se ve con alguien delante del PC**, con SocialHub instalado y abierto y su icono en la bandeja. Si no hay bandeja (o SocialHub arrancó sin pantalla), no hace nada y no da error. Solo avisa en modo real, no en el demo.
+- **Cómo se desactiva:** casilla «Avisar con un globo de Windows de lo que necesita atención» en la tarjeta «Avisos de Windows» de la pantalla de ajustes (Encargos a Claude, junto al margen de publicación y la carpeta de audio). Está **activada por defecto**. Al volver a activarla, avisa una vez de lo que siga pendiente.
 
 ### Una estación y una tarea
 
@@ -443,6 +452,7 @@ El modo Demo no tiene copias: sus datos son de ejemplo.
 | Comprueba lo publicado y lee las métricas a los 7 días | Das por resueltas las incidencias |
 | Lee el calendario de fuera (Publora cada hora; Publer y la red una vez al día) | Mantienes abiertos el PC y Chrome para las tareas con Chrome |
 | Hace la copia de seguridad diaria y guarda las 14 últimas | Eliges la carpeta de copias; restauras si hace falta |
+| Te avisa con un globo de Windows (una vez por aviso) de lo que sale en «Necesita atención», si estás delante del PC | Lo resuelves; puedes desactivar los globos en ajustes |
 
 ## 12. Reglas que siempre se cumplen
 
