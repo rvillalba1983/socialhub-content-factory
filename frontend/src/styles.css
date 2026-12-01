@@ -226,6 +226,18 @@ button:disabled{opacity:.4;cursor:default}
 .hub.dense .promo .min-2,.hub.dense .promo .open-cc{display:none}
 .vp[data-lod="1"] .world .hub.dense .promo .sub,.hub.dense-3 .promo .sub,.hub.dense-3 .promo .pill{display:none}
 
+/* Más de 6 promociones (clase «folded»): seis tarjetas y «+N más». Las tarjetas (dos columnas, tres filas, igual que con 6) van en
+   .promo-grid; al desplegar, las filas mantienen su alto y el bloque se desplaza. El botón va arriba de la tercera columna y
+   «Necesita atención» deja su sitio (no pasa del botón). */
+.hub.folded{--gap:22px;--btn-h:40px}
+.hub.folded .promo-grid{grid-column:1 / span 2;grid-row:1;height:var(--hub-h);min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.hub.folded .promo-grid.open{grid-template-rows:none;grid-auto-rows:calc((var(--hub-h) - 2 * var(--gap)) / 3);overflow-y:auto;padding-right:4px}
+.hub.folded .promo-more{grid-column:3;grid-row:1;align-self:start;justify-self:start;height:var(--btn-h);padding:0 16px;font-size:14px}
+.hub.folded .attn-card{max-height:calc(100% - var(--btn-h) - var(--gap))}
+.vp[data-lod="1"] .world .hub.folded{--gap:30px;--btn-h:72px}
+.vp[data-lod="1"] .world .promo-more{font-size:46px;padding:0 26px}
+
 /* Herramientas */
 .res{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px 22px 12px;display:grid;gap:4px;align-content:start}
 .res h2{font-size:18px}
