@@ -136,6 +136,13 @@ export const brandRow = (page: Page, name: string) =>
 
 /** Abre el centro de control de una promoción haciendo clic en su tarjeta del mapa. */
 export async function openPromotion(page: Page, name: string) {
-  await page.getByRole('article', { name: `Abrir el centro de control de ${name}`, exact: true }).click();
+  const card = page.getByRole('article', { name: `Abrir el centro de control de ${name}`, exact: true });
+  // Con más de seis promociones el mapa enseña seis y un «+N más» (decisión 97): el e2e comparte base de datos y
+  // acumula promociones, así que la nueva puede quedar detrás del botón.
+  if (!(await card.isVisible())) {
+    const more = page.locator('button.promo-more[aria-expanded="false"]');
+    if (await more.count()) await more.click();
+  }
+  await card.click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
