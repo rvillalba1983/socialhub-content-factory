@@ -1,6 +1,7 @@
 package com.socialhub.publishing.adapter.out.documents;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.socialhub.publishing.domain.DocumentReader.Reading;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +53,22 @@ class FileDocumentReaderTest {
     }
 
     @Test
+    void anImageWithoutTesseractIsUnreadableNeverVerified() throws Exception {
+        Reading r = new FileDocumentReader("programa-que-no-existe-tesseract").read(image("sin-ocr.png", "Verso de prueba"));
+        assertThat(r.readable()).isFalse();
+        assertThat(r.reason()).contains("Tesseract");
+    }
+
+    @Test
+    void anImageIsReadWithSpanishOcrWhenTesseractIsInstalled() throws Exception {
+        assumeTrue(tesseractInstalled(), "Tesseract no está instalado: se salta la prueba del OCR");
+        Reading r = reader.read(image("verso.png", "Verso de prueba para la cita"));
+        assertThat(r.readable()).isTrue();
+        assertThat(r.unit()).isEqualTo("imagen");
+        assertThat(r.parts().getFirst()).contains("Verso de prueba");
+    }
+
+    @Test
     void aBrokenWordOrOpenDocumentFileIsUnreadableNeverVerified() throws Exception {
         assertThat(reader.read(Files.writeString(dir.resolve("roto.docx"), "esto no es un docx")).readable()).isFalse();
         assertThat(reader.read(Files.writeString(dir.resolve("roto.odt"), "esto no es un odt")).readable()).isFalse();
@@ -93,6 +110,28 @@ class FileDocumentReaderTest {
         assertThat(reader.read(Files.writeString(dir.resolve("roto.pdf"), "esto no es un pdf")).readable()).isFalse();
         assertThat(reader.read(Files.writeString(dir.resolve("hoja.xlsx"), "x")).reason()).contains("formato sin soporte");
         assertThat(reader.read(dir.resolve("no-existe.txt")).readable()).isFalse();
+    }
+
+    private Path image(String name, String text) throws Exception {
+        var img = new java.awt.image.BufferedImage(900, 220, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g = img.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, 900, 220);
+        g.setColor(java.awt.Color.BLACK);
+        g.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 40));
+        g.drawString(text, 30, 120);
+        g.dispose();
+        Path file = dir.resolve(name);
+        javax.imageio.ImageIO.write(img, "png", file.toFile());
+        return file;
+    }
+
+    private static boolean tesseractInstalled() {
+        try {
+            return new ProcessBuilder("tesseract", "--version").redirectErrorStream(true).start().waitFor() == 0;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private Path pdf(String name, String... pages) throws Exception {

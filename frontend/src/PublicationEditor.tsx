@@ -551,7 +551,7 @@ function QualityPanel({ publication, promotionId, margin }: { publication: Publi
           <li><b>Aceptar</b> significa «lo doy por bueno aunque falle». Escribes el motivo, el aviso deja de bloquear y queda anotado.
             Solo vale mientras no cambie la publicación: si cambias el texto, los hashtags o los archivos, las aceptaciones se anulan y los avisos se comprueban de nuevo (reaparecen si siguen fallando).</li>
           <li><b>Citas y enlaces:</b> si Claude cita un verso o una letra, SocialHub comprueba que aparece literal en un documento de las carpetas de la
-            promoción (txt, md y PDF con texto); si no aparece, bloquea; si el documento no se puede leer, avisa «sin verificar» y tienes que comprobarlo tú.
+            promoción (txt, md, PDF con texto, Word, odt e imágenes con OCR en español); si no aparece, bloquea; si el documento no se puede leer, avisa «sin verificar» y tienes que comprobarlo tú.
             Los enlaces https del texto se prueban aparte («Enlace OK», «No responde» o «No comprobado») y el aviso «este texto ya se usó el…» sale si la marca
             repitió el texto: estos avisos solo informan y no bloquean.</li>
           <li><b>Comprobar de nuevo</b> vuelve a pasar las comprobaciones. Úsalo después de corregir algo (añadir un archivo, cambiar el texto…).</li>
