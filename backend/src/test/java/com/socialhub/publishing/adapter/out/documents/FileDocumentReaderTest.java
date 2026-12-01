@@ -11,13 +11,51 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.odftoolkit.odfdom.doc.OdfTextDocument;
 
 class FileDocumentReaderTest {
 
     @TempDir Path dir;
     private final FileDocumentReader reader = new FileDocumentReader();
+
+    @Test
+    void readsWordParagraphsAndTableCellsInOrder() throws Exception {
+        Path docx = dir.resolve("c.docx");
+        try (XWPFDocument doc = new XWPFDocument()) {
+            doc.createParagraph().createRun().setText("Primer verso");
+            XWPFTable table = doc.createTable(1, 1);
+            table.getRow(0).getCell(0).setText("Verso en tabla");
+            try (var out = Files.newOutputStream(docx)) {
+                doc.write(out);
+            }
+        }
+        Reading r = reader.read(docx);
+        assertThat(r.readable()).isTrue();
+        assertThat(r.unit()).isEqualTo("párrafo");
+        assertThat(r.parts()).containsExactly("Primer verso", "Verso en tabla");
+    }
+
+    @Test
+    void readsOpenDocumentParagraphs() throws Exception {
+        Path odt = dir.resolve("c.odt");
+        try (OdfTextDocument doc = OdfTextDocument.newTextDocument()) {
+            doc.newParagraph("Verso en LibreOffice");
+            doc.save(odt.toFile());
+        }
+        Reading r = reader.read(odt);
+        assertThat(r.readable()).isTrue();
+        assertThat(r.parts()).contains("Verso en LibreOffice");
+    }
+
+    @Test
+    void aBrokenWordOrOpenDocumentFileIsUnreadableNeverVerified() throws Exception {
+        assertThat(reader.read(Files.writeString(dir.resolve("roto.docx"), "esto no es un docx")).readable()).isFalse();
+        assertThat(reader.read(Files.writeString(dir.resolve("roto.odt"), "esto no es un odt")).readable()).isFalse();
+    }
 
     @Test
     void readsPlainTextAndMarkdown() throws Exception {
@@ -53,7 +91,7 @@ class FileDocumentReaderTest {
     void aPdfWithoutTextOrBrokenOrOfAnotherFormatIsUnreadableNeverVerified() throws Exception {
         assertThat(reader.read(pdf("scan.pdf", "", "")).reason()).contains("escaneado");
         assertThat(reader.read(Files.writeString(dir.resolve("roto.pdf"), "esto no es un pdf")).readable()).isFalse();
-        assertThat(reader.read(Files.writeString(dir.resolve("c.docx"), "x")).reason()).contains("formato sin soporte");
+        assertThat(reader.read(Files.writeString(dir.resolve("hoja.xlsx"), "x")).reason()).contains("formato sin soporte");
         assertThat(reader.read(dir.resolve("no-existe.txt")).readable()).isFalse();
     }
 

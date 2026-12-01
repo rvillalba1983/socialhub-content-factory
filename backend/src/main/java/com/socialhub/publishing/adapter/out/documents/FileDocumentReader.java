@@ -14,19 +14,31 @@ import java.util.Locale;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.xwpf.usermodel.IBodyElement;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.apache.poi.xwpf.usermodel.XWPFTableCell;
+import org.apache.poi.xwpf.usermodel.XWPFTableRow;
+import org.odftoolkit.odfdom.doc.OdfTextDocument;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.NodeList;
 
 /**
- * Lee txt y md (UTF-8) y PDF con texto (Apache PDFBox, sin OCR). Límites: tamaño del archivo, páginas y tiempo; si se
- * pasa de alguno, el documento cuenta como no legible (la cita queda «sin verificar», nunca «verificada»).
+ * Lee txt y md (UTF-8), PDF con texto (Apache PDFBox, sin OCR), Word (.docx, Apache POI) y OpenDocument (.odt, odfdom).
+ * Límites: tamaño del archivo, páginas o párrafos y tiempo; si se pasa de alguno, el documento cuenta como no legible
+ * (la cita queda «sin verificar», nunca «verificada»).
  */
 @Component
 class FileDocumentReader implements DocumentReader {
 
     static final long MAX_TEXT_BYTES = 5L * 1024 * 1024;
     static final long MAX_PDF_BYTES = 25L * 1024 * 1024;
+    static final long MAX_OFFICE_BYTES = 25L * 1024 * 1024;
     static final int MAX_PAGES = 300;
+    static final int MAX_PARAGRAPHS = 20_000;
     static final Duration MAX_TIME = Duration.ofSeconds(20);
+    private static final String ODF_TEXT_NS = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
 
     static {
         // Sin pantalla (el instalador no tiene): PDFBox no necesita AWT para extraer texto
@@ -40,8 +52,10 @@ class FileDocumentReader implements DocumentReader {
             long size = Files.size(file);
             if (name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".markdown")) return text(file, size);
             if (name.endsWith(".pdf")) return pdf(file, size);
-            return Reading.unreadable("formato sin soporte (solo txt, md y PDF con texto)");
-        } catch (IOException | RuntimeException e) {
+            if (name.endsWith(".docx")) return docx(file, size);
+            if (name.endsWith(".odt")) return odt(file, size);
+            return Reading.unreadable("formato sin soporte (solo txt, md, PDF con texto, docx y odt)");
+        } catch (Exception e) {
             return Reading.unreadable("no se pudo leer el documento");
         }
     }
@@ -79,6 +93,45 @@ class FileDocumentReader implements DocumentReader {
             }
             if (chars < 20) return Reading.unreadable("el PDF no tiene texto (¿está escaneado?)");
             return new Reading(true, "página", parts, null);
+        }
+    }
+
+    /** Word: párrafos y celdas de tabla, en el orden del documento. */
+    private static Reading docx(Path file, long size) throws IOException {
+        if (size > MAX_OFFICE_BYTES) return Reading.unreadable("Word demasiado grande (más de 25 MB)");
+        long deadline = System.nanoTime() + MAX_TIME.toNanos();
+        try (java.io.InputStream in = Files.newInputStream(file); XWPFDocument doc = new XWPFDocument(in)) {
+            List<String> parts = new ArrayList<>();
+            for (IBodyElement element : doc.getBodyElements()) {
+                if (System.nanoTime() > deadline) return Reading.unreadable("el Word tarda demasiado en leerse");
+                if (element instanceof XWPFParagraph p) {
+                    parts.add(p.getText());
+                } else if (element instanceof XWPFTable table) {
+                    for (XWPFTableRow row : table.getRows()) {
+                        for (XWPFTableCell cell : row.getTableCells()) {
+                            for (XWPFParagraph p : cell.getParagraphs()) parts.add(p.getText());
+                        }
+                    }
+                }
+                if (parts.size() > MAX_PARAGRAPHS) return Reading.unreadable("Word con más de " + MAX_PARAGRAPHS + " párrafos");
+            }
+            return new Reading(true, "párrafo", parts, null);
+        }
+    }
+
+    /** OpenDocument (LibreOffice): cada párrafo y título del contenido, en orden. */
+    private static Reading odt(Path file, long size) throws Exception {
+        if (size > MAX_OFFICE_BYTES) return Reading.unreadable("documento de LibreOffice demasiado grande (más de 25 MB)");
+        long deadline = System.nanoTime() + MAX_TIME.toNanos();
+        try (OdfTextDocument doc = OdfTextDocument.loadDocument(file.toFile())) {
+            NodeList paragraphs = doc.getContentRoot().getElementsByTagNameNS(ODF_TEXT_NS, "p");
+            if (paragraphs.getLength() > MAX_PARAGRAPHS) return Reading.unreadable("documento con más de " + MAX_PARAGRAPHS + " párrafos");
+            List<String> parts = new ArrayList<>();
+            for (int i = 0; i < paragraphs.getLength(); i++) {
+                if (System.nanoTime() > deadline) return Reading.unreadable("el documento tarda demasiado en leerse");
+                parts.add(paragraphs.item(i).getTextContent());
+            }
+            return new Reading(true, "párrafo", parts, null);
         }
     }
 }
