@@ -556,10 +556,11 @@ jobs:
 
   limpiar:
     name: Dejar solo el último instalable
-    # Tras un .msi bueno (con o sin .dmg): borra los instaladores anteriores (decisión 100, Raúl 1 dic 2026).
+    # Tras un .msi bueno: borra los instaladores anteriores (decisión 100, Raúl 1 dic 2026). No depende de macOS: si el .dmg
+    # falla o no se pide, el último .dmg bueno se queda, porque solo se borran los anteriores al más reciente de cada tipo.
     # Los artefactos viejos de «instalador-windows» e «instalador-macos» siempre; las releases anteriores, solo al publicar.
     needs: [windows, macos]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.macos.result) }}
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
