@@ -430,9 +430,9 @@ const STATIONS=[
  {id:'est',name:'Selección y estrategia',status:'run',what:'Decide qué piezas tocan cada semana, con qué ángulo y a qué hora.',tools:['Claude Opus','Claude Sonnet','Planes en Claude Docs'],limit:'Opus solo para estrategia, balances y los días gratis.'},
  {id:'gen',name:'Generación de contenido',status:'run',what:'Prepara imágenes, vídeos, textos y hashtags. Primero herramientas locales.',tools:['promo.py','FFmpeg','Claude Sonnet'],limit:'Piezas en tamaño Instagram y por debajo de 9,5 MB.'},
  {id:'rev',name:'Revisión y calidad',status:'wait',what:'Comprobaciones automáticas y, en modo supervisado, la revisión de Raúl.',tools:['Comprobaciones locales','Raúl'],limit:'Modo supervisado: nada se programa sin aprobación.',note:'Esperando la revisión de Raúl de la semana 1 de El DeLito.'},
- {id:'prog',name:'Programación',status:'block',what:'Programa en Publer, Metricool o Buffer con 6 h de margen como mínimo.',tools:['Publer · Chrome','Metricool','Buffer'],limit:'Publer necesita el PC encendido, la pantalla activa y Chrome sin minimizar.',note:'Bloqueada: el PC de Raúl está apagado y Publer solo funciona por Chrome.'},
+ {id:'prog',name:'Programación',status:'block',what:'Programa en Publer (por Chrome) o en Buffer con 6 h de margen como mínimo.',tools:['Publer · Chrome','Buffer'],limit:'Publer necesita el PC encendido, la pantalla activa y Chrome sin minimizar.',note:'Bloqueada: el PC de Raúl está apagado y Publer solo funciona por Chrome.'},
  {id:'pub',name:'Publicación',status:'ok',what:'Confirma lo publicado y deja listo lo que Raúl envía a mano.',tools:['Publer','Instagram · Raúl','Gmail · Raúl'],limit:'Claude no envía mensajes directos ni correos.'},
- {id:'ana',name:'Análisis de resultados',status:'wait',what:'Lee métricas de Metricool o las que aporta Raúl.',tools:['Metricool','Historico_promociones.xlsx'],limit:'Metricool gratis: 1 marca (El DeLito) y unas 20 publicaciones al mes.'},
+ {id:'ana',name:'Análisis de resultados',status:'wait',what:'Lee las métricas que salen por API oficial o por tareas de Claude, o las que aporta Raúl.',tools:['Historico_promociones.xlsx'],limit:'Las métricas son opcionales: sin datos, el balance usa las cifras que aporta Raúl.'},
  {id:'ret',name:'Retroalimentación',status:'ok',what:'Respuestas, balances y propuestas que vuelven a la investigación.',tools:['Claude Haiku','Claude Opus'],limit:'Una cifra aislada no cambia la estrategia.'}
 ];
 const ORDER=STATIONS.map(s=>s.id);
@@ -461,7 +461,7 @@ const TASKS=[
   checks:[['Sin precios en euros',1],['No revela detalles escondidos',0]],started:'14:50',events:[['14:50','Iniciada'],['15:02','Horario confirmado']]},
  {id:'t5',st:'est',promo:'delito',title:'Encaje del kit de ampliación · semana 2',status:'wait',agent:{k:'ai',n:'Sonnet'},reason:'El kit se usa a partir de la semana 2 (2 nov).',
   goal:'Sustituir huecos de la semana 2 por piezas del kit y marcarlas como «usada · Semana 2».',steps:[['Leer la tabla «Encaje en el calendario»',0]],events:[]},
- {id:'t6',st:'est',promo:'delito',title:'Balance de la semana 3',status:'wait',agent:{k:'ai',n:'Opus'},reason:'Necesita las métricas de la semana 3 (Metricool y cifras de Raúl).',deps:['t19'],
+ {id:'t6',st:'est',promo:'delito',title:'Balance de la semana 3',status:'wait',agent:{k:'ai',n:'Opus'},reason:'Necesita las métricas de la semana 3 (las cifras que aporta Raúl).',deps:['t19'],
   goal:'Revisar qué funcionó y ajustar el calendario sin cambios drásticos.',steps:[['Esperar métricas',0]],events:[]},
 
  {id:'t7',st:'gen',promo:'delito',title:'Carruseles e historias de la semana 1',status:'run',progress:78,agent:{k:'local',n:'promo.py'},
@@ -503,8 +503,8 @@ const TASKS=[
  {id:'t18',st:'pub',promo:'delito',title:'Borradores de correo · propuesta de lectura',status:'ok',progress:100,agent:{k:'conn',n:'Gmail · borradores'},
   goal:'Dejar los correos como borradores.',steps:[['Crear borradores',1]],result:'Borradores listos. Ninguno enviado.',events:[['11:45','Completada']]},
 
- {id:'t19',st:'ana',promo:'delito',title:'Métricas de El DeLito desde Metricool',status:'wait',agent:{k:'ai',n:'Haiku'},reason:'Jueves 29 oct a las 8:31, en la nube, solo lectura.',
-  why:'Lectura de cifras: Haiku basta.',goal:'Escribir cifras y mejores horas en «Métricas (Metricool)» del plan.',steps:[['Esperar ejecución',0]],events:[]},
+ {id:'t19',st:'ana',promo:'delito',title:'Métricas de El DeLito (tarea de Claude)',status:'wait',agent:{k:'ai',n:'Haiku'},reason:'Jueves 29 oct a las 8:31, en la nube, solo lectura.',
+  why:'Lectura de cifras: Haiku basta.',goal:'Escribir cifras y mejores horas en «Métricas» del plan.',steps:[['Esperar ejecución',0]],events:[]},
  {id:'t20',st:'ana',promo:'litoques',title:'Métricas de Litoques del sábado',status:'block',agent:{k:'human',n:'Raúl'},human:true,reason:'No hay conector de métricas para @litoques: las cifras las aporta Raúl.',
   goal:'Rellenar las columnas amarillas de Historico_promociones.xlsx.',steps:[['Raúl aporta cifras',0],['Registrar en el histórico',0]],events:[['Sáb','Cifras pendientes']]},
 
@@ -532,7 +532,6 @@ const RES=[
  {n:'Whisper.cpp',d:'Local · subtítulos',s:'idle',note:'No instalado'},
  {n:'Google Drive',d:'Repositorio central',s:'ok',note:'cositas artisticas'},
  {n:'Publer',d:'Programación · ambas cuentas',s:'block',note:'Vía Chrome: PC apagado'},
- {n:'Metricool',d:'Conector · El DeLito',s:'ok',note:'Unas 20 publicaciones/mes'},
  {n:'Buffer',d:'Respaldo · @elde_lito',s:'ok',note:'Vía probada'},
  {n:'Gmail',d:'Solo borradores',s:'ok',note:'Nunca envía'},
  {n:'Instagram API',d:'Publicación oficial',s:'block',note:'Sin acceso a Meta Business'},
@@ -553,9 +552,9 @@ const PROMOS={
   rules:['Nunca inventar versos: solo «Versos para redes», el kit o texto literal, con la ortografía de Raúl','Los detalles escondidos no se revelan en público; los aciertos se confirman por privado','KDP Select: el libro completo nunca sale de Amazon','Poemas excluidos de la promoción según el plan','Historias sin pegatinas: la llamada a la acción va escrita en la imagen'],
   drive:[['DeLito\\Instagram\\Semana N','Piezas generadas cada semana'],['DeLito\\Instagram\\Dias gratis 13-15 nov','Piezas de los días gratis'],['DeLito\\Amazon\\A+','Imágenes del contenido A+'],['DeLito\\DeLito_final_A5_v7_…_paginas_separadas','Poemas en páginas impares, ilustraciones en pares'],['Escritos terminados (Google Doc)','Fuente de los versos; se copian sin corregir'],['Historico_promociones.xlsx','Histórico de publicaciones y métricas'],['Mensajes_Instagram_tanda1.txt','Mensajes que envía Raúl'],['_herramientas\\promo.py','Generador local de piezas']],
   docs:[['Plan El DeLito','Estado, calendario de 12 semanas y registro semanal'],['Kit de ampliación','Series, reels sin grabar y nota de prensa de Granada']],
-  autos:[['Semana de El DeLito','Jueves 8:48','Sonnet','PC','wait'],['Métricas (Metricool)','Jueves 8:31','Haiku','Nube','wait'],['Revisar respuestas de correo','Diaria 13:13','Haiku','Nube','ok']],
-  routes:[['Publer por Chrome','ok','Probada','Ambas cuentas · nunca pulsar «Publicar»'],['Metricool','ok','Probada','Solo El DeLito · URLs públicas'],['Buffer','ok','Probada','Solo @elde_lito'],['Manual con LEEME','ok','Respaldo','Raúl publica'],['Meta Business Suite','cancel','Descartada','Sin acceso'],['TikTok','wait','En pruebas','Cuenta nueva por crear · publicaciones privadas'],['Posty, Publer MCP, Ayrshare','cancel','Descartadas','De pago']],
-  metricsSrc:'Metricool, cada jueves a las 8:31 (solo lectura). Balances de las semanas 3, 7 y 12 con cifras de Raúl.',
+  autos:[['Semana de El DeLito','Jueves 8:48','Sonnet','PC','wait'],['Métricas','Jueves 8:31','Haiku','Nube','wait'],['Revisar respuestas de correo','Diaria 13:13','Haiku','Nube','ok']],
+  routes:[['Publer por Chrome','ok','Probada','Ambas cuentas · nunca pulsar «Publicar»'],['Buffer','ok','Probada','Solo @elde_lito'],['Manual con LEEME','ok','Respaldo','Raúl publica'],['Meta Business Suite','cancel','Descartada','Sin acceso'],['TikTok','wait','En pruebas','Cuenta nueva por crear · publicaciones privadas'],['Posty, Publer MCP, Ayrshare','cancel','Descartadas','De pago']],
+  metricsSrc:'Tarea de Claude, cada jueves a las 8:31 (solo lectura). Balances de las semanas 3, 7 y 12 con cifras de Raúl.',
   config:[['Plataformas','Instagram @elde_lito · TikTok (pruebas)','Promoción'],['Idioma','Español neutro','Marca'],['Alcance','Mundo hispanohablante','Promoción'],['Hashtags','#poesíaenespañol #poesía #poemas #librosrecomendados #bookstagram #poesíacontemporánea #leerenespañol #ElDeLito','Promoción'],['Horario','L/X/V 19:00 · M/J 13:00','Promoción'],['Zona horaria','Europe/Madrid','Marca'],['Estilo','Crema, tinta y rojo; letra serif','Marca'],['Presupuesto','0 € · solo herramientas gratuitas','Marca'],['Autonomía','Supervisada: Raúl revisa y pulsa enviar','Marca']]},
  litoques:{id:'litoques',brand:'litoques',name:'Lanzamiento del álbum',range:'22 oct – 5 nov 2026 · 15 días',phase:'Día 4 de 15',
   start:D(2026,10,22),end:D(2026,11,6),
@@ -569,7 +568,7 @@ const PROMOS={
   drive:[['Litoques\\Videos Instagram','Vídeos reales de Lito (Litoques_IG_01…08)'],['Litoques\\Reels generados','17 reels de 25 s'],['Litoques\\Stories programadas','Historias listas'],['Litoques\\Videos comprimidos','Versiones por debajo de 9,5 MB'],['Litoques\\audacity\\masterizadas','MP3 masterizados'],['Historico_promociones.xlsx','Histórico de publicaciones y métricas']],
   docs:[['Plan Litoques','Estado, calendario, enlaces oficiales y secciones «Día N»']],
   autos:[['Tanda Litoques','L-X-V 8:49','Sonnet','PC','err'],['Revisar respuestas de correo','Diaria 13:13','Haiku','Nube','ok']],
-  routes:[['Publer por Chrome','ok','Probada','Cuenta «Litoques»'],['Manual con LEEME','ok','Respaldo','Raúl publica'],['Metricool','cancel','No aplica','El plan gratis cubre solo una marca'],['TikTok','wait','En pruebas','Cuenta nueva por crear · publicaciones privadas'],['YouTube','idle','Fuera de alcance','Sin cuenta']],
+  routes:[['Publer por Chrome','ok','Probada','Cuenta «Litoques»'],['Manual con LEEME','ok','Respaldo','Raúl publica'],['TikTok','wait','En pruebas','Cuenta nueva por crear · publicaciones privadas'],['YouTube','idle','Fuera de alcance','Sin cuenta']],
   metricsSrc:'Las cifras las aporta Raúl los sábados. No hay conector de métricas para @litoques.',
   config:[['Plataformas','Instagram @litoques · TikTok (pruebas)','Promoción'],['Idioma','Español + una línea en inglés','Promoción'],['Alcance','Mundial','Promoción'],['Hashtags','#spanishguitar #acousticguitar #fingerstyle #instrumentalmusic #classicalguitar #guitarraespañola #musicainstrumental #litoques','Promoción'],['Horario','Reel 19:00 · historia 21:00','Promoción'],['Zona horaria','Europe/Madrid','Marca'],['Presupuesto','0 € · solo herramientas gratuitas','Marca'],['Autonomía','Supervisada: Raúl revisa y pulsa enviar','Marca']]}
 };
