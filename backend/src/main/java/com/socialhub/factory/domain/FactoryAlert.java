@@ -21,4 +21,14 @@ public record FactoryAlert(Kind kind, TargetType targetType, String targetId, St
     public FactoryAlert(Kind kind, TargetType targetType, String targetId, String stationId, String title, String detail) {
         this(kind, targetType, targetId, stationId, title, detail, null);
     }
+
+    /**
+     * Qué aviso es, para avisar de él una sola vez aunque siga pendiente: el tipo, el elemento y el título. No entran el
+     * detalle ni el botón, que pueden cambiar sin que sea otro aviso. En las cuentas de Publer llenas el título lleva el
+     * número de publicaciones en espera, que cambia: ahí solo cuenta la parte anterior a los dos puntos (la cuenta).
+     */
+    public String identity() {
+        String stable = targetType == TargetType.STATION ? title.split(":", 2)[0] : title;
+        return kind + "|" + targetType + "|" + targetId + "|" + stable;
+    }
 }
