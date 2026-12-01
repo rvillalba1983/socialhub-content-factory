@@ -363,6 +363,8 @@ Se aplaza o se descarta (sin código):
 - nº 19: cambio de texto en los dos prototipos, sin tocar la app.
 - Pruebas: la CI del backend pasa en Windows y el frontal en Linux, en cada PR.
 
+**Estado (1 dic, noche):** nº 11, 15 y 19 hechos en código y subidos (decisión 99), a falta de la CI completa y los e2e.
+
 **Pendiente de Raúl (no es código):** confirmar este plan; el nº 20 cuando tenga un Mac.
 
 ## Qué no entra
