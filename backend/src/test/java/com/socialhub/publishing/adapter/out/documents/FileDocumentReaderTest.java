@@ -16,7 +16,6 @@ import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.odftoolkit.odfdom.doc.OdfTextDocument;
 
 class FileDocumentReaderTest {
 
@@ -41,15 +40,20 @@ class FileDocumentReaderTest {
     }
 
     @Test
-    void readsOpenDocumentParagraphs() throws Exception {
-        Path odt = dir.resolve("c.odt");
-        try (OdfTextDocument doc = OdfTextDocument.newTextDocument()) {
-            doc.newParagraph("Verso en LibreOffice");
-            doc.save(odt.toFile());
-        }
-        Reading r = reader.read(odt);
+    void readsOpenDocumentParagraphsAndHeadingsInOrder() throws Exception {
+        Reading r = reader.read(odt("c.odt", content("<text:h>Título</text:h><text:p>Verso en LibreOffice</text:p>")));
         assertThat(r.readable()).isTrue();
-        assertThat(r.parts()).contains("Verso en LibreOffice");
+        assertThat(r.unit()).isEqualTo("párrafo");
+        assertThat(r.parts()).containsExactly("Título", "Verso en LibreOffice");
+    }
+
+    @Test
+    void anOpenDocumentWithADoctypeIsRefusedNeverVerified() throws Exception {
+        String withDoctype = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE x [<!ENTITY e \"y\">]>"
+                + "<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+                + " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\"><office:body><office:text>"
+                + "<text:p>&e;</text:p></office:text></office:body></office:document-content>";
+        assertThat(reader.read(odt("evil.odt", withDoctype)).readable()).isFalse();
     }
 
     @Test
@@ -110,6 +114,24 @@ class FileDocumentReaderTest {
         assertThat(reader.read(Files.writeString(dir.resolve("roto.pdf"), "esto no es un pdf")).readable()).isFalse();
         assertThat(reader.read(Files.writeString(dir.resolve("hoja.xlsx"), "x")).reason()).contains("formato sin soporte");
         assertThat(reader.read(dir.resolve("no-existe.txt")).readable()).isFalse();
+    }
+
+    /** Un .odt mínimo: un zip con su content.xml, que es lo único que lee SocialHub. */
+    private Path odt(String name, String contentXml) throws Exception {
+        Path file = dir.resolve(name);
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(file))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("content.xml"));
+            zip.write(contentXml.getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        return file;
+    }
+
+    private static String content(String officeText) {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+                + " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\"><office:body><office:text>"
+                + officeText + "</office:text></office:body></office:document-content>";
     }
 
     private Path image(String name, String text) throws Exception {

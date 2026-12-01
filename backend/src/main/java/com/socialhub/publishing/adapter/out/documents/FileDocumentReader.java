@@ -1,7 +1,10 @@
 package com.socialhub.publishing.adapter.out.documents;
 
 import com.socialhub.publishing.domain.DocumentReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +14,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -20,9 +29,12 @@ import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
-import org.odftoolkit.odfdom.doc.OdfTextDocument;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 
 /**
  * Lee txt y md (UTF-8), PDF con texto (Apache PDFBox, sin OCR), Word (.docx, Apache POI), OpenDocument (.odt, odfdom) e
@@ -36,6 +48,7 @@ class FileDocumentReader implements DocumentReader {
     static final long MAX_TEXT_BYTES = 5L * 1024 * 1024;
     static final long MAX_PDF_BYTES = 25L * 1024 * 1024;
     static final long MAX_OFFICE_BYTES = 25L * 1024 * 1024;
+    static final long MAX_ODT_CONTENT_BYTES = 50L * 1024 * 1024;
     static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
     static final int MAX_PAGES = 300;
     static final int MAX_PARAGRAPHS = 20_000;
@@ -164,19 +177,49 @@ class FileDocumentReader implements DocumentReader {
         }
     }
 
-    /** OpenDocument (LibreOffice): cada párrafo y título del contenido, en orden. */
+    /**
+     * OpenDocument (LibreOffice): el .odt es un zip; se lee su content.xml con el analizador de la JVM, en modo seguro
+     * (sin DOCTYPE ni entidades). Cada párrafo y título, en orden. Sin librería: así no entra Xerces (decisión 84).
+     */
     private static Reading odt(Path file, long size) throws Exception {
         if (size > MAX_OFFICE_BYTES) return Reading.unreadable("documento de LibreOffice demasiado grande (más de 25 MB)");
         long deadline = System.nanoTime() + MAX_TIME.toNanos();
-        try (OdfTextDocument doc = OdfTextDocument.loadDocument(file.toFile())) {
-            NodeList paragraphs = doc.getContentRoot().getElementsByTagNameNS(ODF_TEXT_NS, "p");
-            if (paragraphs.getLength() > MAX_PARAGRAPHS) return Reading.unreadable("documento con más de " + MAX_PARAGRAPHS + " párrafos");
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            ZipEntry entry = zip.getEntry("content.xml");
+            if (entry == null) return Reading.unreadable("no es un documento de LibreOffice válido");
+            byte[] xml;
+            try (InputStream in = zip.getInputStream(entry)) {
+                xml = in.readNBytes((int) Math.min(MAX_ODT_CONTENT_BYTES + 1, Integer.MAX_VALUE));
+            }
+            if (xml.length > MAX_ODT_CONTENT_BYTES) return Reading.unreadable("documento de LibreOffice demasiado grande al abrirlo");
+            NodeList all = parseSecurely(xml).getElementsByTagNameNS(ODF_TEXT_NS, "*");
             List<String> parts = new ArrayList<>();
-            for (int i = 0; i < paragraphs.getLength(); i++) {
+            for (int i = 0; i < all.getLength(); i++) {
                 if (System.nanoTime() > deadline) return Reading.unreadable("el documento tarda demasiado en leerse");
-                parts.add(paragraphs.item(i).getTextContent());
+                Element element = (Element) all.item(i);
+                if ("p".equals(element.getLocalName()) || "h".equals(element.getLocalName())) {
+                    parts.add(element.getTextContent());
+                }
+                if (parts.size() > MAX_PARAGRAPHS) return Reading.unreadable("documento con más de " + MAX_PARAGRAPHS + " párrafos");
             }
             return new Reading(true, "párrafo", parts, null);
         }
+    }
+
+    /** Lectura de XML con el procesado seguro que ya usa el kit de marca: sin DOCTYPE, sin entidades y sin nada de fuera. */
+    private static Document parseSecurely(byte[] xml) throws ParserConfigurationException, IOException, SAXException {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setEntityResolver((publicId, systemId) -> new InputSource(new StringReader("")));
+        return builder.parse(new ByteArrayInputStream(xml));
     }
 }
