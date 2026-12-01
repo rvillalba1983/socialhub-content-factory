@@ -39,6 +39,7 @@
          Umbral de mutantes matados: 0 por defecto; la PR lo sube con -Dpit.threshold=75 (ver .github/workflows/mutacion.yml) -->
     <batik.version>1.19</batik.version>
     <pdfbox.version>3.0.5</pdfbox.version>
+    <poi.version>5.4.1</poi.version>
     <pitest.version>1.30.2</pitest.version>
     <pitest-junit5.version>1.2.3</pitest-junit5.version>
     <pit.threshold>0</pit.threshold>
@@ -214,6 +215,13 @@
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>
       <version>${pdfbox.version}</version>
+    </dependency>
+
+    <!-- Lee el texto de los Word (.docx) para comprobar las citas. Apache 2.0. Solo poi-ooxml. OK de Raúl (1 dic 2026, decisión 84) -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
     </dependency>
 
     <!-- PostgreSQL incluido -->

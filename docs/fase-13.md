@@ -289,6 +289,28 @@ Es una lista con su origen, no un plan: el plan (dudas, decisiones y orden) se h
 
 **Descartado:** Buffer, para siempre; lista de puesta en marcha con casillas; ideas de plantilla sin Claude; recogidas de Claude más frecuentes (`fase-10.md`); Lora (23 nov, Raúl se queda con las tres fuentes de `main`).
 
+## Plan del bloque 8 (1 dic 2026)
+
+Raúl eligió (1 dic, decisión 82) que entren el 8.1 y **todo el 8.3** (nº 9 a 20 y 25 a 27; los 21 a 24 siguen aparcados). Como cada bloque va con su rama y su PR, el bloque 8 se parte en cuatro sub-bloques, en este orden:
+
+- **8a · Lo que apuntó Raúl (8.1, nº 1 a 3).** Es el único con plan en este documento; los demás se planifican al empezar cada uno.
+- **8b · Fuera de la app (nº 9, 10, 14):** avisos por correo o móvil, Meta Business Suite y las imágenes de Publora. Claude no puede probar el 10 ni el 14 sin la cuenta de Raúl.
+- **8c · IA y seguridad (nº 13, 25, 26, 27):** anti-SSRF, presupuesto y paradas de la IA, Whisper y varias instalaciones sin publicar dos veces.
+- **8d · Diseño y mantenimiento (nº 11, 12, 15 a 20):** el mapa con más de 6 promociones, el umbral de PIT, la fecha de una promoción dada de alta, los tipos anidados (nº 16, que puede ir con la revisión de arquitectura), TikTok por API, OpenCode, los datos de ejemplo y el Mac real (nº 20, que Claude no puede probar).
+
+**8a · Decisiones de Raúl (1 dic)**
+- nº 1, aviso de misma hora: el caso que falta son **dos publicaciones ya programadas a la misma hora** (misma marca y red). Hoy el choque solo mira las que aún se pueden mover (`PublicationInsights.MOVABLE`), así que dos programadas no avisan (decisión 83).
+- nº 2, Word y odt: **Apache POI** (docx) y **odfdom** (odt), con OK de librerías (decisión 84). Antes de añadirlas se comprueba su licencia.
+- nº 3, OCR: **leer el texto de las imágenes para comprobar las citas**, con **Tesseract** (decisión 85).
+
+**8a · Propuesta técnica (pendiente de OK; no decidida)**
+- nº 1: el aviso solo avisa, no bloquea, como el de posible duplicado. Sale en «Necesita atención», igual que el borrado pendiente (decisión 78).
+- nº 2: `FileDocumentReader` lee `.docx` y `.odt` con los mismos límites que el PDF (tamaño, páginas y tiempo).
+- nº 3: sin librería Java nueva: SocialHub llama al programa `tesseract` instalado en el PC. Si no está instalado, la comprobación avisa en «Necesita atención» en lugar de fallar. Instalar Tesseract en el PC lo hace Raúl; si hace falta tocar el instalador, se plantea antes.
+- Pruebas: dos programadas a la misma hora, un `.docx` y un `.odt` de ejemplo, y el OCR con y sin Tesseract. La CI del backend pasa en Windows en cada PR.
+
+**Pendiente de Raúl (no es código):** los nº 4 a 8 de la lista del 8.2, y la confirmación del plan del 8a.
+
 ## Qué no entra
 
 - Pinterest y YouTube (pines y miniaturas).
