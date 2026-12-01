@@ -311,6 +311,23 @@ Raúl eligió (1 dic, decisión 82) que entren el 8.1 y **todo el 8.3** (nº 9 a
 
 **Pendiente de Raúl (no es código):** los nº 4 a 8 de la lista del 8.2, y la confirmación del plan del 8a.
 
+## Plan del bloque 8b · Fuera de la app (1 dic 2026)
+
+Rama `fase-13-bloque-8b`. Sin código hasta que Raúl apruebe este plan.
+
+**Decisiones de Raúl (1 dic, decisiones 89 a 91)**
+- nº 9, avisos fuera de la app: **aviso de Windows** (globo desde el icono de la bandeja de SocialHub), sin correo ni móvil. Avisa **solo de lo que necesita atención** (lo que hoy sale en «Necesita atención»: publicaciones fallidas, choques de horario, borrados pendientes en Publer). Cada aviso sale **una sola vez**, aunque siga pendiente.
+- nº 10, Meta Business Suite y programar desde la web de Instagram: **comprobar y documentar, sin código**. Raúl mira en la web de Instagram si sus cuentas tienen la opción de programar y Claude lo anota con lo que se pueda hacer. No se programa nada mientras la opción no exista.
+- nº 14, Publora y las historias de imagen: **prueba real** con una historia de prueba. Raúl la programa con el margen mínimo en la cuenta que elija y Claude mira en Publora si la acepta y sale. Si la rechaza, SocialHub tiene que mostrar un mensaje claro.
+
+**8b · Propuesta técnica (pendiente de OK; no decidida)**
+- nº 9: sin librería nueva (usa `java.awt.TrayIcon`, que ya tiene el lanzador). Un puerto de salida para «avisar al escritorio» en el dominio y un adaptador en `launcher/adapter/in/tray` que llama a `TrayIcon.displayMessage`. Una tarea periódica lee `publishAlerts()` y avisa de las alertas que no haya avisado ya. Para no repetir tras reiniciar, las alertas ya avisadas se guardan (migración Flyway). Si el sistema no tiene bandeja, no hace nada y no falla. Interruptor en Ajustes, activado por defecto.
+- nº 10: solo documentación (`docs/` y `MANUAL.md` si cambia algo que Raúl use). Sin código.
+- nº 14: un aviso claro cuando Publora rechace una historia de imagen, según lo que devuelva en la prueba real; el ajuste exacto depende del resultado.
+- Pruebas: la lógica de «avisar una sola vez» con prueba de dominio y del almacén; el globo de Windows no se puede probar en la CI, se comprueba a mano en el PC de Raúl. La CI del backend pasa en Windows en cada PR.
+
+**Pendiente de Raúl (no es código):** mirar en Instagram si tiene programar desde la web (nº 10); elegir la cuenta y programar la historia de prueba (nº 14); confirmar este plan.
+
 ## Qué no entra
 
 - Pinterest y YouTube (pines y miniaturas).
