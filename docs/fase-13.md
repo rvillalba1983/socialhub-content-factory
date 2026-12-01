@@ -326,6 +326,8 @@ Rama `fase-13-bloque-8b`. Sin código hasta que Raúl apruebe este plan.
 - nº 14: un aviso claro cuando Publora rechace una historia de imagen, según lo que devuelva en la prueba real; el ajuste exacto depende del resultado.
 - Pruebas: la lógica de «avisar una sola vez» con prueba de dominio y del almacén; el globo de Windows no se puede probar en la CI, se comprueba a mano en el PC de Raúl. La CI del backend pasa en Windows en cada PR.
 
+**Estado (1 dic, tarde):** nº 9 hecho en código y subido (decisión 92), a falta de la CI y de ver el globo en el PC de Raúl; nº 10 y nº 14 siguen pendientes de Raúl.
+
 **Pendiente de Raúl (no es código):** mirar en Instagram si tiene programar desde la web (nº 10); elegir la cuenta y programar la historia de prueba (nº 14); confirmar este plan.
 
 ## Qué no entra
