@@ -63,6 +63,19 @@ class PublishingModuleTest {
                 LocalDate.now().plusDays(5), LocalTime.NOON, "Europe/Madrid", "Publer", null, "Texto", "#poesia"), status);
     }
 
+    /** Programada (sin pasar por Publer): el choque de horario solo mira el estado y la hora. */
+    private Publication scheduled(String promotionId, Platform platform) {
+        String id = publication(promotionId, PublicationStatus.DRAFT, platform).getId();
+        transactions.executeWithoutResult(t -> {
+            Publication p = repository.findById(id).orElseThrow();
+            p.moveTo(PublicationStatus.IN_REVIEW);
+            p.moveTo(PublicationStatus.APPROVED);
+            p.moveTo(PublicationStatus.SCHEDULED);
+            repository.save(p);
+        });
+        return repository.findById(id).orElseThrow();
+    }
+
     private String inReview(String promotionId) {
         String id = publication(promotionId, PublicationStatus.DRAFT).getId();
         transactions.executeWithoutResult(t -> {
@@ -191,5 +204,19 @@ class PublishingModuleTest {
             assertThat(a.publicationId()).isEqualTo(p.getId());
             assertThat(a.title()).startsWith("Pendiente de borrar en Publer");
         });
+    }
+
+    @Test
+    void twoScheduledAtTheSameTimeInTheSameBrandAndNetworkAreListedAsAClash() {
+        String promotionId = promotion();
+        Publication first = scheduled(promotionId, Platform.INSTAGRAM);
+        Publication second = scheduled(promotionId, Platform.INSTAGRAM);
+        scheduled(promotionId, Platform.TIKTOK); // otra red: no choca
+        scheduled(promotion(), Platform.INSTAGRAM); // otra marca: no choca
+
+        var clashes = queries.publishAlerts().stream().filter(a -> a.title().startsWith("Choque de horario")).toList();
+        assertThat(clashes).hasSize(1);
+        assertThat(clashes.getFirst().publicationId()).isIn(first.getId(), second.getId());
+        assertThat(clashes.getFirst().detail()).contains("Ninguna se mueve sola");
     }
 }

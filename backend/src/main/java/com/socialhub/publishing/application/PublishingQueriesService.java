@@ -179,6 +179,7 @@ class PublishingQueriesService implements PublishingQueries {
                 alerts.add(new PublishAlert(p.getId(), false, "Falta elegir el sonido: " + p.getTitle(), flag));
             }
         }
+        scheduledClashes(alerts);
         // Resultado de cada publicación con datos reales: falló o se retrasó y aún no tiene aviso
         java.util.Set<String> alerted = new java.util.HashSet<>();
         alerts.forEach(a -> alerted.add(a.publicationId()));
@@ -195,6 +196,35 @@ class PublishingQueriesService implements PublishingQueries {
                             o.reason() + ". " + o.advice()));
                 }));
         return alerts;
+    }
+
+    /**
+     * Dos publicaciones ya programadas de la misma marca y red que chocan (a menos de la separación de
+     * {@link com.socialhub.publishing.domain.FreeSlot#SPACING}): ninguna se puede mover sola, así que se avisa a la
+     * más tardía (decisión 83). Solo avisa: no cambia nada.
+     */
+    private void scheduledClashes(List<PublishAlert> alerts) {
+        java.util.Set<String> alerted = new java.util.HashSet<>();
+        alerts.forEach(a -> alerted.add(a.publicationId()));
+        var lanes = new java.util.LinkedHashMap<String, List<Publication>>();
+        publications.findAll().stream()
+                .filter(p -> p.getStatus() == com.socialhub.publishing.domain.PublicationStatus.SCHEDULED)
+                .sorted(java.util.Comparator.comparing(Publication::scheduledAt))
+                .forEach(p -> lanes.computeIfAbsent(promotionQueries.brandOf(p.getPromotionId()) + "|" + p.getPlatform(),
+                        k -> new java.util.ArrayList<>()).add(p));
+        lanes.values().forEach(lane -> {
+            for (int i = 1; i < lane.size(); i++) {
+                Publication later = lane.get(i);
+                var clash = lane.subList(0, i).stream()
+                        .filter(e -> com.socialhub.publishing.domain.FreeSlot.clashes(later.scheduledAt(),
+                                List.of(e.scheduledAt()), com.socialhub.publishing.domain.FreeSlot.SPACING))
+                        .findFirst();
+                if (clash.isEmpty() || !alerted.add(later.getId())) continue;
+                alerts.add(new PublishAlert(later.getId(), false, "Choque de horario: " + later.getTitle(),
+                        "Está a menos de 30 minutos de «" + clash.get().getTitle() + "», ya programada en la misma marca y red. "
+                                + "Ninguna se mueve sola: pasa una a «Aprobada» y reprográmala."));
+            }
+        });
     }
 
     @Override
