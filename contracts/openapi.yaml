@@ -1807,6 +1807,38 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /api/settings/notices:
+    get:
+      tags: [Settings]
+      operationId: getNoticeSettings
+      summary: "Avisos de Windows de lo que necesita atención (activados por defecto)"
+      responses:
+        "200":
+          description: Ajuste vigente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoticeSettings" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [Settings]
+      operationId: updateNoticeSettings
+      summary: "Activa o desactiva los avisos de Windows"
+      parameters:
+        - $ref: "#/components/parameters/RequestGuard"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoticeSettingsInput" }
+      responses:
+        "200":
+          description: Ajuste guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoticeSettings" }
+        "400": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /api/ai/requests:
     get:
       tags: [Claude]
@@ -2862,6 +2894,20 @@ components:
           nullable: true
           maxLength: 500
           description: "Ruta completa de la carpeta; vacía o sin valor quita el ajuste"
+
+    NoticeSettings:
+      type: object
+      required: [desktop_alerts_enabled]
+      properties:
+        desktop_alerts_enabled:
+          type: boolean
+          description: "Si SocialHub avisa con un globo de Windows (junto al reloj) de lo que sale en «Necesita atención». Una sola vez por aviso."
+
+    NoticeSettingsInput:
+      type: object
+      required: [desktop_alerts_enabled]
+      properties:
+        desktop_alerts_enabled: { type: boolean }
 
     AiSettings:
       type: object

@@ -1321,6 +1321,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avisos de Windows de lo que necesita atención (activados por defecto) */
+        get: operations["getNoticeSettings"];
+        /** Activa o desactiva los avisos de Windows */
+        put: operations["updateNoticeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/requests": {
         parameters: {
             query?: never;
@@ -2140,6 +2158,13 @@ export interface components {
         AudioSettingsInput: {
             /** @description Ruta completa de la carpeta; vacía o sin valor quita el ajuste */
             litoques_folder?: string | null;
+        };
+        NoticeSettings: {
+            /** @description Si SocialHub avisa con un globo de Windows (junto al reloj) de lo que sale en «Necesita atención». Una sola vez por aviso. */
+            desktop_alerts_enabled: boolean;
+        };
+        NoticeSettingsInput: {
+            desktop_alerts_enabled: boolean;
         };
         AiSettings: {
             /** Format: int32 */
@@ -2963,6 +2988,8 @@ export type PublishSettings = components['schemas']['PublishSettings'];
 export type PublishSettingsInput = components['schemas']['PublishSettingsInput'];
 export type AudioSettings = components['schemas']['AudioSettings'];
 export type AudioSettingsInput = components['schemas']['AudioSettingsInput'];
+export type NoticeSettings = components['schemas']['NoticeSettings'];
+export type NoticeSettingsInput = components['schemas']['NoticeSettingsInput'];
 export type AiSettings = components['schemas']['AiSettings'];
 export type AiSettingsInput = components['schemas']['AiSettingsInput'];
 export type AiOrderInput = components['schemas']['AiOrderInput'];
@@ -5438,6 +5465,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudioSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNoticeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ajuste vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeSettings"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNoticeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Debe valer 1. Impide que otras webs abiertas en el navegador hagan peticiones en nombre del usuario. */
+                "X-SocialHub-Request": components["parameters"]["RequestGuard"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Ajuste guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeSettings"];
                 };
             };
             400: components["responses"]["Problem"];

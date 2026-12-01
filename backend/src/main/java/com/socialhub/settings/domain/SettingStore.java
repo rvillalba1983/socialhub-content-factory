@@ -13,6 +13,9 @@ public interface SettingStore {
     /** Carpeta local con los MP3 de Litoques (reels con sonido «tema de Litoques en el vídeo»). */
     String LITOQUES_AUDIO_FOLDER = "audio.litoques_folder";
 
+    /** «true» o «false»: si SocialHub avisa con un globo de Windows de lo que necesita atención (sin valor: activado). */
+    String DESKTOP_ALERTS_ENABLED = "notices.desktop_alerts_enabled";
+
     Optional<String> get(String key);
 
     void put(String key, String value);
