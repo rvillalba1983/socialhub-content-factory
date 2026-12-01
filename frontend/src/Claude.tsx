@@ -88,6 +88,7 @@ export function Claude({ data, onClose, onTask, onMessage }: {
         </div>
         <PublishMarginCard onMessage={onMessage} />
         <AudioFolderCard onMessage={onMessage} />
+        <DesktopNoticesCard onMessage={onMessage} />
 
         <h3>Registro de envíos</h3>
         <div className="tbl-wrap"><table>
@@ -259,6 +260,42 @@ function AudioFolderCard({ onMessage }: { onMessage: (m: string) => void }) {
         <button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar carpeta de audio'}</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Ajuste «Avisos de Windows»: un globo junto al reloj de lo que sale en «Necesita atención», una sola vez cada aviso. Se ve
+ * solo con alguien delante del PC y con SocialHub instalado (con su icono en la bandeja); activado por defecto.
+ */
+function DesktopNoticesCard({ onMessage }: { onMessage: (m: string) => void }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api.noticeSettings().then(s => { if (alive) setEnabled(s.desktop_alerts_enabled); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  if (enabled === null) return null;
+  const change = (on: boolean) => {
+    setError(null);
+    api.saveNoticeSettings(on).then(s => {
+      setEnabled(s.desktop_alerts_enabled);
+      onMessage(s.desktop_alerts_enabled ? 'Avisos de Windows activados' : 'Avisos de Windows desactivados');
+    }).catch(err => setError(err instanceof Error ? err.message : String(err)));
+  };
+  return (
+    <div className="card form" aria-label="Avisos de Windows">
+      <h3>Avisos de Windows</h3>
+      <p className="src">
+        <label>
+          <input type="checkbox" checked={enabled} onChange={e => change(e.target.checked)} /> Avisar con un globo de Windows de lo que necesita atención
+        </label>
+        <br />Sale junto al reloj, desde el icono de SocialHub, una sola vez por cada aviso de «Necesita atención» (publicaciones
+        fallidas, choques de horario, borrados pendientes en Publer…), aunque siga pendiente. No avisa de lo que sale bien. Solo se
+        ve con alguien delante del PC y con SocialHub instalado y abierto.
+        {error && <span className="error" role="alert"> {error}</span>}
+      </p>
+    </div>
   );
 }
 

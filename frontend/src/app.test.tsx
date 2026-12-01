@@ -1083,6 +1083,31 @@ describe('Encargos a Claude', () => {
     expect(await screen.findByText(/Esta carpeta no existe ahora mismo/)).toBeInTheDocument();
   });
 
+  it('enseña el interruptor de avisos de Windows (activado por defecto) y lo guarda', async () => {
+    vi.spyOn(api, 'aiSettings').mockResolvedValue({ daily_limit: 10, used_today: 0, models: [] });
+    vi.spyOn(api, 'aiRequests').mockResolvedValue({ offset: 0, limit: 50, total: 0, items: [] });
+    vi.spyOn(api, 'noticeSettings').mockResolvedValue({ desktop_alerts_enabled: true });
+    const save = vi.spyOn(api, 'saveNoticeSettings').mockResolvedValue({ desktop_alerts_enabled: false });
+    const onMessage = vi.fn();
+    render(<Claude data={snapshot} onClose={() => {}} onTask={() => {}} onMessage={onMessage} />);
+    const box = await screen.findByLabelText(/Avisar con un globo de Windows/);
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() => expect(save).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(box).not.toBeChecked());
+    expect(onMessage).toHaveBeenCalledWith('Avisos de Windows desactivados');
+  });
+
+  it('muestra el error de la API al guardar el interruptor de avisos de Windows', async () => {
+    vi.spyOn(api, 'aiSettings').mockResolvedValue({ daily_limit: 10, used_today: 0, models: [] });
+    vi.spyOn(api, 'aiRequests').mockResolvedValue({ offset: 0, limit: 50, total: 0, items: [] });
+    vi.spyOn(api, 'noticeSettings').mockResolvedValue({ desktop_alerts_enabled: true });
+    vi.spyOn(api, 'saveNoticeSettings').mockRejectedValue(new Error('No se pudo guardar'));
+    render(<Claude data={snapshot} onClose={() => {}} onTask={() => {}} onMessage={() => {}} />);
+    fireEvent.click(await screen.findByLabelText(/Avisar con un globo de Windows/));
+    expect(await screen.findByText(/No se pudo guardar/)).toBeInTheDocument();
+  });
+
   it('muestra el error de la API al guardar la carpeta de audio', async () => {
     vi.spyOn(api, 'aiSettings').mockResolvedValue({ daily_limit: 10, used_today: 0, models: [] });
     vi.spyOn(api, 'aiRequests').mockResolvedValue({ offset: 0, limit: 50, total: 0, items: [] });
