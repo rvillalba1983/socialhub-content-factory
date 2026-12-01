@@ -45,6 +45,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Antes de nada, las promociones planificadas que ya han empezado pasan a activas.
  * Además, una promoción nueva pide enseguida las propuestas de su primera semana si ya pasó el lunes en que se habrían
  * pedido (si empieza a mitad de semana, para los días que quedan).
+ * Si la semana de inicio de una promoción vigente ya pasó (se dio de alta o se guardó tarde), se piden también, una sola vez,
+ * las propuestas de los días que quedan de la semana en curso ({@link #requestCurrentWeek}): la regla de la primera semana
+ * sigue valiendo para las que empiezan esta semana o después.
  * Esa primera semana no se pide si ya no queda hueco válido (su último día acaba antes de la recogida más el margen mínimo de publicación).
  * Cada encargo semanal se crea una sola vez por promoción y semana. Los demás tipos se piden a mano.
  */
@@ -96,6 +99,7 @@ class AiAutoOrders {
         int n = 0;
         for (PromotionQueries.PromotionDates p : promotions.proposableDates()) {
             if (requestFirstWeek(p.id(), p.startsOn(), p.endsOn(), now) == FirstWeekResult.REQUESTED) n++;
+            if (requestCurrentWeek(p.id(), p.startsOn(), p.endsOn(), now) == FirstWeekResult.REQUESTED) n++;
         }
         return n;
     }
@@ -129,6 +133,46 @@ class AiAutoOrders {
             }
         });
         log.info("Propuestas de la primera semana pedidas: {} (del {} al {})", promotionId, from, to);
+        return FirstWeekResult.REQUESTED;
+    }
+
+    /**
+     * Promoción vigente cuya semana de inicio ya pasó: si nadie ha pedido las propuestas de la semana en curso (W, la que
+     * la ronda habría pedido el lunes anterior si la promoción ya existiera), se piden ahora para los días que quedan,
+     * hasta el domingo (o el fin de la promoción). Usa el mismo registro y la misma clave que la ronda ({@code WEEKLY_PROPOSALS}
+     * y el lunes de W): no se pide dos veces, ni al guardar ni en la ronda. Si una primera ventana ampliada ya cubre
+     * parte de W, empieza el día siguiente. Las promociones que empiezan esta semana o después siguen por
+     * {@link #requestFirstWeek}. Devuelve lo mismo que ella: NOT_DUE si no toca (empieza esta semana o después, o ha terminado),
+     * NO_ROOM si no queda margen y ALREADY_REQUESTED si ya estaba pedida.
+     */
+    synchronized FirstWeekResult requestCurrentWeek(String promotionId, LocalDate startsOn, LocalDate endsOn, ZonedDateTime now) {
+        LocalDate today = now.toLocalDate();
+        LocalDate week = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        if (!startsOn.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).isBefore(week) || endsOn.isBefore(today)) {
+            return FirstWeekResult.NOT_DUE;
+        }
+        var key = new AiAutoOrder.Key(promotionId, AiRequestType.WEEKLY_PROPOSALS.name(), week);
+        if (done.exists(key)) return FirstWeekResult.ALREADY_REQUESTED;
+        LocalDate sunday = week.plusDays(6), to = sunday.isAfter(endsOn) ? endsOn : sunday;
+        LocalDate from = today;
+        // Lo que ya cubre una primera ventana ampliada (que invadió esta semana) no se pide otra vez
+        LocalDate covered = done.ofPromotionAndType(promotionId, FIRST_WINDOW_END).stream()
+                .map(AiAutoOrder::weekStart).filter(d -> !d.isBefore(week)).max(LocalDate::compareTo).orElse(null);
+        if (covered != null && !covered.plusDays(1).isBefore(from)) from = covered.plusDays(1);
+        if (from.isAfter(to)) return FirstWeekResult.ALREADY_REQUESTED;
+        if (!hasRoom(now, to, settings.minMargin())) return FirstWeekResult.NO_ROOM;
+        LocalDate start = from;
+        transactions.executeWithoutResult(s -> {
+            String title = "Propuestas de lo que queda de la semana · del " + start.getDayOfMonth() + " al " + to.getDayOfMonth()
+                    + " " + to.getMonth().getDisplayName(TextStyle.SHORT, Locale.of("es", "ES"));
+            String goal = "La promoción ya está en marcha y sus propuestas de esta semana no se habían pedido: propón sus publicaciones "
+                    + "del " + start + " al " + to + ", según su cadencia, sus objetivos, sus hitos y su memoria editorial. "
+                    + "No propongas nada antes del " + start + ".";
+            String taskId = orders.submitInternal(promotionId, AiRequestType.WEEKLY_PROPOSALS, title, goal,
+                    List.of(week.toString(), sunday.toString(), start.toString()));
+            done.save(new AiAutoOrder(promotionId, AiRequestType.WEEKLY_PROPOSALS.name(), week, taskId, clock.instant()));
+        });
+        log.info("Propuestas de lo que queda de la semana pedidas: {} (del {} al {})", promotionId, start, to);
         return FirstWeekResult.REQUESTED;
     }
 

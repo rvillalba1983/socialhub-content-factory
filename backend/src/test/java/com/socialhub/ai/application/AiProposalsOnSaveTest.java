@@ -154,18 +154,94 @@ class AiProposalsOnSaveTest {
     @Test
     void savingOnThursdayOrSundayNightAlsoAsksForTheNextWeekOfAnOldPromotion() {
         var p = promotion("ACTIVE", LocalDate.of(2026, 10, 1), END);
-        // Jueves 12 a las 10:00: su primera semana ya pasó; le toca W+1 (semana del 16)
+        // Jueves 12 a las 10:00: su semana de inicio ya pasó; se piden lo que queda de la semana en curso (W) y W+1 (semana del 16)
         assertThat(onSave(at(11, 12, 10, 0)).afterSave(p))
-                .contains("Propuestas de la semana del 16 de nov pedidas: llegarán sobre las 20:30");
+                .contains("Propuestas de lo que queda de esta semana y de la semana del 16 de nov pedidas: llegarán sobre las 20:30");
+        verify(orders).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(), eq(List.of("2026-11-09", "2026-11-15", "2026-11-12")));
         verify(orders).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(), eq(List.of("2026-11-16")));
         assertThat(onSave(at(11, 12, 10, 5)).afterSave(p)).isEmpty();
-        // Domingo 23:00 de otra promoción sin pedir
+        // Domingo 23:00: sin margen para lo que queda de la semana; solo se pide W+1
         saved.clear();
-        assertThat(onSave(at(11, 15, 23, 0)).afterSave(p).orElseThrow()).startsWith("Propuestas de la semana del 16 de nov pedidas");
-        // Martes: no se pide en el guardado, lo hará la ronda
+        assertThat(onSave(at(11, 15, 23, 0)).afterSave(p).orElseThrow())
+                .startsWith("No queda margen para lo que resta de esta semana. Propuestas de la semana del 16 de nov pedidas");
+        // Martes: no hace falta W+1 en el guardado (lo hará la ronda), pero sí lo que queda de la semana en curso
         saved.clear();
-        assertThat(onSave(at(11, 10, 10, 0)).afterSave(p)).isEmpty();
+        assertThat(onSave(at(11, 10, 10, 0)).afterSave(p))
+                .contains("Propuestas de lo que queda de esta semana pedidas: llegarán sobre las 20:30");
+        verify(orders, times(4)).submitInternal(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aPromotionStartedInAPastWeekGetsTheRestOfThisWeekOnceWhenSavedAndTheRoundDoesNotRepeatIt() {
+        var p = promotion("ACTIVE", LocalDate.of(2026, 11, 2), END);
+        var hook = onSave(at(11, 10, 10, 0)); // martes
+        assertThat(hook.afterSave(p))
+                .contains("Propuestas de lo que queda de esta semana pedidas: llegarán sobre las 20:30");
+        var days = List.of("2026-11-09", "2026-11-15", "2026-11-10");
+        verify(orders, times(1)).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(), eq(days));
+        // Misma clave que usa la ronda: el lunes de la semana en curso
+        assertThat(saved).containsExactly(new AiAutoOrder.Key("lit-1", "WEEKLY_PROPOSALS", LocalDate.of(2026, 11, 9)));
+        // Guardar otra vez no la repite ni dice nada
+        assertThat(hook.afterSave(p)).isEmpty();
+        // La ronda tampoco: solo pide la semana siguiente (W+1), que es lo suyo un martes
+        when(promotions.proposableDates()).thenReturn(List.of(new PromotionQueries.PromotionDates("lit-1", p.startsOn(), END)));
+        when(promotions.proposableBetween(any(), any())).thenReturn(List.of("lit-1"));
+        assertThat(autoOrders.createDue()).isEqualTo(1);
+        assertThat(autoOrders.createDue()).isZero();
+        verify(orders, times(1)).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(), eq(days));
         verify(orders, times(2)).submitInternal(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void theRoundFindsAPromotionOfAPastWeekWithoutTheCurrentWeekAskedAndAsksItOnce() {
+        // Guardada antes de esta regla (o con SocialHub cerrado): la ronda la pide sola, una vez
+        onSave(at(11, 11, 10, 0));
+        when(promotions.proposableDates()).thenReturn(List.of(new PromotionQueries.PromotionDates("lit-1", LocalDate.of(2026, 10, 1), END)));
+        when(promotions.proposableBetween(any(), any())).thenReturn(List.of("lit-1"));
+        assertThat(autoOrders.createDue()).isEqualTo(2); // lo que queda de la semana en curso y W+1
+        verify(orders, times(1)).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(),
+                eq(List.of("2026-11-09", "2026-11-15", "2026-11-11")));
+        assertThat(autoOrders.createDue()).isZero();
+    }
+
+    @Test
+    void whatTheRoundAskedLastWeekForTheCurrentWeekIsNotAskedAgain() {
+        // El lunes 9 a las 18:00 la semana del 16 ya se pidió con la clave de su lunes; al llegar esa semana no se repite
+        saved.add(new AiAutoOrder.Key("lit-1", "WEEKLY_PROPOSALS", LocalDate.of(2026, 11, 16)));
+        var p = promotion("ACTIVE", LocalDate.of(2026, 10, 1), END);
+        assertThat(onSave(at(11, 17, 10, 0)).afterSave(p)).isEmpty();
+        verify(orders, never()).submitInternal(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aWindowAlreadyExtendedByTheFirstWeekOnlyLeavesTheRestOfThisWeek() {
+        // La primera ventana de una promoción que empezó el 2 de nov llegó hasta el miércoles 11: se piden solo del jueves 12
+        when(done.ofPromotionAndType("lit-1", AiAutoOrders.FIRST_WINDOW_END)).thenReturn(List.of(
+                new AiAutoOrder("lit-1", AiAutoOrders.FIRST_WINDOW_END, LocalDate.of(2026, 11, 11), "t0", java.time.Instant.EPOCH)));
+        var p = promotion("ACTIVE", LocalDate.of(2026, 11, 2), END);
+        assertThat(onSave(at(11, 10, 10, 0)).afterSave(p)).isPresent();
+        verify(orders, times(1)).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(),
+                eq(List.of("2026-11-09", "2026-11-15", "2026-11-12")));
+        // Y si cubre toda la semana, no se pide nada
+        saved.clear();
+        when(done.ofPromotionAndType("lit-1", AiAutoOrders.FIRST_WINDOW_END)).thenReturn(List.of(
+                new AiAutoOrder("lit-1", AiAutoOrders.FIRST_WINDOW_END, LocalDate.of(2026, 11, 15), "t0", java.time.Instant.EPOCH)));
+        assertThat(onSave(at(11, 10, 10, 5)).afterSave(p)).isEmpty();
+        verify(orders, times(1)).submitInternal(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aPromotionThatStartsThisWeekKeepsTheFirstWeekRuleAndAnEndedOneAsksNothing() {
+        // Empieza el miércoles de esta semana: es su primera semana (no «lo que queda de la semana en curso»)
+        var starts = promotion("ACTIVE", LocalDate.of(2026, 11, 11), END);
+        assertThat(onSave(at(11, 10, 10, 0)).afterSave(starts))
+                .contains("Propuestas de la primera semana pedidas: llegarán sobre las 20:30");
+        verify(orders, times(1)).submitInternal(eq("lit-1"), eq(AiRequestType.WEEKLY_PROPOSALS), any(), any(), eq(List.of("2026-11-09")));
+        // Terminada ayer: nada
+        saved.clear();
+        var ended = promotion("ACTIVE", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 9));
+        assertThat(onSave(at(11, 10, 10, 0)).afterSave(ended)).isEmpty();
+        verify(orders, times(1)).submitInternal(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -236,8 +312,10 @@ class AiProposalsOnSaveTest {
         assertThat(onSave(at(11, 9, 11, 0)).afterSave(promotion("PAUSED", LocalDate.of(2026, 11, 9), END))).isEmpty();
         assertThat(onSave(at(11, 9, 11, 0)).afterSave(promotion("FINISHED", LocalDate.of(2026, 11, 9), END))).isEmpty();
         assertThat(onSave(at(11, 9, 11, 0)).afterSave(promotion("PLANNED", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 8)))).isEmpty();
-        // Su primera semana ya pasó: lo normal es el encargo semanal, no hay nada que decir
+        // Su semana de inicio ya pasó, pero la de ahora ya estaba pedida: no hay nada que decir
+        saved.add(new AiAutoOrder.Key("lit-1", "WEEKLY_PROPOSALS", LocalDate.of(2026, 11, 16)));
         assertThat(onSave(at(11, 18, 11, 0)).afterSave(promotion("ACTIVE", LocalDate.of(2026, 11, 9), END))).isEmpty();
+        saved.clear();
         when(mode.isDemo()).thenReturn(true);
         assertThat(onSave(at(11, 9, 11, 0)).afterSave(promotion("PLANNED", LocalDate.of(2026, 11, 9), END))).isEmpty();
         verify(orders, never()).submitInternal(any(), any(), any(), any(), any());
