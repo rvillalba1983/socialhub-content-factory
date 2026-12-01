@@ -458,7 +458,7 @@ El modo Demo no tiene copias: sus datos son de ejemplo.
 
 ## 12. Reglas que siempre se cumplen
 
-- **Estado de las tareas de Claude (22 nov):** las dos tareas programadas («Encargos de SocialHub» y «Publicar con Chrome») están borradas y se recrearán en la «prueba de cero». Hasta entonces Claude no recoge encargos por sí solo. Las cuentas de Instagram y el TikTok actuales son de prueba.
+- **Estado de las tareas de Claude (1 dic):** «Encargos de SocialHub» (la de la nube) está activa. «Publicar con Chrome» (la del PC) está desactivada desde el 24 nov y se reactiva al terminar la fase 13, con tu OK. Mientras tanto SocialHub no programa en Publer ni marca «Publicada». Las cuentas de Instagram y el TikTok actuales son de prueba.
 - Nada se programa sin tu aprobación, sin pasar el control de calidad y sin el **margen mínimo de publicación** (30 minutos por defecto y 8 horas en TikTok, ajustables en «Encargos a Claude»). Nunca se publica al momento.
 - Nunca se simula una publicación: «Publicada» exige el enlace o el identificador.
 - Nunca se inventan cifras: lo que no se ve queda «Sin dato».
@@ -468,6 +468,6 @@ El modo Demo no tiene copias: sus datos son de ejemplo.
 ## 13. Lo que aún no está
 
 - **Fase 9:**
-  - Instalador de macOS (`.dmg`): preparado, pendiente de probar en macOS ([`docs/fase-9.md`](docs/fase-9.md)).
+  - Instalador de macOS (`.dmg`): la prueba de arranque falla hoy (la app arranca pero no responde) y no se ha probado en un Mac real ([`docs/fase-9.md`](docs/fase-9.md)). Windows es la versión utilizable.
 - **API oficial de TikTok:** aparcada ([`docs/fase-7.md`](docs/fase-7.md)). La de Instagram ya funciona; está comprobada la cuota (100 en 24 h) y que Meta acepta los enlaces de Drive, pero falta probar una publicación real.
 - **Sin probar con tus cuentas reales:** Publer y Publora, incluidas las historias de imagen en Publora.
