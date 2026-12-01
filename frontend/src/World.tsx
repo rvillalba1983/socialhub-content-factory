@@ -67,7 +67,15 @@ export function World({ data, sel, onStation, onTask, onTaskAction, onArmory, on
   // Con 3 o más promociones no caben en una fila del centro del anillo: «Necesita atención» pasa a la tercera columna,
   // las promociones se reparten en las otras dos y sus tarjetas se compactan para caber en su fila (ver styles.css)
   const dense = data.promotions.length >= 3;
-  const rows = Math.ceil(data.promotions.length / 2);
+  // Con más de PROMOTION_MAX se ven seis y «+N más» despliega el resto (como «Ver N más» de «Necesita atención»)
+  const [promosOpen, setPromosOpen] = useState(false);
+  const folded = data.promotions.length > PROMOTION_MAX;
+  const extraPromos = data.promotions.length - PROMOTION_MAX;
+  const shownPromos = folded && !promosOpen ? data.promotions.slice(0, PROMOTION_MAX) : data.promotions;
+  const rows = folded ? 3 : Math.ceil(data.promotions.length / 2);
+  const promoCards = shownPromos.map(p => (
+    <PromotionCard key={p.id} p={p} brand={brands.get(p.brand_id)} data={data} onOpen={() => onPromotion(p.id)} onPublication={onPublication} />
+  ));
   return (
     <>
       <Track data={data} brandOf={brandOfPromotion} />
@@ -81,12 +89,20 @@ export function World({ data, sel, onStation, onTask, onTaskAction, onArmory, on
       {(() => { const [x, y] = segMid(7); return (
         <div className="seglabel fbl" style={{ left: x, top: y }}><Icon name="back" /><span className="min-2">Resultados → Investigación</span><span className="only-1">Resultados</span></div>
       ); })()}
-      <div className={`hub${dense ? ` dense dense-${rows >= 3 ? 3 : 2}` : ''}`}
+      <div className={`hub${dense ? ` dense dense-${rows >= 3 ? 3 : 2}` : ''}${folded ? ' folded' : ''}`}
         style={{ left: TR.x0 + 175, top: TR.y0 + 85, width: TR.x1 - TR.x0 - 350, height: HUB_H,
-          ...(dense ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, ['--rows' as string]: rows } : {}) }}>
-        {data.promotions.map(p => (
-          <PromotionCard key={p.id} p={p} brand={brands.get(p.brand_id)} data={data} onOpen={() => onPromotion(p.id)} onPublication={onPublication} />
-        ))}
+          ...(dense ? { gridTemplateRows: folded ? 'minmax(0, 1fr)' : `repeat(${rows}, minmax(0, 1fr))`, ['--rows' as string]: folded ? 1 : rows } : {}) }}>
+        {folded ? (
+          // Con más de seis: las tarjetas van en su propio bloque (dos columnas, tres filas, con desplazamiento al desplegar)
+          // y el botón queda arriba de la tercera columna, sobre «Necesita atención», sin quitar alto a las tarjetas
+          <>
+            <div className={`promo-grid${promosOpen ? ' open' : ''}`} style={{ ['--hub-h' as string]: `${HUB_H}px` }}>{promoCards}</div>
+            <button type="button" className="btn promo-more" aria-expanded={promosOpen} onClick={() => setPromosOpen(!promosOpen)}
+              title={promosOpen ? 'Volver a ver solo seis promociones' : `Ver las ${extraPromos} promociones restantes`}>
+              {promosOpen ? 'Ver menos' : `+${extraPromos} más`}
+            </button>
+          </>
+        ) : promoCards}
         {data.promotions.length === 0 && (
           <article className="promo welcome">
             <span className="eyebrow">Empieza aquí</span>
@@ -250,6 +266,9 @@ export function TodayCard({ data }: { data: Snapshot }) {
 
 /** Cuántos avisos se ven sin desplegar: con más, «Ver N más» abre la lista entera dentro de la tarjeta. */
 const ATTENTION_MAX = 2;
+
+/** Cuántas tarjetas de promoción se ven en el centro del anillo sin desplegar: con más, «+N más» enseña el resto. */
+const PROMOTION_MAX = 6;
 
 /** Abre lo que señala un aviso: la tarea, la estación, el elemento de la armería (por ejemplo, Drive) o la publicación. */
 export function openAlert(a: Alert, go: {

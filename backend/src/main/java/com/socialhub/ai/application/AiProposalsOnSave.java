@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 /**
  * Al guardar una promoción: si ya toca pedir las propuestas de su primera semana, se piden en ese momento con la misma
  * lógica y el mismo registro que la ronda de {@link AiAutoOrders}, y se devuelve el aviso que enseña el guardado.
+ * Si su semana de inicio ya pasó (y la promoción sigue vigente), se piden en el acto las de los días que quedan de la semana
+ * en curso, una sola vez ({@link AiAutoOrders#requestCurrentWeek}).
  * Si su primera semana no tiene margen (NO_ROOM) o se guarda de jueves a domingo, y la promoción cubre la semana
  * siguiente, se piden también las propuestas de esa semana (sin duplicar lo que ya pidió la ronda).
  * Se llama cuando el guardado ya está confirmado, así que un fallo al guardar no deja ningún encargo huérfano.
@@ -58,9 +60,11 @@ class AiProposalsOnSave implements PromotionSavedHook {
             return Optional.of("Sus propuestas se pedirán " + mondayAt18(askOn));
         }
         var first = autoOrders.requestFirstWeek(promotion.id(), promotion.startsOn(), promotion.endsOn(), now);
+        // Inicio en una semana pasada: lo que queda de la semana en curso (misma clave que la ronda: no se pide dos veces)
+        var current = autoOrders.requestCurrentWeek(promotion.id(), promotion.startsOn(), promotion.endsOn(), now);
         // La semana siguiente (W+1) también se pide en el acto si la primera no tiene margen o si se guarda de jueves a
         // domingo; los demás días la pedirá la ronda sola. Mismo registro que la ronda: no se pide dos veces.
-        boolean noRoom = first == AiAutoOrders.FirstWeekResult.NO_ROOM;
+        boolean noRoom = first == AiAutoOrders.FirstWeekResult.NO_ROOM || current == AiAutoOrders.FirstWeekResult.NO_ROOM;
         AiAutoOrders.WeekResult next = null;
         LocalDate nextWeek = AiAutoOrders.proposalsWeek(now).orElse(null);
         boolean thursdayOrLater = today.getDayOfWeek().getValue() >= DayOfWeek.THURSDAY.getValue();
@@ -70,6 +74,7 @@ class AiProposalsOnSave implements PromotionSavedHook {
         }
         java.util.List<String> asked = new java.util.ArrayList<>();
         if (first == AiAutoOrders.FirstWeekResult.REQUESTED) asked.add("de la primera semana");
+        if (current == AiAutoOrders.FirstWeekResult.REQUESTED) asked.add("de lo que queda de esta semana");
         if (next == AiAutoOrders.WeekResult.REQUESTED) asked.add("de la semana del " + dayMonth(nextWeek));
         String lead = noRoom ? "No queda margen para lo que resta de esta semana. " : "";
         if (asked.isEmpty()) {

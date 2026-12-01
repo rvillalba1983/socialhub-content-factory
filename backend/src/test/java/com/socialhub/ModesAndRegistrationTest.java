@@ -117,7 +117,11 @@ class ModesAndRegistrationTest {
         write(put("/api/app-mode"), "{\"mode\":\"REAL\"}").andExpect(jsonPath("$.mode").value("REAL"));
         mvc.perform(get("/api/factory"))
                 .andExpect(jsonPath("$.demo").value(false))
-                .andExpect(jsonPath("$.tasks.length()").value(1))
+                // La comprobación de herramientas y las propuestas de lo que queda de la semana: la promoción se dio de alta
+                // activa con inicio en una semana pasada (el reloj fijo es martes)
+                .andExpect(jsonPath("$.tasks.length()").value(2))
+                .andExpect(jsonPath("$.tasks[*].title").value(
+                        org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.startsWith("Propuestas de lo que queda de la semana"))))
                 .andExpect(jsonPath("$.brands.length()").value(2))
                 .andExpect(jsonPath("$.promotions[0].id").value("lanzamiento-del-poemario"));
     }

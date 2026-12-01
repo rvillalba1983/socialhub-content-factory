@@ -72,8 +72,10 @@ class AiExchangeTest {
                 .andExpect(jsonPath("$.models[?(@.type == 'WEEKLY_BALANCE')].model").value("OPUS"))
                 .andExpect(jsonPath("$.models[?(@.type == 'RESEARCH')].model").value("SONNET"));
         write(post("/api/brands"), "{\"name\":\"El DeLito\",\"handle\":\"@elde_lito\",\"color\":\"#D23A2E\"}");
+        // Pausada: una activa con inicio en una semana pasada pide sola las propuestas de lo que queda de la semana y
+        // gastaría el límite diario de encargos que estas pruebas cuentan
         write(post("/api/promotions"), """
-                {"brand_id":"el-delito","name":"Poemario","starts_on":"2026-11-03","ends_on":"2027-01-25","status":"ACTIVE",
+                {"brand_id":"el-delito","name":"Poemario","starts_on":"2026-11-03","ends_on":"2027-01-25","status":"PAUSED",
                  "rules":["Nunca enviar correos"]}""").andExpect(status().isCreated());
         write(put("/api/ai/settings"), """
                 {"daily_limit":2,"models":[{"type":"RESEARCH","model":"SONNET"}]}""")

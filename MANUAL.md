@@ -115,6 +115,8 @@ La pantalla principal es el **anillo de 8 estaciones**:
 
 Cada estación muestra su estado y sus contadores: en curso, en espera, bloqueadas y con error. Los puntos del anillo son tareas que pasan de una estación a la siguiente.
 
+En el centro del anillo está la tarjeta de cada promoción. Se ven seis como máximo: con más, el botón **+N más** (arriba de la tercera columna, sobre «Necesita atención») despliega el resto, con una barra para desplazarse, y **Ver menos** lo vuelve a plegar.
+
 En la barra de arriba están:
 - El cambio entre **Real** y **Demo**.
 - El buscador de estaciones y tareas.
@@ -190,7 +192,7 @@ Cada promoción tiene su centro de control («Abrir centro de control →» en s
 
   ![Publicaciones](docs/manual/img/07-publicaciones.jpg)
 
-- **Propuestas:** cada lunes desde las 18:00, Claude propone las publicaciones de la semana siguiente. Una promoción nueva pide además, en unos minutos, las de su primera semana (si empieza a mitad de semana, solo los días que quedan).
+- **Propuestas:** cada lunes desde las 18:00, Claude propone las publicaciones de la semana siguiente. Una promoción nueva pide además, en unos minutos, las de su primera semana (si empieza a mitad de semana, solo los días que quedan). Si la promoción empezó en una semana que ya pasó (la das de alta o la guardas tarde), pide también, una sola vez, las de los días que quedan de la semana en curso; el aviso al guardar lo dice.
   - Al aprobar una, pasa a «En producción».
   - Al rechazarla, se pide un motivo, y ese motivo va a la memoria editorial.
 

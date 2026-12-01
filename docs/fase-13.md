@@ -339,6 +339,34 @@ Rama `fase-13-bloque-8c`. Sin código: las cuatro decisiones de Raúl del 1 dic 
 - **nº 26, presupuestos de IA y paradas de seguridad:** **el presupuesto se descarta** (SocialHub no llama a la API de Claude, no aplica) y **el resto se da por cubierto** con lo que ya hay: límite diario de encargos, reintentos controlados y aviso de caducidad de la conexión de Instagram.
 - **nº 27, varias instalaciones sin publicar dos veces:** **descartado por ahora.** Estaba pensado para la torre HP (nº 8, descartado) y hoy hay una sola instalación. Se retomaría si un día se usa SocialHub en dos ordenadores a la vez. Hasta entonces, SocialHub no afirma que sea multiusuario ni distribuido.
 
+## Plan del bloque 8d · Diseño y mantenimiento (1 dic 2026)
+
+Rama `fase-13-bloque-8d`. Sin código hasta que Raúl apruebe este plan.
+
+**Decisiones de Raúl (1 dic, decisiones 97 y 98)**
+
+Entra (código y documentación):
+- **nº 11, mapa con más de 6 promociones:** el centro del anillo enseña **seis tarjetas y un «+N más»** que despliega la lista, igual que ya hace «Necesita atención» con sus avisos.
+- **nº 15, promoción con inicio en una semana pasada:** se piden **también las propuestas de lo que queda de la semana en curso**, como ya se hace con la primera semana: al darla de alta, enseguida, solo para los días que quedan y una sola vez, sin duplicar.
+- **nº 19, Metricool en los prototipos:** se quita Metricool de `docs/prototipos/propuesta-moderna.html` y `propuesta-warcraft.html` (unas 10 menciones en cada uno). Ya no está en el código ni en el modo Demo.
+
+Se aplaza o se descarta (sin código):
+- **nº 12, umbral de PIT (75 %):** se deja para el trabajo de PIT tras cerrar la fase 13 (decisión 77). Mientras tanto la mutación por PR sigue informativa.
+- **nº 16, tipos anidados de los puertos secundarios:** se hace con la revisión de arquitectura tras cerrar la 13 (decisión 77).
+- **nº 17, TikTok por su API oficial y Publer Business:** se mantiene descartado.
+- **nº 18, OpenCode:** no se incorpora por ahora. Claude sigue siendo el único agente; la arquitectura queda abierta para añadirlo.
+- **nº 20, Mac real:** queda pendiente de Raúl y sin fecha, hasta que tenga un Mac a mano. macOS sigue probándose solo en GitHub.
+
+**8d · Propuesta técnica (pendiente de OK; no decidida)**
+- nº 11: en `World.tsx`, límite de seis tarjetas de promoción y botón «+N más» que despliega el resto, con el mismo patrón de `AttentionCard` (`ATTENTION_MAX`, `listOpen`). Revisar que las tarjetas compactas (decisión del centro del anillo con 3 o más promociones) sigan cabiendo. Prueba en `app.test.tsx` con 8 promociones.
+- nº 15: en `AiProposalsOnSave` y `AiAutoOrders`, cuando la semana de inicio de la promoción ya pasó y la promoción sigue vigente, pedir las propuestas de los días que quedan de la semana en curso con el mismo registro que la ronda (no se pide dos veces) y con el mismo texto de aviso al guardar. La decisión anterior (la primera semana es la de la fecha de inicio) queda **ajustada**, no anulada: sigue valiendo para promociones que empiezan esta semana o más tarde. Pruebas en `AiProposalsOnSaveTest` y las de la ronda.
+- nº 19: cambio de texto en los dos prototipos, sin tocar la app.
+- Pruebas: la CI del backend pasa en Windows y el frontal en Linux, en cada PR.
+
+**Estado (1 dic, noche):** nº 11, 15 y 19 hechos en código y subidos (decisión 99), a falta de la CI completa y los e2e.
+
+**Pendiente de Raúl (no es código):** confirmar este plan; el nº 20 cuando tenga un Mac.
+
 ## Qué no entra
 
 - Pinterest y YouTube (pines y miniaturas).

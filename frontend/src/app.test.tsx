@@ -345,6 +345,44 @@ describe('Modo real vacío', () => {
   });
 });
 
+describe('Centro del anillo con muchas promociones', () => {
+  const manyPromotions = (n: number) => Array.from({ length: n }, (_, i) => ({ ...snapshot.promotions[0], id: `p${i + 1}`, name: `Promoción ${i + 1}` }));
+  const renderWorld = (n: number) => render(<World data={{ ...snapshot, promotions: manyPromotions(n) }} sel={{ type: null, id: null }}
+    onStation={() => {}} onTask={() => {}} onTaskAction={() => {}} onArmory={() => {}} onPromotion={() => {}} onRegister={() => {}} />);
+  const cards = () => document.querySelectorAll('.hub .promo');
+
+  it('con 6 promociones salen las 6 y no hay botón «+N más»', () => {
+    renderWorld(6);
+    expect(cards()).toHaveLength(6);
+    expect(screen.queryByRole('button', { name: /^\+\d+ más$/ })).not.toBeInTheDocument();
+    expect(document.querySelector('.promo-list')).toBeNull();
+  });
+
+  it('con 8 salen 6 y «+2 más»; al pulsarlo salen las 8 y «Ver menos» las pliega', () => {
+    renderWorld(8);
+    expect(cards()).toHaveLength(6);
+    expect(screen.queryByText('Promoción 7')).not.toBeInTheDocument();
+    const more = screen.getByRole('button', { name: '+2 más' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(cards()).toHaveLength(8);
+    expect(screen.getByText('Promoción 8')).toBeInTheDocument();
+    const less = screen.getByRole('button', { name: 'Ver menos' });
+    expect(less).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(less);
+    expect(cards()).toHaveLength(6);
+    expect(screen.getByRole('button', { name: '+2 más' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('el botón es un botón nativo (Intro y Espacio lo activan) y sigue «Necesita atención»', () => {
+    renderWorld(7);
+    const more = screen.getByRole('button', { name: '+1 más' });
+    expect(more.tagName).toBe('BUTTON');
+    expect(more).toHaveAttribute('type', 'button');
+    expect(screen.getByLabelText('Necesita tu atención')).toBeInTheDocument();
+  });
+});
+
 describe('Altas', () => {
   it('crea una marca con el color elegido', async () => {
     const create = vi.spyOn(api, 'createBrand').mockResolvedValue({ id: 'litoques', name: 'Litoques', handle: '@litoques', color: '#C98A1B', demo: false, kit_pieces: ['cierre', 'historia'] });
