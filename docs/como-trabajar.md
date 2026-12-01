@@ -18,7 +18,7 @@ Cada fase (o bloque grande) del proyecto se hace en una conversación nueva. As�
 - Cada decisión nueva va a `docs/decisiones.md`, indicando si la tomó Raúl o fue técnica.
 
 **Al cerrar la fase**
-1. Todas las PR de la fase pasan en GitHub y Raúl las ha mergeado.
+1. Todas las PR de la fase pasan en GitHub y están mergeadas (las mergea Claude, con el permiso de Raúl para cada una).
 2. Actualiza `docs/estado.md`, `docs/fase-N.md`, `docs/decisiones.md` y, si cambia algo que Raúl usa, `MANUAL.md`.
 3. Copia al proyecto de Claude los documentos que hayan cambiado: `claude/estado.md`, `claude/decisiones.md`, `claude/fase-N.md`, `claude/manual.md` y `claude/como-trabajar.md` (`project_write` con `local_path` y la ruta absoluta del archivo).
 4. Dile a Raúl qué queda para la siguiente conversación.
@@ -37,7 +37,7 @@ La conversación con Raúl (preguntas, decisiones, plan y revisión) se queda en
 | `revisor` | Opus · alto | Revisión final de la rama antes de pedir el OK a Raúl |
 
 Reglas:
-- **No se delega:** el diseño, las preguntas a Raúl, la depuración de algo que no se entiende ni el merge. El merge siempre lo hace Raúl.
+- **No se delega:** el diseño, las preguntas a Raúl, la depuración de algo que no se entiende ni el merge. El merge lo hace la sesión principal, nunca un subagente, y siempre tras pedirle permiso a Raúl.
 - **Instrucciones completas:** al delegar, di la rama, el plan, los archivos y qué hay que devolver. El subagente no ha visto la conversación.
 - **Si un subagente falla dos veces en lo mismo,** repite con el nivel siguiente (Haiku → Sonnet → Opus) o hazlo en la sesión.
 - **Esperas largas** (CI, instaladores): `vigilante-ci` en segundo plano. Mientras tanto, la sesión sigue con otra cosa o termina el turno.
@@ -78,7 +78,7 @@ Se pierde al reiniciar el contenedor; `scripts/entorno/preparar.sh` lo deja list
      `su claude -s /bin/bash -c "nohup /opt/jdk/jdk-25*/bin/java -jar target/socialhub.jar --socialhub.data-dir=/tmp/sh/data --socialhub.postgres.runtime-dir=$PWD/target/pg-runtime > /tmp/sh/app.log 2>&1 &"`
   4. Para hablar con la app: `curl --noproxy '*' http://127.0.0.1:8686/...`.
 - **Playwright** está instalado (`require('playwright')`, `chromium.launch()` sin opciones).
-- **GitHub:** `gh` con la API REST, no GraphQL. Nunca force push ni merge.
+- **GitHub:** `gh` con la API REST, no GraphQL. Nunca force push. El merge, solo la sesión principal y con permiso de Raúl; un subagente nunca mergea.
 
 ## SocialHub en el PC de Raúl
 
