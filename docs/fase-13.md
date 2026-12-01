@@ -330,6 +330,15 @@ Rama `fase-13-bloque-8b`. Sin código hasta que Raúl apruebe este plan.
 
 **Pendiente de Raúl (no es código):** mirar en Instagram si tiene programar desde la web (nº 10); elegir la cuenta y programar la historia de prueba (nº 14); confirmar este plan.
 
+## Plan del bloque 8c · IA y seguridad (1 dic 2026)
+
+Rama `fase-13-bloque-8c`. Sin código: las cuatro decisiones de Raúl del 1 dic (decisiones 93 a 96) dejan este bloque como solo documentación.
+
+- **nº 13, anti-SSRF (DNS rebinding):** se acepta como **riesgo conocido**, con una nota. El daño posible es leer 4 KB de una dirección interna y solo se ve «Enlace OK» o «No responde»; cerrarlo del todo exigiría conexiones propias más delicadas que el propio riesgo.
+- **nº 25, Whisper.cpp:** **descartado por ahora.** SocialHub no transcribe nada y los reels llevan música de Litoques, no voz. Se retomaría si un día hay vídeos con voz.
+- **nº 26, presupuestos de IA y paradas de seguridad:** **el presupuesto se descarta** (SocialHub no llama a la API de Claude, no aplica) y **el resto se da por cubierto** con lo que ya hay: límite diario de encargos, reintentos controlados y aviso de caducidad de la conexión de Instagram.
+- **nº 27, varias instalaciones sin publicar dos veces:** **descartado por ahora.** Estaba pensado para la torre HP (nº 8, descartado) y hoy hay una sola instalación. Se retomaría si un día se usa SocialHub en dos ordenadores a la vez. Hasta entonces, SocialHub no afirma que sea multiusuario ni distribuido.
+
 ## Qué no entra
 
 - Pinterest y YouTube (pines y miniaturas).
