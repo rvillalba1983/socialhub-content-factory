@@ -44,6 +44,7 @@
     <pitest-junit5.version>1.2.3</pitest-junit5.version>
     <pit.threshold>0</pit.threshold>
     <pit.targetClasses>com.socialhub.*</pit.targetClasses>
+    <pit.threads>2</pit.threads>
   </properties>
 
   <dependencyManagement>
@@ -418,7 +419,7 @@
             <param>com.socialhub.SocialHubApplication</param>
           </excludedClasses>
           <mutationThreshold>${pit.threshold}</mutationThreshold>
-          <threads>2</threads>
+          <threads>${pit.threads}</threads>
           <jvmArgs>
             <value>-Xmx3g</value>
             <value>-XX:+ExitOnOutOfMemoryError</value>
