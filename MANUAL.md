@@ -1,6 +1,6 @@
 # SocialHub · Manual funcional
 
-Cómo funciona SocialHub hoy (8 nov 2026, fases 0 a 9; falta el instalador de macOS), sin detalles técnicos. ¿Empiezas de cero? Mira el [tutorial](docs/TUTORIAL.md). Las capturas salen del vídeo demo del 3 nov 2026 y usan los datos de ejemplo del modo Demo.
+Cómo funciona SocialHub hoy (2 dic 2026, hasta la fase 13; el instalador de macOS aún no funciona), sin detalles técnicos. ¿Empiezas de cero? Mira el [tutorial](docs/TUTORIAL.md). Las capturas salen del vídeo demo del 3 nov 2026 y usan los datos de ejemplo del modo Demo.
 
 **Índice**
 
@@ -469,5 +469,5 @@ El modo Demo no tiene copias: sus datos son de ejemplo.
 
 - **Fase 9:**
   - Instalador de macOS (`.dmg`): la prueba de arranque falla hoy (la app arranca pero no responde) y no se ha probado en un Mac real ([`docs/fase-9.md`](docs/fase-9.md)). Windows es la versión utilizable.
-- **API oficial de TikTok:** aparcada ([`docs/fase-7.md`](docs/fase-7.md)). La de Instagram ya funciona; está comprobada la cuota (100 en 24 h) y que Meta acepta los enlaces de Drive, pero falta probar una publicación real.
-- **Sin probar con tus cuentas reales:** Publer y Publora, incluidas las historias de imagen en Publora.
+- **API oficial de TikTok:** aparcada ([`docs/fase-7.md`](docs/fase-7.md)). La de Instagram está comprobada en parte: la cuota (100 en 24 h), que Meta acepta los enlaces de Drive y una publicación real (23 nov, salió bien). Pero el 24 nov no salió ninguna de las cinco programadas por esa vía; la causa exacta no está confirmada y falta repetir la prueba real.
+- **Sin probar con tus cuentas reales:** Publora, incluidas las historias de imagen. Publer sí está probado en TikTok (23 y 24 nov: las 6 publicaciones salieron, con 6 a 8 minutos de retraso).
