@@ -577,9 +577,7 @@ class InstagramRouteTest {
         assertThat(request.get("urgent").asBoolean()).isEqualTo(com.socialhub.ai.domain.ClaudePasses.urgent(false,
                 PublerRoute.handoverBy(at), com.socialhub.ai.domain.ClaudePickups.visibleAt(CLOCK.instant())));
 
-        // y la base de datos guarda la misma marca que el archivo. El despachador escribe el archivo ANTES de guardar
-        // la fila del encargo, así que hay que esperar a que la fila exista (en un equipo lento aún puede faltar)
-        waitFor(() -> aiOrders.urgentOf(request.get("taskId").asString()).isPresent(), "encargo guardado en la base de datos");
+        // y la base de datos guarda la misma marca que el archivo (linkRequest ya esperó a que la fila existiera)
         assertThat(aiOrders.urgentOf(request.get("taskId").asString())).contains(request.get("urgent").asBoolean());
 
         answer(request, "[{\"file\":\"" + staged.getFirst().getFileName() + "\",\"id\":\"drive-ok-0001\"}]");
@@ -1118,12 +1116,24 @@ class InstagramRouteTest {
         write(post("/api/publications/" + id + "/status-changes"), "{\"status\":\"SCHEDULED\"}").andExpect(status().isOk());
     }
 
-    /** El encargo «Enlaces públicos» enviado a para-claude para ese archivo. */
+    /**
+     * El encargo «Enlaces públicos» enviado a para-claude para ese archivo. Espera también a que exista la fila del
+     * encargo en la base de datos: el despachador escribe el archivo ANTES de guardarla, y si se contesta enseguida
+     * (en un equipo lento) el resultado puede llegar antes que la fila y no aplicarse.
+     */
     private JsonNode linkRequest(String fileName) throws Exception {
         JsonNode[] found = new JsonNode[1];
         waitFor(() -> {
             for (Path f : list(orders.resolve("para-claude"))) {
-                String text = Files.readString(f);
+                // El despachador escribe en un temporal «.id.json.part» y lo mueve: ese no es un encargo todavía
+                String name = f.getFileName().toString();
+                if (name.startsWith(".") || !name.endsWith(".json")) continue;
+                String text;
+                try {
+                    text = Files.readString(f);
+                } catch (java.nio.file.NoSuchFileException moved) {
+                    return false; // se movió mientras se listaba: se reintenta
+                }
                 if (text.contains("socialhub.public-link") && text.contains(fileName)) {
                     found[0] = json.readTree(text);
                     return true;
@@ -1131,6 +1141,7 @@ class InstagramRouteTest {
             }
             return false;
         }, "encargo de enlaces enviado");
+        waitFor(() -> aiOrders.urgentOf(found[0].get("taskId").asString()).isPresent(), "encargo guardado en la base de datos");
         return found[0];
     }
 
