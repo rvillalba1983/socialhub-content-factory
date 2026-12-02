@@ -2,6 +2,7 @@ name: Mutación semanal
 
 # Pasada completa de PIT sobre todo el backend, una vez a la semana (lunes, 03:00 UTC) o a mano.
 # No bloquea nada: sube el informe HTML como artefacto y el resumen por módulo al resumen del trabajo.
+# El segundo trabajo (cobertura) pasa la batería completa con JaCoCo (solo informativo, sin umbral).
 
 on:
   schedule:
@@ -42,4 +43,34 @@ jobs:
         with:
           name: informe-mutacion-semanal
           path: backend/target/pit-reports
+          if-no-files-found: ignore
+
+  cobertura:
+    name: Cobertura de líneas (JaCoCo, informativa)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
+      - name: Batería completa con JaCoCo (sin umbral)
+        run: mvn -B -Pcobertura verify
+      - name: Resumen de cobertura por módulo
+        if: always()
+        run: python3 ../.github/scripts/resumen-cobertura.py target/site/jacoco/jacoco.xml
+      - name: Informe HTML de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-cobertura-semanal
+          path: backend/target/site/jacoco
+          retention-days: 7
           if-no-files-found: ignore

@@ -493,6 +493,31 @@
         </plugins>
       </build>
     </profile>
+    <!-- Cobertura de líneas con JaCoCo, SOLO informativa (decisión 107): sin umbral ni «check». No está activo por
+         defecto: `mvn -Pcobertura verify` deja el informe en target/site/jacoco (jacoco.xml y HTML) -->
+    <profile>
+      <id>cobertura</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>0.8.16</version>
+            <executions>
+              <execution>
+                <id>agente-jacoco</id>
+                <goals><goal>prepare-agent</goal></goals>
+              </execution>
+              <execution>
+                <id>informe-jacoco</id>
+                <phase>verify</phase>
+                <goals><goal>report</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
     <profile>
       <id>pg-windows</id>
       <activation><os><family>windows</family></os></activation>
