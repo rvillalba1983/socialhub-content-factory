@@ -45,7 +45,15 @@ class PitUnitProfileGuardTest {
             "org.springframework.boot.jdbc.test.autoconfigure.JdbcTest",
             "org.springframework.boot.test.autoconfigure.jdbc.JdbcTest",
             "org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc",
-            "org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc");
+            "org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc",
+            "org.springframework.test.context.junit.jupiter.SpringJUnitConfig",
+            "org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig",
+            "org.springframework.test.context.ContextConfiguration",
+            // Cualquier anotación meta-anotada con @BootstrapWith arranca un contexto de Spring
+            "org.springframework.test.context.BootstrapWith");
+
+    private static final String EXTEND_WITH = "org.junit.jupiter.api.extension.ExtendWith";
+    private static final String SPRING_EXTENSION = "org.springframework.test.context.junit.jupiter.SpringExtension";
 
     /**
      * Paquete de la biblioteca de PostgreSQL embebido (zonky) y clases del proyecto que arrancan o conectan con la base
@@ -69,10 +77,11 @@ class PitUnitProfileGuardTest {
 
         Set<String> missing = new TreeSet<>();
         for (JavaClass type : tests) {
-            if (!type.isTopLevelClass() || !isHeavy(type)) {
+            // Las clases internas y anónimas (Foo$1) cuentan para la clase de prueba que las contiene
+            if (!isHeavy(type)) {
                 continue;
             }
-            String name = type.getName();
+            String name = outermost(type).getName();
             if (exclusions.stream().noneMatch(p -> p.matcher(name).matches())) {
                 missing.add(name);
             }
@@ -90,12 +99,48 @@ class PitUnitProfileGuardTest {
         assertThat(pattern.matcher("com.socialhub.x.FooTest").matches()).isTrue();
         assertThat(pattern.matcher("com.socialhub.x.BarFooTest").matches()).isFalse();
         assertThat(glob("*FlowTest").matcher("com.socialhub.flows.PostLifecycleFlowTest").matches()).isTrue();
+        // «?» es exactamente un carácter y el resto (por ejemplo el punto) es literal
+        assertThat(glob("*.Foo?Test").matcher("com.x.Foo1Test").matches()).isTrue();
+        assertThat(glob("*.Foo?Test").matcher("com.x.FooTest").matches()).isFalse();
+        assertThat(glob("*.Foo?Test").matcher("com.x.Foo12Test").matches()).isFalse();
+        assertThat(glob("com.x.Foo.Test").matcher("com.x.FooxTest").matches()).isFalse();
+    }
+
+    @Test
+    void detectsEverySpringBootstrapAnnotation() {
+        for (String probe : List.of("WithSpringJUnitConfig", "WithSpringExtension", "WithContextConfiguration",
+                "WithBootstrapMetaAnnotation", "WithExtendWithMetaAnnotation", "WithPostgresInInnerClass",
+                "WithPostgresInAnonymousClass")) {
+            assertThat(probeIsHeavy("pitprobes." + probe)).as(probe).isTrue();
+        }
+    }
+
+    @Test
+    void doesNotFlagLightProbes() {
+        assertThat(probeIsHeavy("pitprobes.LightProbe")).isFalse();
+        assertThat(probeIsHeavy("pitprobes.WithOtherExtension")).isFalse();
+    }
+
+    /** Alguna clase de la sonda (o interna suya) se considera pesada. */
+    private static boolean probeIsHeavy(String className) {
+        JavaClasses probes = new ClassFileImporter().importPackages("pitprobes");
+        return probes.stream()
+                .filter(c -> outermost(c).getName().equals(className))
+                .anyMatch(PitUnitProfileGuardTest::isHeavy);
+    }
+
+    private static JavaClass outermost(JavaClass type) {
+        JavaClass current = type;
+        while (current.getEnclosingClass().isPresent()) {
+            current = current.getEnclosingClass().get();
+        }
+        return current;
     }
 
     private static boolean isHeavy(JavaClass type) {
         for (JavaClass current : classAndSuperclasses(type)) {
             for (JavaAnnotation<?> annotation : current.getAnnotations()) {
-                if (isHeavyAnnotation(annotation.getRawType(), new java.util.HashSet<>())) {
+                if (isHeavyAnnotation(annotation, new java.util.HashSet<>())) {
                     return true;
                 }
             }
@@ -113,19 +158,30 @@ class PitUnitProfileGuardTest {
         return all;
     }
 
-    private static boolean isHeavyAnnotation(JavaClass annotationType, Set<String> seen) {
+    private static boolean isHeavyAnnotation(JavaAnnotation<?> annotation, Set<String> seen) {
+        JavaClass annotationType = annotation.getRawType();
         if (HEAVY_ANNOTATIONS.contains(annotationType.getName())) {
+            return true;
+        }
+        if (annotationType.getName().equals(EXTEND_WITH) && extendsWithSpring(annotation)) {
             return true;
         }
         if (!seen.add(annotationType.getName())) {
             return false;
         }
         for (JavaAnnotation<?> meta : annotationType.getAnnotations()) {
-            if (isHeavyAnnotation(meta.getRawType(), seen)) {
+            if (isHeavyAnnotation(meta, seen)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** {@code @ExtendWith(SpringExtension.class)}: el valor puede ser una clase o una lista de clases. */
+    private static boolean extendsWithSpring(JavaAnnotation<?> annotation) {
+        Object value = annotation.get("value").orElse(null);
+        List<Object> values = value instanceof Object[] array ? List.of(array) : value == null ? List.of() : List.of(value);
+        return values.stream().anyMatch(v -> v instanceof JavaClass c && c.getName().equals(SPRING_EXTENSION));
     }
 
     private static boolean usesPostgres(JavaClass target, JavaClass self) {
@@ -164,14 +220,23 @@ class PitUnitProfileGuardTest {
         return nodes.getLength() == 0 ? "" : nodes.item(0).getTextContent().trim();
     }
 
-    /** Globo de PIT: {@code *} casa con cualquier cosa; el resto, literal. */
+    /** Globo de PIT: {@code *} casa con cualquier cosa, {@code ?} con un carácter; el resto, literal. */
     private static Pattern glob(String glob) {
         StringBuilder regex = new StringBuilder();
-        for (String part : glob.split("\\*", -1)) {
-            if (regex.length() > 0) {
-                regex.append(".*");
+        StringBuilder literal = new StringBuilder();
+        for (char c : glob.toCharArray()) {
+            if (c == '*' || c == '?') {
+                if (literal.length() > 0) {
+                    regex.append(Pattern.quote(literal.toString()));
+                    literal.setLength(0);
+                }
+                regex.append(c == '*' ? ".*" : ".");
+            } else {
+                literal.append(c);
             }
-            regex.append(Pattern.quote(part));
+        }
+        if (literal.length() > 0) {
+            regex.append(Pattern.quote(literal.toString()));
         }
         return Pattern.compile(regex.toString());
     }
