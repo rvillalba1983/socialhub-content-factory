@@ -43,6 +43,6 @@ class ProductionModuleTest {
         service.execute("review-1", TaskCommandType.APPROVE, null);
 
         assertThat(events).contains(ReviewApproved.class)
-                .matching(ReviewApproved::taskId, "review-1");
+                .matching(ReviewApproved::taskId, "review-1"::equals);
     }
 }
