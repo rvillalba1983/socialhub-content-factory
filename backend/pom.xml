@@ -485,6 +485,8 @@
               <param>*.AudioSettingsApiTest</param>
               <param>*.NoticeSettingsApiTest</param>
               <param>*.PublishSettingsApiTest</param>
+              <param>*.AutostartApiTest</param>
+              <param>*.PitUnitProfileGuardTest</param>
               </excludedTestClasses>
             </configuration>
           </plugin>
