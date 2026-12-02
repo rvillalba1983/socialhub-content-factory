@@ -6,15 +6,17 @@ Cuentan como «matados» KILLED y TIMED_OUT. El porcentaje (matados / total) no 
 SURVIVED (alguna prueba los ejecuta y no los detecta: falta una comprobación) y «Sin cobertura» los NO_COVERAGE (ninguna
 prueba del perfil unitario los ejecuta: falta una prueba). Otros estados (errores de memoria o de ejecución) suman en el
 total y en «Otros». Se ignoran los no viables.
-Uso: python3 resumen-mutacion.py backend/target/pit-reports/mutations.xml
+Admite varios archivos (uno por módulo en la pasada semanal): se fusionan sumando por clase y por módulo.
+Uso: python3 resumen-mutacion.py backend/target/pit-reports/mutations.xml [otro/mutations.xml ...]
 """
 import collections
 import os
 import sys
 import xml.etree.ElementTree as ET
 
-path = sys.argv[1] if len(sys.argv) > 1 else "target/pit-reports/mutations.xml"
-if not os.path.exists(path):
+paths = sys.argv[1:] or ["target/pit-reports/mutations.xml"]
+paths = [p for p in paths if os.path.exists(p)]
+if not paths:
     print("Sin informe de mutación (no había clases que mutar).")
     sys.exit(0)
 
@@ -22,17 +24,18 @@ KILLED = {"KILLED", "TIMED_OUT"}
 # Acumulador: [matados, sobreviven, sin cobertura, otros]
 modules = collections.OrderedDict()
 classes = collections.defaultdict(lambda: [0, 0, 0, 0])
-for m in ET.parse(path).getroot().iter("mutation"):
-    status = m.get("status")
-    if status in ("NOT_STARTED", "NON_VIABLE"):
-        continue
-    cls = m.findtext("mutatedClass", "")
-    parts = cls.split(".")
-    module = parts[2] if len(parts) > 3 else "(raíz)"
-    top = cls.split("$")[0]
-    slot = 0 if status in KILLED else 1 if status == "SURVIVED" else 2 if status == "NO_COVERAGE" else 3
-    for acc in (modules.setdefault(module, [0, 0, 0, 0]), classes[top]):
-        acc[slot] += 1
+for path in paths:
+    for m in ET.parse(path).getroot().iter("mutation"):
+        status = m.get("status")
+        if status in ("NOT_STARTED", "NON_VIABLE"):
+            continue
+        cls = m.findtext("mutatedClass", "")
+        parts = cls.split(".")
+        module = parts[2] if len(parts) > 3 else "(raíz)"
+        top = cls.split("$")[0]
+        slot = 0 if status in KILLED else 1 if status == "SURVIVED" else 2 if status == "NO_COVERAGE" else 3
+        for acc in (modules.setdefault(module, [0, 0, 0, 0]), classes[top]):
+            acc[slot] += 1
 
 
 def total_of(a):
