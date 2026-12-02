@@ -61,8 +61,30 @@ jobs:
           cache: maven
       - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
+      # Informativo de verdad: una prueba fallida no impide que se genere el informe (el report va en verify, después de test)
       - name: Batería completa con JaCoCo (sin umbral)
-        run: mvn -B -Pcobertura verify
+        run: mvn -B -Pcobertura verify -Dmaven.test.failure.ignore=true
+      - name: Pruebas fallidas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          failed = {}
+          for f in glob.glob("target/surefire-reports/TEST-*.xml"):
+              suite = ET.parse(f).getroot()
+              n = int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+              if n:
+                  failed[suite.get("name")] = n
+          if failed:
+              lines = ["### Pruebas fallidas en la cobertura", "",
+                       f"**{sum(failed.values())} fallos** en {len(failed)} clases (el informe de cobertura se generó igualmente):", ""]
+              lines += [f"- `{name}`: {n}" for name, n in sorted(failed.items())]
+              text = "\n".join(lines)
+              print(text)
+              if os.environ.get("GITHUB_STEP_SUMMARY"):
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                      out.write(text + "\n")
+          PY
       - name: Resumen de cobertura por módulo
         if: always()
         run: python3 ../.github/scripts/resumen-cobertura.py target/site/jacoco/jacoco.xml
