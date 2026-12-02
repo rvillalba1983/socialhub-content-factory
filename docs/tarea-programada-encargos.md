@@ -14,7 +14,11 @@ Creada el 2 nov 2026 con el OK de Raúl. No se ha tocado ninguna de las tareas p
 
 ## Estado del texto (25 nov 2026)
 
-Este fichero es el texto vigente de las dos tareas tal como quedarán al reactivarlas al final de la fase 13. Ya están aplicados en las tareas recreadas el 22 nov: los horarios y las pasadas de día y de noche de la 1.1.0, y el `fondo_svg` con la nota de material que falta. La tarea de la nube lleva además `socialhub.brand-kit` (reactivada el 25 nov). Lo del bloque 4 (skills, reglas fijas, textos, Publer) está redactado aquí y **no se ha aplicado** en las tareas reales: hace falta el OK de Raúl.
+Este fichero es el texto vigente de las dos tareas. **Aplicado el 2 dic 2026, con el OK de Raúl:**
+- **«Encargos de SocialHub» (nube):** el texto del bloque 4 (skills de `inputs.skills`, reglas fijas, `source_file` con ruta completa, llamadas a la acción y hashtags por red, no terminar sin dejar resultado). Sigue activa, con los mismos horarios.
+- **«Publicar con Chrome» (PC):** el texto de la fase 13 (sin título ni nota interna, aviso del sonido «Elegir en la red», margen mínimo, una sola programación viva, siempre un resultado) y el encargo `socialhub.publer-cancel`; conserva `calendar-read` y `metrics-read`. Reactivada el 2 dic con permiso sobre la carpeta `G:\Mi unidad\socialhub` (incluye `generados`). Falta probarla con una publicación real (prueba de cero).
+
+Antes (25 nov): los horarios, las pasadas de día y de noche de la 1.1.0, el `fondo_svg` con la nota de material que falta y `socialhub.brand-kit` ya estaban aplicados en las tareas recreadas el 22 nov.
 
 ## Instrucciones de la tarea
 
@@ -220,7 +224,7 @@ Antes se pedía un spec por promoción y semana (domingo). Ahora, por promoción
 
 ## Lo que viaja ya en el encargo (fase 13, bloque 4, paso A)
 
-Cambios de SocialHub; el texto de las tareas de arriba ya los recoge, pero no está aplicado en las tareas reales. Detalle en `docs/decisiones.md` (62 a 64).
+Cambios de SocialHub; el texto de las tareas de arriba ya los recoge y está aplicado en las tareas reales desde el 2 dic 2026. Detalle en `docs/decisiones.md` (62 a 64).
 
 - **`inputs.skills` y `inputs.skills_note`** (spec, textos, revisión de calidad y kit): la lista de skills que hay que cargar con la herramienta Skill y qué hacer si alguna no existe en la sesión (seguir sin ella y avisar en `warnings`).
 - **Reglas fijas** en `rules` de esos encargos: sin imágenes IA, versos literales con `citations`, color de marca obligatorio, sin Pinterest ni YouTube. Y en **todos** los encargos: no terminar sin dejar un resultado con el motivo (`failed` o `needs_human`).
@@ -230,13 +234,13 @@ Cambios de SocialHub; el texto de las tareas de arriba ya los recoge, pero no es
 - **Sin material interno:** los textos y el spec no reciben la nota interna de la publicación; el sonido solo con el aviso de que no es texto público.
 - **«Programar en Publer»:** `inputs.publication` solo lleva id, red, tipo, texto, hashtags, hora y archivos (sin título ni nota); `inputs.title` y `goal` son genéricos. El sonido: Claude nunca añade música desde Publer; con «Elegir en la red» deja `outputs.note` y `warnings` con «Falta elegir el sonido «X» en la red». `inputs.min_publish_margin_minutes` y su «deadline»: pasado el margen mínimo, no programar (status `failed`).
 - **Una sola programación viva por publicación:** al pedir otra, SocialHub cancela la anterior y retira su archivo de `para-claude-pc` si Claude aún no ha dejado resultado.
-- **Cancelar en Publer (decisión 38, opción b elegida el 29 nov, decisión 66):** SocialHub ya crea el encargo `socialhub.publer-cancel`; el texto de «Publicar con Chrome» todavía no lo conoce. Ver la sección siguiente.
+- **Cancelar en Publer (decisión 38, opción b elegida el 29 nov, decisión 66):** SocialHub crea el encargo `socialhub.publer-cancel` y el texto de «Publicar con Chrome» ya lo conoce (aplicado el 2 dic). Ver la sección siguiente.
 
 ## Encargo nuevo «Cancelar en Publer» (`socialhub.publer-cancel`, fase 13, bloque 7, decisión 66)
 
-Solo texto: **no está aplicado en ninguna tarea real.** SocialHub (rama `fase-13-arreglos`) ya crea el encargo; la tarea «Publicar con Chrome» aún no lo conoce.
+**Aplicado el 2 dic 2026 en «Publicar con Chrome»**, con el OK de Raúl. SocialHub ya crea el encargo y la tarea ya sabe hacerlo.
 
-**Aviso importante: el texto actual de «Publicar con Chrome» prohíbe borrar en Publer** (regla «nunca borres nada en Publer») y no tiene el paso para este tipo. Con ese texto, un encargo `publer-cancel` no se haría bien. El cambio de abajo **se muestra a Raúl y se aplica al reactivar la tarea, al final de la fase 13 (decisión 45)**, no antes. Mientras tanto la tarea sigue desactivada y no se toca. El OK de Raúl (29 nov) vale solo para este encargo y solo para borrar esa entrada.
+Nota histórica: el texto anterior de «Publicar con Chrome» prohibía borrar en Publer; el cambio de abajo sustituyó esa regla. El OK de Raúl (29 nov) vale solo para este encargo y solo para borrar esa entrada.
 
 - **Quién lo hace:** «Publicar con Chrome», con Claude in Chrome, en `para-claude-pc` (como `publer-schedule`). No es automático y no cuenta en el límite diario de encargos a Claude.
 - **Cuándo se pide:** al cancelar o sacar de «Programada» una publicación que Claude había programado en Publer. Uno solo vivo por publicación.
@@ -262,4 +266,4 @@ REGLAS (cambio): en lugar de «nunca borres nada en Publer»:
 
 **Qué hace SocialHub con el resultado:** `deleted: true` → la publicación queda «Cancelada en Publer» y se quita el aviso «bórrala allí a mano»; `found: false` → aviso «No aparece en Publer; revísalo a mano»; `needs_human`, `failed` o `published: true` → se mantiene «bórrala allí a mano» con el motivo. Hasta que llegue el resultado, la ficha dice «Pendiente de borrar en Publer».
 
-**Para la reactivación (decisión 45):** mostrar a Raúl este cambio exacto del texto, aplicarlo con su OK a «Publicar con Chrome» junto con el resto de cambios de la fase 13 (permiso sobre `generados` entera, decisión 42), y probar con una publicación de prueba.
+**Reactivación (decisión 45):** aplicada el 2 dic 2026, con el OK de Raúl y el permiso sobre la carpeta `G:\Mi unidad\socialhub` (decisión 42). Queda probarla con una publicación de prueba (la «prueba de cero»).
