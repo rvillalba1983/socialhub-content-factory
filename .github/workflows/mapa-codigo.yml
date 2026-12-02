@@ -33,7 +33,7 @@ jobs:
         with:
           name: mapa-del-codigo
           path: mapa-del-codigo/index.html
-          retention-days: 30
+          retention-days: 1
       - name: Comentar en la PR
         if: github.event_name == 'pull_request'
         env:
