@@ -1,7 +1,7 @@
 name: Mutación semanal
 
 # Pasada completa de PIT sobre todo el backend, una vez a la semana (lunes, 03:00 UTC) o a mano.
-# No bloquea nada: sube el informe HTML como artefacto y el resumen por módulo al resumen del trabajo.
+# No bloquea nada. Un trabajo por módulo (en paralelo) sube su informe HTML y su resumen; el trabajo «resumen» los fusiona.
 # El segundo trabajo (cobertura) pasa la batería completa con JaCoCo (solo informativo, sin umbral).
 
 on:
@@ -16,10 +16,14 @@ permissions:
   contents: read
 
 jobs:
-  mutacion-completa:
-    name: Mutación de todo el backend
+  mutacion:
+    name: Mutación del módulo ${{ matrix.modulo }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        modulo: [ai, armory, backup, brandkit, demo, drive, factory, launcher, operations, pieces, platform, production, promotion, publishing, settings, tools, updates]
     defaults:
       run:
         working-directory: backend
@@ -32,17 +36,59 @@ jobs:
           cache: maven
       - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
-      - name: Mutación completa (sin umbral)
-        run: mvn -B -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage
-      - name: Resumen por módulo
+      - name: Mutación del módulo (sin umbral)
+        run: |
+          set -o pipefail
+          mvn -B -Ppit-unitarias -Dpit.targetClasses='com.socialhub.${{ matrix.modulo }}.*' -Dpit.threads=4 test-compile org.pitest:pitest-maven:mutationCoverage 2>&1 | tee pit.log
+      - name: Resumen del módulo
         if: always()
-        run: python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml
-      - name: Informe HTML de mutación
+        run: |
+          {
+            echo "## Módulo ${{ matrix.modulo }}"
+            echo
+            if [ -f target/pit-reports/mutations.xml ]; then
+              python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml
+            else
+              echo "Sin informe de mutación."
+            fi
+            echo
+            if [ -f pit.log ]; then
+              echo "- Minions con TIMED_OUT: $(grep -c 'Minion exited abnormally due to TIMED_OUT' pit.log || true)"
+              echo "- Minions con RUN_ERROR o MEMORY_ERROR: $(grep -c -E 'RUN_ERROR|MEMORY_ERROR' pit.log || true)"
+              echo "- $(grep -m1 'Calculated coverage in' pit.log || echo 'Sin línea «Calculated coverage in …»')"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Informe de mutación del módulo
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: informe-mutacion-semanal
+          name: mutacion-${{ matrix.modulo }}
           path: backend/target/pit-reports
+          retention-days: 7
+          if-no-files-found: ignore
+
+  resumen:
+    name: Resumen de la mutación de todo el backend
+    needs: mutacion
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Sin merge-multiple: cada módulo en su carpeta para que los mutations.xml no se pisen
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutacion-*
+          path: informes
+      - name: Resumen fusionado
+        run: |
+          mkdir -p salida
+          python3 .github/scripts/resumen-mutacion.py $(find informes -name mutations.xml | sort) | tee salida/resumen-mutacion.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: informe-mutacion-semanal
+          path: salida/resumen-mutacion.md
+          retention-days: 7
           if-no-files-found: ignore
 
   cobertura:
