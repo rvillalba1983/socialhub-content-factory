@@ -1,7 +1,9 @@
 """Resume la cobertura de LÍNEAS de JaCoCo (jacoco.xml) por módulo.
 
 Imprime una tabla Markdown y, si existe GITHUB_STEP_SUMMARY, la añade al resumen del trabajo. El módulo es el tercer
-segmento del paquete (com.socialhub.<módulo>), igual que en resumen-mutacion.py. Solo informativo: no hay umbral.
+segmento del paquete (com.socialhub.<módulo>). Ojo: en JaCoCo el nombre es el del PAQUETE (com/socialhub/ai), sin la
+clase, así que bastan 3 segmentos; en resumen-mutacion.py el nombre es el de la CLASE y hacen falta 4. En «(raíz)» solo
+queda lo que cuelga directamente de com/socialhub. Solo informativo: no hay umbral.
 Uso: python3 resumen-cobertura.py backend/target/site/jacoco/jacoco.xml
 """
 import collections
@@ -18,7 +20,7 @@ if not os.path.exists(path):
 modules = collections.OrderedDict()
 for package in ET.parse(path).getroot().iter("package"):
     parts = package.get("name", "").split("/")
-    module = parts[2] if len(parts) > 3 else "(raíz)"
+    module = parts[2] if len(parts) > 2 else "(raíz)"
     for counter in package.findall("counter"):
         if counter.get("type") == "LINE":
             acc = modules.setdefault(module, [0, 0])

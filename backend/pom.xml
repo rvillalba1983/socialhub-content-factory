@@ -503,6 +503,14 @@
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>
             <version>0.8.16</version>
+            <configuration>
+              <excludes>
+                <!-- Lo mismo que excluye PIT: API generada desde el contrato, mapeadores generados y arranque -->
+                <exclude>com/socialhub/api/**</exclude>
+                <exclude>**/*MapperImpl*</exclude>
+                <exclude>com/socialhub/SocialHubApplication*</exclude>
+              </excludes>
+            </configuration>
             <executions>
               <execution>
                 <id>agente-jacoco</id>
