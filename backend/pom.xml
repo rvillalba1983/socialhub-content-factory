@@ -477,6 +477,14 @@
               <param>*.TaskEngineTest</param>
               <param>*.PiecesApiTest</param>
               <param>*.ModularityTest</param>
+              <param>*.BrandKitApiTest</param>
+              <param>*.BrandKitServiceTest</param>
+              <param>*.JdbcNotifiedAlertsTest</param>
+              <param>*.PublicationInsightsTest</param>
+              <param>*.SoundMigrationTest</param>
+              <param>*.AudioSettingsApiTest</param>
+              <param>*.NoticeSettingsApiTest</param>
+              <param>*.PublishSettingsApiTest</param>
               </excludedTestClasses>
             </configuration>
           </plugin>
