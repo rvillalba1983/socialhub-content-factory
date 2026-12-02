@@ -577,7 +577,9 @@ class InstagramRouteTest {
         assertThat(request.get("urgent").asBoolean()).isEqualTo(com.socialhub.ai.domain.ClaudePasses.urgent(false,
                 PublerRoute.handoverBy(at), com.socialhub.ai.domain.ClaudePickups.visibleAt(CLOCK.instant())));
 
-        // y la base de datos guarda la misma marca que el archivo
+        // y la base de datos guarda la misma marca que el archivo. El despachador escribe el archivo ANTES de guardar
+        // la fila del encargo, así que hay que esperar a que la fila exista (en un equipo lento aún puede faltar)
+        waitFor(() -> aiOrders.urgentOf(request.get("taskId").asString()).isPresent(), "encargo guardado en la base de datos");
         assertThat(aiOrders.urgentOf(request.get("taskId").asString())).contains(request.get("urgent").asBoolean());
 
         answer(request, "[{\"file\":\"" + staged.getFirst().getFileName() + "\",\"id\":\"drive-ok-0001\"}]");
