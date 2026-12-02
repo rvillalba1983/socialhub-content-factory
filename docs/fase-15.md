@@ -1,6 +1,6 @@
 # Fase 15 · Calidad: arquitectura, pruebas y código
 
-Estado (2 dic 2026, tarde): **plan escrito, pendiente de que Raúl lo confirme. No hay código de esta fase.** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
+Estado (2 dic 2026, tarde): **plan confirmado por Raúl (PR #103, mergeada). Bloque 1 en curso (PR #104, en revisión y a la espera de la CI).** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
 
 Reglas de la fase: sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo exige cambiarlos, se pregunta antes); solo herramientas gratuitas; nada de secretos en el repo; no se tocan las tareas programadas («Encargos de SocialHub» y «Publicar con Chrome (SocialHub)»); PostgreSQL 19 no se toca (necesita `pg_upgrade` y decisión de Raúl); **no se impone el umbral del 75 % de PIT sin su OK.** Una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; los merges los hace la sesión principal, con permiso de Raúl y solo con la CI en verde; `revisor` (Opus) antes de pedir cada merge.
 
@@ -26,18 +26,33 @@ Reglas de la fase: sin cambios de comportamiento para el usuario ni del contrato
 **Actualizaciones**
 - Acciones de GitHub en v4: `checkout` (12 usos), `upload-artifact` (9), `setup-node` (6), `setup-java` (6). Últimas versiones (páginas de releases, sin año en la fecha): `checkout` v7.0.1, `setup-java` v6.1.0, `setup-node` v7.1.0 y `upload-artifact` v7.0.2. No hay `dependabot.yml`.
 
+## Pirámide de pruebas (medida el 2 dic 2026, clasificación aproximada por anotaciones)
+
+- Backend: **587 pruebas unitarias puras** en 85 clases (69 %) y **269 con Spring o PostgreSQL** en 49 clases (31 %). Frontal (Vitest): 210. e2e con Playwright: 28 en 12 archivos.
+- La forma global es razonable (unas 800 unitarias, unas 270 de integración, 28 de extremo a extremo), pero **está invertida en la lógica más importante**: la publicación (`PublishingEngine`, `InstagramRoute`, `PubloraRoute`) y parte de producción solo se prueban con Spring y PostgreSQL (1627 de los 2486 mutantes de `publishing` no los ejecuta ninguna prueba unitaria). El módulo `flows` tiene 62 pruebas con Spring y una unitaria.
+- Consecuencia (decisiones 111 y 112): el bloque 3 corrige esa inversión escribiendo pruebas unitarias para esa lógica.
+
 ## Bloques (una rama y una PR por bloque)
 
 | # | Bloque | Rama | Qué incluye |
 |---|---|---|---|
 | 1 | Medición fiable | `fase-15-medicion` | Diagnosticar y arreglar los `TIMED_OUT` de la pasada semanal. Estabilizar `InstagramRouteTest` sin cambiar el comportamiento. PIT incremental (historial con la caché de Actions) y, si no basta, la pasada partida por módulos. Que `resumen-mutacion.py` separe «sin cobertura» de «sobrevive». JaCoCo solo informativo, sin umbral. **Medición base fresca por módulo**, anotada en este documento |
 | 2 | Arquitectura | `fase-15-arquitectura` | 2a: **sonda primero** que demuestre el hueco de `controladoresFinos` con tipos anidados; regla nueva sobre tipos anidados de puertos secundarios (sin lista de excepciones); sacar al dominio los tipos de los 8 puertos primarios y después el resto. 2b: barrido de otras fugas entre capas y módulos que `ModularityTest` no pille (adaptadores de entrada que importan dominio, tipos de dominio de un módulo usados por otros, `api`…); cada regla nueva con su sonda. Puede ir en dos PR |
-| 3 | Calidad de las pruebas | `fase-15-pruebas-*` (varias PR) | Por orden de negocio: estados (`Task`, `Publication`, `PublicationOutcome`), publicación (`PublishingEngine`, `PublishJob`, `PublishingService`, `InstagramRoute`, `PubloraRoute`), encargos y urgencia (`ProductionService`, `TaskEngine`, `AiAutoOrders`), márgenes (se localiza dónde viven y se prueban) y `PromotionService`. Se lee cada mutante vivo y se escribe la prueba que detecta ese fallo, no la que solo pasa por la línea. Los mutantes equivalentes se anotan, no se persiguen. Medición antes y después por módulo. **Sin imponer el 75 %** |
+| 3 | Calidad de las pruebas | `fase-15-pruebas-*` (varias PR) | Por orden de negocio: estados (`Task`, `Publication`, `PublicationOutcome`), publicación (`PublishingEngine`, `PublishJob`, `PublishingService`, `InstagramRoute`, `PubloraRoute`), encargos y urgencia (`ProductionService`, `TaskEngine`, `AiAutoOrders`), márgenes (se localiza dónde viven y se prueban) y `PromotionService`. **Enfoque (decisión 111):** PIT solo mide pruebas unitarias sin Spring, así que la lógica de negocio se prueba con **pruebas JUnit puras y réplicas en memoria de los puertos secundarios**; las pruebas con Spring se quedan como red de integración. Si una clase no se deja probar así (`PublishingEngine` e `InstagramRoute` tienen unos 10 colaboradores), se parte antes, adelantando esa parte del bloque 4. Se lee cada mutante vivo y se escribe la prueba que detecta ese fallo, no la que solo pasa por la línea. Los mutantes equivalentes se anotan, no se persiguen. Medición antes y después por módulo. **Sin imponer el 75 %** |
 | 4 | Calidad del código | `fase-15-codigo` | Medir con PMD (CPD y reglas de código sin usar) en el backend y knip y jscpd en el frontal, más ESLint con `typescript-eslint` en el frontal; las herramientas solo miden, no entran en el jar. Quitar duplicaciones y código muerto y partir las clases grandes solo donde la medida lo justifique, sin cambiar el comportamiento ni el contrato OpenAPI |
 | 5 | Actualizaciones y mantenimiento | `fase-15-actualizaciones` | Subir `checkout`, `setup-java`, `setup-node` y `upload-artifact` (antes, comprobar si algún workflow usa `pull_request_target` o `workflow_run`, que `checkout` v7 bloquea para PR de forks, y leer las notas de `setup-node` v7). Dependabot para acciones, Maven y npm. `npm audit` en la CI del frontal. La CI en verde antes de dar nada por hecho |
 | 6 | Cierre | `fase-15-cierre` | Este documento, `estado.md`, `decisiones.md` y, si cambia algo que Raúl use, `MANUAL.md`; copias al proyecto de Claude (`claude/estado.md`, `claude/decisiones.md` entero, `claude/fase-15.md`) |
 
 Orden: 1, 2, 3, 4, 5 y 6 (decisión 107). El bloque 1 va primero porque sin una medición que termine no se puede saber si las pruebas mejoran; la arquitectura va antes que las pruebas porque mover tipos toca las mismas clases que luego se refuerzan.
+
+## Bloque 1 · Lo hallado
+
+- **`InstagramRouteTest` inestable (causa hallada):** una carrera del propio test. `AiDispatcher.dispatch` escribe el archivo del encargo antes de guardar su fila en la base de datos, y el test consultaba `urgentOf` enseguida; en el Windows lento de la CI aún no existía. Los otros cuatro fallos de la PR #94 eran efecto en cadena. El `revisor` halló una segunda carrera: los ayudantes que listan `para-claude` leían el temporal `.<id>.json.part` mientras se movía (ya había fallado `PublishingEngineTest.metricsOrder`). Arreglado solo en las pruebas, sin tocar producción.
+- **Desborde de la pasada semanal de PIT (causa más probable, a confirmar con la medición):** el perfil `pit-unitarias` excluye a mano las pruebas pesadas y 9 clases llegaron con la fase 13 sin estar en la lista (8 detectadas a mano y `AutostartApiTest`, que halló la prueba guardián). `PitUnitProfileGuardTest` (sin Spring, fuera de PIT) falla nombrando la clase si una prueba pesada nueva no está excluida.
+- **JaCoCo 0.8.16** (última estable de Maven Central, según su `maven-metadata.xml`), solo informativo: perfil `cobertura` (excluye `com/socialhub/api/**`, `*MapperImpl` y `SocialHubApplication`, igual que PIT), segundo trabajo semanal en Linux que no deja de dar informe aunque falle una prueba, y resumen por módulo.
+- **El informe de PIT** separa «sin cobertura» (nada lo ejecuta con el perfil unitario) de «sobreviven». Sobre el informe del 23 nov: 2192 matados, 758 sobreviven, 2854 sin cobertura, 2 otros, de 5806.
+- **La CI no arranca sola para las PR abiertas desde esta sesión** (ninguna ejecución para la #103 ni la #104, ni tras nuevos pushes; las PR anteriores sí). Causa sin determinar. Se lanzan a mano con `workflow_dispatch` sobre la rama (`backend.yml` y `mutacion-semanal.yml`).
+- Pendiente del bloque: la medición base fresca por módulo (sale de la pasada semanal lanzada sobre la rama) y decidir si hace falta PIT incremental o partir la pasada, según cuánto tarde.
 
 ## Cómo se comprueba cada bloque
 
@@ -58,3 +73,5 @@ Orden: 1, 2, 3, 4, 5 y 6 (decisión 107). El bloque 1 va primero porque sin una 
 
 - **Cómo medir el avance de PIT en el bloque 3** (porcentaje por módulo, mutantes muertos en las clases priorizadas, o ambas). Se pregunta a Raúl al empezar el bloque 3, con la medición base ya hecha.
 - **Si el bloque 2 va en una o en dos PR** (2a tipos anidados, 2b barrido). Propuesta: dos.
+- **Regla permanente en `CLAUDE.md`** («la lógica nueva lleva primero prueba unitaria sin Spring; Spring solo para persistencia y cableado»). Propuesta de Claude, pendiente del OK de Raúl: es un cambio de las instrucciones del repositorio.
+- **Por qué no arranca la CI de las PR de esta sesión** (ver «Bloque 1 · Lo hallado»). Hasta aclararlo, la CI se lanza a mano sobre la rama y no hay ejecución asociada a la PR.
