@@ -66,6 +66,9 @@ class PitUnitProfileGuardTest {
             "com.socialhub.platform.postgres.ModeRoutingDataSource",
             "com.socialhub.platform.postgres.DatabaseConfiguration");
 
+    /** Apoyo de pruebas que descomprime y ejecuta el FFmpeg real: cualquier prueba que lo use es pesada. */
+    private static final Set<String> FFMPEG_TYPES = Set.of("com.socialhub.pieces.application.SharedFfmpeg");
+
     @Test
     void everyHeavyTestClassIsExcludedFromTheUnitPitProfile() throws Exception {
         List<Pattern> exclusions = exclusionPatterns();
@@ -110,7 +113,7 @@ class PitUnitProfileGuardTest {
     void detectsEverySpringBootstrapAnnotation() {
         for (String probe : List.of("WithSpringJUnitConfig", "WithSpringExtension", "WithContextConfiguration",
                 "WithBootstrapMetaAnnotation", "WithExtendWithMetaAnnotation", "WithPostgresInInnerClass",
-                "WithPostgresInAnonymousClass")) {
+                "WithPostgresInAnonymousClass", "WithSharedFfmpeg")) {
             assertThat(probeIsHeavy("pitprobes." + probe)).as(probe).isTrue();
         }
     }
@@ -189,7 +192,7 @@ class PitUnitProfileGuardTest {
             return false;
         }
         String pkg = target.getPackageName();
-        return POSTGRES_TYPES.contains(target.getName()) || pkg.equals(ZONKY_PACKAGE) || pkg.startsWith(ZONKY_PACKAGE + ".");
+        return POSTGRES_TYPES.contains(target.getName()) || FFMPEG_TYPES.contains(target.getName()) || pkg.equals(ZONKY_PACKAGE) || pkg.startsWith(ZONKY_PACKAGE + ".");
     }
 
     private static List<Pattern> exclusionPatterns() throws Exception {

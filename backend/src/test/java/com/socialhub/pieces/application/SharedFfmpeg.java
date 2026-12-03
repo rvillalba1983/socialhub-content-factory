@@ -11,7 +11,7 @@ import java.nio.file.Path;
  * Un único FFmpeg para todas las pruebas de piezas de la misma JVM: la carpeta donde se extrae se fija la primera vez (la
  * librería la recuerda), así que no puede ser una carpeta temporal de una sola clase de prueba.
  */
-final class SharedFfmpeg {
+public final class SharedFfmpeg {
 
     private static FfmpegTool tool;
 
