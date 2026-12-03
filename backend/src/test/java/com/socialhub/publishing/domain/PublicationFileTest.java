@@ -35,4 +35,10 @@ class PublicationFileTest {
         assertThat(file("/x/a.jpg").id()).isEqualTo(file("/x/a.jpg").id()).matches("[0-9a-f]{16}");
         assertThat(file("/x/a.jpg").id()).isNotEqualTo(file("/x/b.jpg").id());
     }
+
+    @Test
+    void aFileNamedOnlyByItsExtensionStillHasItsMimeType() {
+        assertThat(file(".png").mimeType()).isEqualTo("image/png");
+        assertThat(file("carpeta.v2/sin-extension").mimeType()).isNull();
+    }
 }

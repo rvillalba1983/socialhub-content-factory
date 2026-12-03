@@ -171,6 +171,7 @@ class PublicationOutcomeTest {
         // Un apunte que solo está programado fuera no dice por dónde salió
         var onlyScheduled = external(ExternalCalendarSource.PUBLER, ExternalCalendarStatus.SCHEDULED, "2026-11-25T19:00:00", null);
         assertThat(of(scheduled, null, List.of(onlyScheduled), now).route()).isNull();
+        assertThat(of(scheduled, null, List.of(onlyScheduled), now).result()).isEqualTo(Result.PENDING);
     }
 
     @Test

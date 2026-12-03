@@ -317,6 +317,15 @@ class PublicationTest {
     }
 
     @Test
+    void aRefusedReplacementLeavesNoTraceOfRaulsText() {
+        Publication scheduled = builder(PublicationStatus.SCHEDULED).caption("Mío").hashtags("#mio").build();
+        assertThatThrownBy(() -> scheduled.replaceWithAiTexts("De Claude", "#claude")).isInstanceOf(DomainException.class);
+        assertThat(scheduled.hasPreviousText()).isFalse();
+        assertThat(scheduled.getCaption()).isEqualTo("Mío");
+        assertThat(scheduled.getAiCaption()).isNull();
+    }
+
+    @Test
     void recoveringThePreviousTextDropsClaudesProposal() {
         Publication p = builder(PublicationStatus.DRAFT).caption("Mío").hashtags("#mio").build();
         p.replaceWithAiTexts("De Claude", "#claude");

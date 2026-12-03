@@ -613,6 +613,24 @@ class TaskTest {
     }
 
     @Test
+    void completingAnyWayMarksEveryStepAsDone() {
+        List<TaskStep> pending = List.of(new TaskStep("Uno", StepState.PENDING), new TaskStep("Dos", StepState.FAILED));
+        Task finished = builder(TaskStatus.RUNNING).steps(pending).build();
+        finished.finishRun("Listo", NOW);
+        assertThat(finished.getSteps()).extracting(TaskStep::state).containsOnly(StepState.DONE);
+        Task byClaude = aiOrderWithSteps(pending);
+        byClaude.aiCompleted("Listo", NOW);
+        assertThat(byClaude.getSteps()).extracting(TaskStep::state).containsOnly(StepState.DONE);
+        Task byHand = builder(TaskStatus.WAITING).human(true).agent(Agent.raul()).steps(pending).build();
+        byHand.execute(TaskCommandType.MARK_DONE, null, NOW);
+        assertThat(byHand.getSteps()).extracting(TaskStep::state).containsOnly(StepState.DONE);
+    }
+
+    private static Task aiOrderWithSteps(List<TaskStep> steps) {
+        return builder(TaskStatus.WAITING).type("AI_research").steps(steps).build();
+    }
+
+    @Test
     void aFailedRunMarksOnlyTheStepThatWasRunning() {
         Task t = builder(TaskStatus.RUNNING).reason("algo").steps(List.of(new TaskStep("Uno", StepState.DONE),
                 new TaskStep("Dos", StepState.IN_PROGRESS), new TaskStep("Tres", StepState.PENDING))).build();
