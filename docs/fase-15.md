@@ -117,4 +117,4 @@ Lo más pesado es «sin cobertura» en lógica de negocio: `PublishingEngine` 29
 
 ## Preguntas abiertas
 
-- **Cómo medir el avance de PIT en el bloque 3** (única pregunta abierta) (porcentaje por módulo, mutantes muertos en las clases priorizadas, o ambas). Se pregunta a Raúl al empezar el bloque 3, con la medición base ya hecha.
+- Ninguna. **Cómo medir el avance de PIT en el bloque 3:** respondida por Raúl el 3 dic (decisión 122): por clase en cada PR y global semanal; sin umbral obligatorio.

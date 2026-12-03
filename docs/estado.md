@@ -30,7 +30,7 @@ Las fases 0 a 12 están hechas y en `main`:
 
 **Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura) cerrado y en `main`: 2a PR #105 y 2b PR #106 (3 dic). Siguiente: bloque 3 (calidad de las pruebas).
 
-**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): empezar preguntando a Raúl cómo medir el avance de PIT. Leer `docs/fase-15.md` y las decisiones 106 a 121.
+**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): medir cada PR con PIT por clase, antes y después (decisión 122). Leer `docs/fase-15.md` y las decisiones 106 a 122.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
@@ -41,7 +41,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
 - Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
-**Pendiente de Raúl:** cómo medir el avance de PIT en el bloque 3 (única pregunta abierta).
+**Pendiente de Raúl:** nada abierto en la fase 15 (el 3 dic eligió cómo medir PIT en el bloque 3, decisión 122).
 
 ## Fase 12: cerrada en código
 
