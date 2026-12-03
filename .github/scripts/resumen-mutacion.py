@@ -6,6 +6,7 @@ Cuentan como «matados» KILLED y TIMED_OUT. El porcentaje (matados / total) no 
 SURVIVED (alguna prueba los ejecuta y no los detecta: falta una comprobación) y «Sin cobertura» los NO_COVERAGE (ninguna
 prueba del perfil unitario los ejecuta: falta una prueba). Otros estados (errores de memoria o de ejecución) suman en el
 total y en «Otros». Se ignoran los no viables.
+Un archivo vacío o no parseable se salta con un aviso a stderr y se lista al final.
 Admite varios archivos (uno por módulo en la pasada semanal): se fusionan sumando por clase y por módulo.
 Uso: python3 resumen-mutacion.py backend/target/pit-reports/mutations.xml [otro/mutations.xml ...]
 """
@@ -24,8 +25,16 @@ KILLED = {"KILLED", "TIMED_OUT"}
 # Acumulador: [matados, sobreviven, sin cobertura, otros]
 modules = collections.OrderedDict()
 classes = collections.defaultdict(lambda: [0, 0, 0, 0])
+invalid = []
 for path in paths:
-    for m in ET.parse(path).getroot().iter("mutation"):
+    # Un mutations.xml vacío o roto (p. ej. un módulo cancelado) se salta con un aviso, sin tumbar el resumen
+    try:
+        root = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as e:
+        print(f"Aviso: se salta {path} (sin informe válido: {e})", file=sys.stderr)
+        invalid.append(path)
+        continue
+    for m in root.iter("mutation"):
         status = m.get("status")
         if status in ("NOT_STARTED", "NON_VIABLE"):
             continue
@@ -71,6 +80,8 @@ lines += ["", "<details><summary>Por clase (de menos a más)</summary>", "", hea
 for name, a in sorted(classes.items(), key=lambda kv: (pct(kv[1]), kv[0])):
     lines.append(row(name.replace("com.socialhub.", ""), a))
 lines += ["", "</details>"]
+if invalid:
+    lines += ["", "Módulos sin informe válido: " + ", ".join(invalid)]
 text = "\n".join(lines)
 print(text)
 summary = os.environ.get("GITHUB_STEP_SUMMARY")

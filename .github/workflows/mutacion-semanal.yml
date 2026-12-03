@@ -82,6 +82,7 @@ jobs:
           path: informes
       - name: Resumen fusionado
         run: |
+          set -o pipefail
           mkdir -p salida
           python3 .github/scripts/resumen-mutacion.py $(find informes -name mutations.xml | sort) | tee salida/resumen-mutacion.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

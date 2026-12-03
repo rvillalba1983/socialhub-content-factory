@@ -488,6 +488,11 @@
               <param>*.PublishSettingsApiTest</param>
               <param>*.AutostartApiTest</param>
               <param>*.PitUnitProfileGuardTest</param>
+              <!-- Arrancan el FFmpeg real: integración lenta, no unitarias -->
+              <param>*.PieceGeneratorTest</param>
+              <param>*.PieceTemplatesTest</param>
+              <param>*.PieceScenesTest</param>
+              <param>*.PieceBackgroundsTest</param>
               </excludedTestClasses>
             </configuration>
           </plugin>
