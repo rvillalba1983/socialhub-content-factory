@@ -1,6 +1,6 @@
 # Fase 15 · Calidad: arquitectura, pruebas y código
 
-Estado (2 dic 2026, tarde): **plan confirmado por Raúl (PR #103, mergeada). Bloque 1 en curso (PR #104, en revisión y a la espera de la CI).** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
+Estado (3 dic 2026): **plan confirmado por Raúl (PR #103, mergeada). Bloque 1: medición base hecha y pasada por módulo en la PR #104; falta que la pasada semanal con `6ebdeff` verifique `pieces` en CI. Raúl ha dado permiso para mergear la #104 con la CI en verde.** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
 
 Reglas de la fase: sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo exige cambiarlos, se pregunta antes); solo herramientas gratuitas; nada de secretos en el repo; no se tocan las tareas programadas («Encargos de SocialHub» y «Publicar con Chrome (SocialHub)»); PostgreSQL 19 no se toca (necesita `pg_upgrade` y decisión de Raúl); **no se impone el umbral del 75 % de PIT sin su OK.** Una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; los merges los hace la sesión principal, con permiso de Raúl y solo con la CI en verde; `revisor` (Opus) antes de pedir cada merge.
 
@@ -36,10 +36,10 @@ Reglas de la fase: sin cambios de comportamiento para el usuario ni del contrato
 
 | # | Bloque | Rama | Qué incluye |
 |---|---|---|---|
-| 1 | Medición fiable | `fase-15-medicion` | Diagnosticar y arreglar los `TIMED_OUT` de la pasada semanal. Estabilizar `InstagramRouteTest` sin cambiar el comportamiento. PIT incremental (historial con la caché de Actions) y, si no basta, la pasada partida por módulos. Que `resumen-mutacion.py` separe «sin cobertura» de «sobrevive». JaCoCo solo informativo, sin umbral. **Medición base fresca por módulo**, anotada en este documento |
+| 1 | Medición fiable | `fase-15-medicion` | Diagnosticar y arreglar los `TIMED_OUT` de la pasada semanal. Estabilizar `InstagramRouteTest` sin cambiar el comportamiento. PIT incremental (historial con la caché de Actions) y, si no basta, la pasada partida por módulos. Que `resumen-mutacion.py` separe «sin cobertura» de «sobrevive». JaCoCo solo informativo, sin umbral. **Medición base fresca por módulo**, anotada en este documento. **Estado (3 dic): medición base hecha, pasada por módulo en la PR #104; falta verificar `pieces` en CI y el merge** |
 | 2 | Arquitectura | `fase-15-arquitectura` | 2a: **sonda primero** que demuestre el hueco de `controladoresFinos` con tipos anidados; regla nueva sobre tipos anidados de puertos secundarios (sin lista de excepciones); sacar al dominio los tipos de los 8 puertos primarios y después el resto. 2b: barrido de otras fugas entre capas y módulos que `ModularityTest` no pille (adaptadores de entrada que importan dominio, tipos de dominio de un módulo usados por otros, `api`…); cada regla nueva con su sonda. **Va en dos PR** (decisión 115): `fase-15-arquitectura-tipos` (2a) y `fase-15-arquitectura-fugas` (2b) |
 | 3 | Calidad de las pruebas | `fase-15-pruebas-*` (varias PR) | Por orden de negocio: estados (`Task`, `Publication`, `PublicationOutcome`), publicación (`PublishingEngine`, `PublishJob`, `PublishingService`, `InstagramRoute`, `PubloraRoute`), encargos y urgencia (`ProductionService`, `TaskEngine`, `AiAutoOrders`), márgenes (se localiza dónde viven y se prueban) y `PromotionService`. **Enfoque (decisión 111):** PIT solo mide pruebas unitarias sin Spring, así que la lógica de negocio se prueba con **pruebas JUnit puras y réplicas en memoria de los puertos secundarios**; las pruebas con Spring se quedan como red de integración. Si una clase no se deja probar así (`PublishingEngine` e `InstagramRoute` tienen unos 10 colaboradores), se parte antes, adelantando esa parte del bloque 4. Se lee cada mutante vivo y se escribe la prueba que detecta ese fallo, no la que solo pasa por la línea. Los mutantes equivalentes se anotan, no se persiguen. Medición antes y después por módulo. **Sin imponer el 75 %** |
-| 4 | Calidad del código | `fase-15-codigo` | Medir con PMD (CPD y reglas de código sin usar) en el backend y knip y jscpd en el frontal, más ESLint con `typescript-eslint` en el frontal; las herramientas solo miden, no entran en el jar. Quitar duplicaciones y código muerto y partir las clases grandes solo donde la medida lo justifique, sin cambiar el comportamiento ni el contrato OpenAPI |
+| 4 | Calidad del código | `fase-15-codigo` | Medir con PMD (CPD y reglas de código sin usar) en el backend y knip y jscpd en el frontal, más ESLint con `typescript-eslint` en el frontal; las herramientas solo miden, no entran en el jar. Por mirar: las pruebas dejan carpetas temporales `backend/target/it*` (unos 160 MB cada una, de `InstagramRouteTest`) sin limpiar; se borraron a mano (1,1 GB). Quitar duplicaciones y código muerto y partir las clases grandes solo donde la medida lo justifique, sin cambiar el comportamiento ni el contrato OpenAPI |
 | 5 | Actualizaciones y mantenimiento | `fase-15-actualizaciones` | Subir `checkout`, `setup-java`, `setup-node` y `upload-artifact` (antes, comprobar si algún workflow usa `pull_request_target` o `workflow_run`, que `checkout` v7 bloquea para PR de forks, y leer las notas de `setup-node` v7). Dependabot para acciones, Maven y npm. `npm audit` en la CI del frontal. La CI en verde antes de dar nada por hecho |
 | 6 | Cierre | `fase-15-cierre` | Este documento, `estado.md`, `decisiones.md` y, si cambia algo que Raúl use, `MANUAL.md`; copias al proyecto de Claude (`claude/estado.md`, `claude/decisiones.md` entero, `claude/fase-15.md`) |
 
@@ -48,11 +48,38 @@ Orden: 1, 2, 3, 4, 5 y 6 (decisión 107). El bloque 1 va primero porque sin una 
 ## Bloque 1 · Lo hallado
 
 - **`InstagramRouteTest` inestable (causa hallada):** una carrera del propio test. `AiDispatcher.dispatch` escribe el archivo del encargo antes de guardar su fila en la base de datos, y el test consultaba `urgentOf` enseguida; en el Windows lento de la CI aún no existía. Los otros cuatro fallos de la PR #94 eran efecto en cadena. El `revisor` halló una segunda carrera: los ayudantes que listan `para-claude` leían el temporal `.<id>.json.part` mientras se movía (ya había fallado `PublishingEngineTest.metricsOrder`). Arreglado solo en las pruebas, sin tocar producción.
-- **Desborde de la pasada semanal de PIT (causa más probable, a confirmar con la medición):** el perfil `pit-unitarias` excluye a mano las pruebas pesadas y 9 clases llegaron con la fase 13 sin estar en la lista (8 detectadas a mano y `AutostartApiTest`, que halló la prueba guardián). `PitUnitProfileGuardTest` (sin Spring, fuera de PIT) falla nombrando la clase si una prueba pesada nueva no está excluida.
+- **Causa del atasco de la pasada semanal de PIT (hallada, 3 dic):** la pasada completa en un solo trabajo no terminaba (cancelada a 120 min, 76 `TIMED_OUT`, `PitError`/`EOFException` del worker). El módulo culpable es `pieces`. Cuatro clases parecían arrancar FFmpeg real, pero solo `PieceGeneratorTest` (una prueba de 20 s) y `PieceScenesTest` lo hacen (`SharedFfmpeg`); `PieceTemplatesTest` y `PieceBackgroundsTest` usan un FFmpeg falso (mock) y Batik. Además, la fase 13 había dejado 9 clases pesadas sin excluir; `PitUnitProfileGuardTest` (sin Spring, fuera de PIT) falla nombrando la clase si una prueba pesada nueva no está excluida.
+- **Reparto por módulo (PR #104, decisión 116):** un trabajo por módulo en paralelo (matriz de 17 módulos, 4 hilos, 90 min por módulo, `fail-fast: false`) y un trabajo `resumen` que fusiona los informes (artefacto `informe-mutacion-semanal`). `resumen-mutacion.py` acepta varios `mutations.xml` y salta los vacíos con aviso. Hilos configurables con `-Dpit.threads` (por defecto 2). Con `pieces` acotado, todos los módulos acaban en 1 a 4 min. Primer intento: `tools` falló una vez por una descarga de Maven (puntual).
+- **Exclusiones de `pieces` (Raúl, 3 dic, decisión 117):** se excluyen de PIT `PieceGeneratorTest` y `PieceScenesTest` (FFmpeg real, integración lenta) y vuelven a PIT `PieceTemplatesTest` y `PieceBackgroundsTest`. Medido en local, `pieces` termina en unos 13 min y pasa de 29 % a 42 % (584 matados, 397 sobreviven, 422 sin cobertura, 17 `TIMED_OUT`). En CI se verificará; si se pasara de tiempo, se volverían a excluir y se avisaría.
 - **JaCoCo 0.8.16** (última estable de Maven Central, según su `maven-metadata.xml`), solo informativo: perfil `cobertura` (excluye `com/socialhub/api/**`, `*MapperImpl` y `SocialHubApplication`, igual que PIT), segundo trabajo semanal en Linux que no deja de dar informe aunque falle una prueba, y resumen por módulo.
-- **El informe de PIT** separa «sin cobertura» (nada lo ejecuta con el perfil unitario) de «sobreviven». Sobre el informe del 23 nov: 2192 matados, 758 sobreviven, 2854 sin cobertura, 2 otros, de 5806.
-- **La CI no arranca sola para las PR abiertas desde esta sesión** (ninguna ejecución para la #103 ni la #104, ni tras nuevos pushes; las PR anteriores sí). Causa sin determinar. Se lanzan a mano con `workflow_dispatch` sobre la rama (`backend.yml` y `mutacion-semanal.yml`).
-- Pendiente del bloque: la medición base fresca por módulo (sale de la pasada semanal lanzada sobre la rama) y decidir si hace falta PIT incremental o partir la pasada, según cuánto tarde.
+- **El informe de PIT** separa «sin cobertura» (nada lo ejecuta con el perfil unitario) de «sobreviven».
+- **CI de las PR (corrección, decisión 118):** las comprobaciones (Backend, Mutación, E2E, Mapa 3D y Mutación semanal, esta por cambio de su propio archivo) sí se lanzan solas con `pull_request`, aunque con retraso. Lo que decía la decisión 114 era erróneo.
+
+### Medición base de PIT (3 dic 2026, commit `e1ebda4`)
+
+Pasada semanal por módulo, solo pruebas unitarias sin Spring. Total: **7057 mutantes, 2183 matados (31 %)**, 728 sobreviven, 4145 sin cobertura, 1 otros. La referencia del 23 nov (un solo trabajo y otro conjunto de pruebas: 5806 mutantes, 38 %) **no es comparable**.
+
+| Módulo | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---|---|---|---|---|
+| armory | 0 | 0 | 14 | 14 | 0 % |
+| demo | 0 | 0 | 97 | 97 | 0 % |
+| operations | 0 | 0 | 28 | 28 | 0 % |
+| promotion | 11 | 4 | 251 | 266 | 4 % |
+| backup | 8 | 0 | 108 | 116 | 7 % |
+| platform | 106 | 47 | 267 | 420 | 25 % |
+| publishing | 767 | 219 | 1854 | 2840 | 27 % |
+| pieces (4 pruebas excluidas) | 404 | 285 | 714 | 1404 | 29 % |
+| production | 117 | 50 | 225 | 392 | 30 % |
+| drive | 12 | 1 | 27 | 40 | 30 % |
+| launcher | 35 | 6 | 73 | 114 | 31 % |
+| tools | 21 | 7 | 31 | 59 | 36 % |
+| ai | 290 | 57 | 290 | 637 | 46 % |
+| settings | 19 | 1 | 21 | 41 | 46 % |
+| brandkit | 203 | 24 | 90 | 317 | 64 % |
+| factory | 154 | 25 | 43 | 222 | 69 % |
+| updates | 36 | 2 | 12 | 50 | 72 % |
+
+Lo más pesado es «sin cobertura» en lógica de negocio: `PublishingEngine` 295, `InstagramRoute` 130, `PublishingService` 116, `ProductionService` 105, `PromotionService` 64 y `PublishJob` 40. Es la pirámide invertida de la decisión 112. No se impone el umbral del 75 %. La cifra de `pieces` cambiará con la decisión 117 (en local, 42 %).
 
 ## Cómo se comprueba cada bloque
 
@@ -72,4 +99,3 @@ Orden: 1, 2, 3, 4, 5 y 6 (decisión 107). El bloque 1 va primero porque sin una 
 ## Preguntas abiertas
 
 - **Cómo medir el avance de PIT en el bloque 3** (porcentaje por módulo, mutantes muertos en las clases priorizadas, o ambas). Se pregunta a Raúl al empezar el bloque 3, con la medición base ya hecha.
-- **Por qué no arranca la CI de las PR de esta sesión** (ver «Bloque 1 · Lo hallado»). Hasta aclararlo, la CI se lanza a mano sobre la rama y no hay ejecución asociada a la PR.
