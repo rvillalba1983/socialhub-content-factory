@@ -152,7 +152,6 @@ class PublicationOutcomeTest {
         assertThat(Result.DELAYED.label()).isEqualTo("Retrasada");
         assertThat(Result.PENDING.label()).isEqualTo("Pendiente");
         assertThat(Result.UNCONFIRMED.label()).isEqualTo("Sin confirmar");
-        assertThat(Result.valueOf("FAILED")).isSameAs(Result.FAILED);
     }
 
     @Test

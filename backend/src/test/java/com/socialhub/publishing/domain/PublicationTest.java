@@ -369,7 +369,8 @@ class PublicationTest {
                 .isEqualTo(new Publication.TextCorrection("Claude", "Claude", "#c", "#otro"));
 
         Publication onlyAiHashtags = builder(PublicationStatus.DRAFT).hashtags("#c").aiHashtags("#c").build();
-        assertThat(onlyAiHashtags.edit(details(null, "#d"), NOW)).isNotNull();
+        assertThat(onlyAiHashtags.edit(details(null, "#d"), NOW))
+                .isEqualTo(new Publication.TextCorrection(null, null, "#c", "#d"));
     }
 
     @Test

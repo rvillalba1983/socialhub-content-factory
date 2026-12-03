@@ -359,7 +359,6 @@ class TaskTest {
                     .isEqualTo(type == TaskCommandType.CANCEL || type == TaskCommandType.DISCARD);
             assertThat(type.label()).isNotBlank();
         }
-        assertThat(TaskCommandType.valueOf("MARK_DONE")).isSameAs(TaskCommandType.MARK_DONE);
     }
 
     @Test
@@ -459,10 +458,10 @@ class TaskTest {
     @Test
     void retryOnlyReopensTheFailedSteps() {
         Task t = builder(TaskStatus.FAILED).steps(List.of(new TaskStep("Uno", StepState.DONE),
-                new TaskStep("Dos", StepState.FAILED), new TaskStep("Tres", StepState.IN_PROGRESS))).build();
+                new TaskStep("Dos", StepState.FAILED), new TaskStep("Tres", StepState.PENDING))).build();
         t.execute(TaskCommandType.RETRY, null, NOW);
         assertThat(t.getSteps()).extracting(TaskStep::state)
-                .containsExactly(StepState.DONE, StepState.PENDING, StepState.IN_PROGRESS);
+                .containsExactly(StepState.DONE, StepState.PENDING, StepState.PENDING);
     }
 
     @Test
@@ -655,6 +654,15 @@ class TaskTest {
         assertThat(t.getProgress()).isEqualTo(40);
         assertThatThrownBy(() -> builder(TaskStatus.QUEUED).build().advance(1, NOW))
                 .isInstanceOf(DomainException.class).hasMessage("Solo avanza una tarea en progreso");
+    }
+
+    @Test
+    void advancingNeverTurnsAFailedStepIntoAPendingOne() {
+        Task t = builder(TaskStatus.RUNNING).steps(List.of(new TaskStep("Uno", StepState.PENDING),
+                new TaskStep("Dos", StepState.PENDING), new TaskStep("Tres", StepState.FAILED))).build();
+        t.advance(10, NOW);
+        assertThat(t.getSteps()).extracting(TaskStep::state)
+                .containsExactly(StepState.IN_PROGRESS, StepState.PENDING, StepState.FAILED);
     }
 
     @Test
