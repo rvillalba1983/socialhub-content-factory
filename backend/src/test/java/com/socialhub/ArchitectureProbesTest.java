@@ -26,10 +26,12 @@ class ArchitectureProbesTest {
     @Test void entitiesOnlyInPersistence() { fails(ModularityTest.entidadesSoloEnPersistencia, "EntityOutsidePersistence"); }
     @Test void springDataOnlyInPersistence() { fails(ModularityTest.repositoriosJpaSoloEnPersistencia, "SpringDataOutsidePersistence"); }
     @Test void secondaryPortsNotInApplication() { fails(ModularityTest.puertosSecundariosFueraDeLaAplicacion, "SecondaryPortInApplication"); }
+    @Test void secondaryPortsDeclareNoNestedTypes() { fails(ModularityTest.puertosSecundariosSinTiposAnidados, "NestedProbeGateway$Item"); }
     @Test void primaryPortsNotInApplication() { fails(ModularityTest.puertosPrimariosEnLaRaiz, "PrimaryPortInApplication"); }
     @Test void transactionsOnlyInApplication() { fails(ModularityTest.transaccionesFueraDeDominioYEntrada, "TransactionalInInbound"); }
     @Test void clocksOnlyInInboundAdapters() { fails(ModularityTest.programacionSoloEnAdaptadoresDeEntrada, "ScheduledInApplication"); }
     @Test void controllersAreThin() { fails(ModularityTest.controladoresFinos, "FatController"); }
+    @Test void controllersDoNotTouchNestedTypesOfSecondaryPorts() { fails(ModularityTest.controladoresFinos, "NestedTypeController"); }
     @Test void modulesOnlyUseThePublicApiOfOthers() { fails(ModularityTest.modulosSoloUsanLaApiPublicaDeOtros, "Intruder"); }
     @Test void modulesHaveNoCycles() { fails(ModularityTest.sinCiclos("archprobes.cycle.(*).."), "cycle"); }
     @Test void everyModuleDeclaresApplicationModule() {
