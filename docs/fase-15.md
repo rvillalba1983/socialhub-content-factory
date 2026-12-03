@@ -123,15 +123,14 @@ Rama `fase-15-pruebas-publicacion`. Primera entrega (3b-1): `PublishJob` (domini
 
 | Clase | Antes (matados / sobreviven / sin cobertura) | Después |
 |---|---|---|
-| `PublishingEngine` | 71 / 13 / 295 (19 %) | 374 / 5 / 0 (99 %) |
+| `PublishingEngine` | 71 / 13 / 295 (19 %) | 375 / 3 / 1 (99 %; 7 de los matados lo son por tiempo agotado: bucles de `advance`) |
 | `PublishJob` | unos 40 de 65 sin cobertura | 65 / 0 / 0 (100 %) |
 
-- **Pruebas nuevas, todas JUnit puro (115 en total):** `PublishJobTest` (23), `PublishingEngineRoutesTest` (47: arranque, orden de vías, retenidas, reintento frente a «a mano», LEEME, parada, resultados) y `PublishingEngineClockTest` (45: cada vuelta del reloj, esperas, comprobación, API oficial al corte y a la hora). Ninguna usa Spring ni PostgreSQL; `PublishingEngineTest` (con Spring) se queda como red de integración.
-- **Apoyo común:** `EngineHarness` reúne las réplicas en memoria de los puertos (trabajos, publicaciones, ficheros, encargos a Claude), un reloj que se mueve a mano y una vía programable. El repositorio de trabajos **copia al guardar y al leer**, como una base de datos: sin eso, quitar un `save` no se notaba porque el motor y la prueba compartían el mismo objeto (así sobrevivían unos 12 mutantes «quitar el guardado»).
+- **Pruebas nuevas, todas JUnit puro (116 en total):** `PublishJobTest` (23), `PublishingEngineRoutesTest` (47: arranque, orden de vías, retenidas, reintento frente a «a mano», LEEME, parada, resultados) y `PublishingEngineClockTest` (46: cada vuelta del reloj, esperas, comprobación, API oficial al corte y a la hora). Ninguna usa Spring ni PostgreSQL; `PublishingEngineTest` (con Spring) se queda como red de integración.
+- **Apoyo común:** `EngineHarness` reúne las réplicas en memoria de los puertos (trabajos, publicaciones, ficheros, encargos a Claude), un reloj que se mueve a mano y una vía programable. El repositorio de trabajos **copia al guardar y al leer**, como una base de datos: sin eso, quitar un `save` no se notaba porque el motor y la prueba compartían el mismo objeto (así sobrevivían unos 12 mutantes «quitar el guardado»). El de publicaciones **no** copia (`Publication` no se puede duplicar sin tocar producción): sus guardados se comprueban con el contador y los eventos, no con una lectura aparte; si un `save` se hiciera antes de fijar el aviso, esas pruebas no lo verían.
 - **Sin cambios en el código de producción.** `PublishingEngine` se pudo probar entero sin partirlo: sus diez colaboradores caben en réplicas pequeñas.
-- **Mutantes que quedan (5), todos equivalentes o inalcanzables:**
+- **Mutantes que quedan (4: 3 vivos y 1 sin cobertura), todos equivalentes o inalcanzables:**
   - `taskCancelled`: el filtro `open() && taskId.equals(…)` es redundante, porque `routeFailed` vuelve a comprobar la tarea y un trabajo cerrado ya no tiene tarea.
-  - Límite `routeIndex < routes.size()` al esperar el encargo de la API oficial: con `<=` se lanza una excepción que la vuelta del reloj recoge y deja el resultado igual (nada cambia ni se guarda).
   - `job.resume(now)` al reintentar una retenida: `trying` fija los mismos campos justo después.
   - Mensaje de la excepción de una vía sin texto (`getMessage() == null`): el texto de `NotYet` solo se usa para avanzar, no se guarda.
   - `Publication.moveTo(PUBLISHING)` en `failedAtTime`: rama inalcanzable, porque al publicar la API oficial la publicación ya pasó a «publicando». Es una defensa sobrante; candidata a limpiar en el bloque 4 si Raúl quiere.

@@ -632,8 +632,7 @@ class PublishingEngineRoutesTest {
         Route publer = h.route(PublishRouteId.PUBLER);
         Route publora = h.route(PublishRouteId.PUBLORA);
         scheduledWithJob(Status.WORKING, "Publer", "t-1");
-        h.job("p1").trying(0, "Publer", h.clock.instant());
-        h.job("p1").waitingFor("t-1", h.clock.instant());
+        assertThat(h.job("p1").getTaskId()).isEqualTo("t-1");
 
         h.engine().taskCancelled("p1", "t-0", "motivo");
         assertThat(h.job("p1").getTaskId()).isEqualTo("t-1");

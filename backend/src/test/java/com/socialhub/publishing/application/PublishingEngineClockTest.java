@@ -678,13 +678,27 @@ class PublishingEngineClockTest {
     }
 
     @Test
-    void anOfficialJobWhoseRouteIsGoneOrIsNotScheduledAnymoreIsLeftAlone() {
+    void aScheduledOfficialJobWithoutItsRouteFollowsTheNormalPathAndGetsChecked() {
         h.scheduledIn(Duration.ofMinutes(5));
         officialJob(null, null);
         h.clock.advance(Duration.ofMinutes(5));
-        // No hay ninguna vía registrada: ni el reloj oficial ni el normal hacen nada con una programada sin vía
+        // No hay ninguna vía registrada: la vuelta oficial no la toca y la normal la pasa a «publicando» a su hora
         assertThat(h.engine().tick()).isEqualTo(1);
         assertThat(h.publications.byId.get("p1").getStatus()).isEqualTo(PublicationStatus.PUBLISHING);
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.SCHEDULED);
+        h.clock.advance(Duration.ofMinutes(15));
+        assertThat(h.engine().tick()).isEqualTo(1);
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.CHECKING);
+        assertThat(h.orders.submitted).hasSize(1);
+    }
+
+    @Test
+    void aWorkingJobWhoseRouteIndexIsPastTheLastRouteGoesToWaitForARetry() {
+        h.route(PublishRouteId.PUBLER);
+        h.scheduledIn(Duration.ofDays(3));
+        put(Status.WORKING, "Publer", 1, null);
+        assertThat(h.engine().tick()).isEqualTo(1);
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.RETRY_WAIT);
     }
 
     // ------------------------------------------------------------------ Lo que se ve desde fuera del motor
