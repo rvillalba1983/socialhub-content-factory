@@ -105,10 +105,10 @@ class ModularityTest {
 
     /** Los tipos de un puerto secundario son del dominio, no del puerto: sin tipos anidados, así nadie acopla otro código a {@code Puerto.Tipo}. */
     @ArchTest
-    static final ArchRule puertosSecundariosSinTiposAnidados = classes().that(new DescribedPredicate<JavaClass>("estén declaradas dentro de un puerto secundario") {
+    static final ArchRule puertosSecundariosSinTiposAnidados = classes().that(new DescribedPredicate<JavaClass>("sean tipos miembro de un puerto secundario") {
                 @Override
                 public boolean test(JavaClass type) {
-                    return type.getEnclosingClass().map(PUERTO_SECUNDARIO_O_SU_TIPO_ANIDADO::test).orElse(false);
+                    return type.isMemberClass() && type.getEnclosingClass().map(PUERTO_SECUNDARIO_O_SU_TIPO_ANIDADO::test).orElse(false);
                 }
             })
             .should(new ArchCondition<JavaClass>("no existir") {

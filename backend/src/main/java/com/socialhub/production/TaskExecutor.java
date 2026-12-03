@@ -29,5 +29,4 @@ public interface TaskExecutor {
      * @throws Exception el mensaje se guarda como error de la tarea
      */
     String run(TaskRun run) throws Exception;
-
 }

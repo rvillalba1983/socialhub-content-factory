@@ -72,7 +72,7 @@ public class KitValidator {
             errors.add(label + "supera el máximo de " + MAX_SVG_BYTES / 1024 + " KB.");
             return;
         }
-        TemplateChecker.Result result = checker.check(template.svg());
+        TemplateCheckResult result = checker.check(template.svg());
         for (String error : result.errors()) errors.add(label + "(" + piece.code() + "): " + error);
         if (!result.errors().isEmpty()) return;
         origin(label, piece, template.svg(), errors);
@@ -81,7 +81,7 @@ public class KitValidator {
         image(label, piece, template.image(), result, errors);
     }
 
-    private static void fields(String label, KitPiece piece, TemplateChecker.Result result, List<String> errors) {
+    private static void fields(String label, KitPiece piece, TemplateCheckResult result, List<String> errors) {
         for (String required : piece.requiredFields()) {
             if (result.fixed().contains(required)) {
                 errors.add(label + "tiene el campo «campo-" + required + "» como fijo (data-fijo): no se podría rellenar con el texto de la pieza.");
@@ -108,7 +108,7 @@ public class KitValidator {
         }
     }
 
-    private static void ratio(String label, KitPiece piece, TemplateChecker.Result result, List<String> errors) {
+    private static void ratio(String label, KitPiece piece, TemplateCheckResult result, List<String> errors) {
         boolean fits = piece.ratios().stream().anyMatch(r -> r.matches(result.width(), result.height()));
         if (!fits) {
             errors.add(label + "(" + piece.code() + ") mide " + result.width() + "×" + result.height()
@@ -117,7 +117,7 @@ public class KitValidator {
         }
     }
 
-    private static void image(String label, KitPiece piece, ImageArea image, TemplateChecker.Result result, List<String> errors) {
+    private static void image(String label, KitPiece piece, ImageArea image, TemplateCheckResult result, List<String> errors) {
         if (image == null) {
             if (piece.imageRequired()) {
                 errors.add(label + "(" + piece.code() + ") necesita «image»: la zona donde va la ilustración, en unidades de su viewBox "

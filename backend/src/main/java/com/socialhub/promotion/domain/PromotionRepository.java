@@ -33,5 +33,4 @@ public interface PromotionRepository {
 
     /** Crea o actualiza. Las nuevas van al final de la lista. */
     Promotion save(Promotion promotion);
-
 }

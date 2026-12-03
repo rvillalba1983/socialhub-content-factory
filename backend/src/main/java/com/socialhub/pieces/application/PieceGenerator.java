@@ -736,9 +736,9 @@ class PieceGenerator {
      * @param expectedHeight alto en píxeles que debe tener la pieza (el ancho es 1080); {@code null}: el que diga la plantilla
      */
     private Optional<ApprovedTemplate> resolve(Kit kit, PromoSpec.Piece p, @Nullable String id,
-                                                         @Nullable Map<String, String> fields, String pieceCode,
-                                                         @Nullable Integer expectedHeight, boolean mandatory,
-                                                         Consumer<String> log) {
+                                               @Nullable Map<String, String> fields, String pieceCode,
+                                               @Nullable Integer expectedHeight, boolean mandatory,
+                                               Consumer<String> log) {
         if (!notBlank(id)) return Optional.empty();
         String wanted = id.strip();
         List<ApprovedTemplate> all = kit.templates().get();

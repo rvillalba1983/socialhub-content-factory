@@ -4,8 +4,8 @@ import com.socialhub.platform.AppPaths;
 import com.socialhub.platform.process.ProcessFailedException;
 import com.socialhub.platform.process.SafeProcess;
 import com.socialhub.tools.domain.LocalTool;
+import com.socialhub.tools.domain.ProbedVideo;
 import com.socialhub.tools.domain.ToolCheck;
-import com.socialhub.tools.domain.VideoInfo;
 import com.socialhub.tools.domain.VideoProcessor;
 import java.io.File;
 import java.io.IOException;
@@ -107,7 +107,7 @@ public class FfmpegTool implements LocalTool, VideoProcessor {
      * se pudo lanzar o se agotó el plazo no se sabe nada y se devuelve vacío.
      */
     @Override
-    public Optional<VideoInfo> probeVideo(Path media, Duration timeout) throws InterruptedException {
+    public Optional<ProbedVideo> probeVideo(Path media, Duration timeout) throws InterruptedException {
         String out;
         try {
             out = process.run("ffprobe", "video", ffprobe(),
@@ -118,7 +118,7 @@ public class FfmpegTool implements LocalTool, VideoProcessor {
             throw e;
         } catch (ProcessFailedException e) {
             Integer code = e.exitCode();
-            if (code != null && code != 0) return Optional.of(new VideoInfo(false, false, 0, 0));
+            if (code != null && code != 0) return Optional.of(new ProbedVideo(false, false, 0, 0));
             log.warn("No se pudo comprobar el vídeo {}: {}", media.getFileName(), e.getMessage());
             return Optional.empty();
         } catch (RuntimeException e) {
@@ -142,10 +142,10 @@ public class FfmpegTool implements LocalTool, VideoProcessor {
                 // valor ilegible (por ejemplo «N/A»): se ignora
             }
         }
-        if (width <= 0 || height <= 0) return Optional.of(new VideoInfo(true, false, 0, 0));
+        if (width <= 0 || height <= 0) return Optional.of(new ProbedVideo(true, false, 0, 0));
         long turns = Math.abs(Math.round(rotation / 90.0));
-        if (turns % 2 == 1) return Optional.of(new VideoInfo(true, true, height, width));
-        return Optional.of(new VideoInfo(true, true, width, height));
+        if (turns % 2 == 1) return Optional.of(new ProbedVideo(true, true, height, width));
+        return Optional.of(new ProbedVideo(true, true, width, height));
     }
 
     @Override

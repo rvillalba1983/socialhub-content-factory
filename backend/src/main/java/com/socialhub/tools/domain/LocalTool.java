@@ -20,5 +20,4 @@ public interface LocalTool {
 
     /** Comprueba que funciona en este ordenador. No lanza excepciones: el fallo va en el resultado. */
     ToolCheck check() throws InterruptedException;
-
 }

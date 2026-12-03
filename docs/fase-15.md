@@ -88,7 +88,7 @@ Lo más pesado es «sin cobertura» en lógica de negocio: `PublishingEngine` 29
 - **Sonda en rojo primero:** `NestedTypeController` (un controlador que solo toca `Puerto.Tipo`) demostró que `controladoresFinos` no lo veía; la regla solo miraba la anotación del tipo, no el tipo que lo contiene. En el código real solo saltaban `InstagramController` y `PubloraController`.
 - **Inventario:** 61 puertos secundarios, 21 con tipos anidados, 43 tipos en total (la sospecha era «30 y pico»).
 - **Regla nueva `puertosSecundariosSinTiposAnidados`**, sin excepciones; con `allowEmptyShould(true)` porque ya no queda ninguno. La sonda `NestedProbeGateway` demuestra que muerde.
-- **Los 43 tipos pasan a primer nivel**, en el paquete de su puerto, con nombre propio (lista y motivo en la decisión 120). Los puertos de la raíz de un módulo (`ApprovedTemplates`, `TaskExecutor`, `PromotionSavedHook`) dejan sus tipos en la raíz, porque otro módulo los implementa.
+- **Los 43 tipos pasan a primer nivel** (más `TemplateChecker.Result`, que el `revisor` halló sin anotación: 44), en el paquete de su puerto, con nombre propio (lista y motivo en la decisión 120). Los puertos de la raíz de un módulo (`ApprovedTemplates`, `TaskExecutor`, `PromotionSavedHook`) dejan sus tipos en la raíz, porque otro módulo los implementa.
 - **Sin cambio de comportamiento ni de contrato.** Único efecto visible: el nombre de clase de tres excepciones en los registros.
 - Comprobado en local: `ModularityTest` (20 reglas), `ArchitectureProbesTest` (16 sondas), `PitUnitProfileGuardTest` y pruebas de kit de marca y publicación; la batería completa, en la CI de la PR #105.
 

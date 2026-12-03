@@ -8,12 +8,5 @@ import java.util.List;
  */
 public interface TemplateChecker {
 
-    /**
-     * @param fields campos de texto que rellena Claude (nombre sin {@code campo-})
-     * @param fixed  campos fijos, con el texto de la plantilla
-     * @param errors motivos, en español, por los que la plantilla no sirve
-     */
-    record Result(int width, int height, List<String> fields, List<String> fixed, List<String> errors) {}
-
-    Result check(String svg);
+    TemplateCheckResult check(String svg);
 }

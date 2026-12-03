@@ -3,7 +3,7 @@ package com.socialhub.publishing.domain;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Un sonido de la biblioteca de música de Instagram (Instagram InstagramAudio API).
+ * Un sonido de la biblioteca de música de Instagram (Instagram Audio API).
  *
  * @param id     {@code audio_id}, el que se adjunta al reel
  * @param title  título

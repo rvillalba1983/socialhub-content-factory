@@ -15,5 +15,4 @@ public interface BackupStore {
     void write(Path folder, String name, BackupWriter writer);
 
     void delete(Path folder, String name);
-
 }

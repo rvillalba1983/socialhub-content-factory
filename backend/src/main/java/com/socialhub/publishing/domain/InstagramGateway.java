@@ -27,7 +27,7 @@ public interface InstagramGateway {
     InstagramContainer container(String key, String containerId);
 
     /**
-     * Busca música en la biblioteca de Instagram (InstagramAudio API, solo con inicio de sesión de Facebook): GET /ig_audio con
+     * Busca música en la biblioteca de Instagram (Audio API, solo con inicio de sesión de Facebook): GET /ig_audio con
      * {@code audio_type=music}, {@code user_id} y {@code search_query}. Solo devuelve sonidos autorizados para terceros, así
      * que puede diferir de lo que se ve en la app. Vacío si no hay ninguno.
      */

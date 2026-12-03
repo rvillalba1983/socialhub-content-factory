@@ -24,6 +24,5 @@ public interface VideoProcessor {
     double probeDuration(Path media) throws InterruptedException;
 
     /** La primera pista de vídeo del archivo, con la rotación aplicada; vacío si no se pudo comprobar (plazo agotado o fallo al lanzar). */
-    Optional<VideoInfo> probeVideo(Path media, Duration timeout) throws InterruptedException;
-
+    Optional<ProbedVideo> probeVideo(Path media, Duration timeout) throws InterruptedException;
 }
