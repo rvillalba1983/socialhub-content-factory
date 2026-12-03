@@ -81,7 +81,7 @@ for name, a in sorted(classes.items(), key=lambda kv: (pct(kv[1]), kv[0])):
     lines.append(row(name.replace("com.socialhub.", ""), a))
 lines += ["", "</details>"]
 if invalid:
-    lines += ["", "Módulos sin informe válido: " + ", ".join(invalid)]
+    lines += ["", "Informes no válidos: " + ", ".join(invalid)]
 text = "\n".join(lines)
 print(text)
 summary = os.environ.get("GITHUB_STEP_SUMMARY")
