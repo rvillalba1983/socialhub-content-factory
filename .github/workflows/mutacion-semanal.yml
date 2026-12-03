@@ -1,7 +1,8 @@
 name: Mutación semanal
 
 # Pasada completa de PIT sobre todo el backend, una vez a la semana (lunes, 03:00 UTC) o a mano.
-# No bloquea nada: sube el informe HTML como artefacto y el resumen por módulo al resumen del trabajo.
+# No bloquea nada. Un trabajo por módulo (en paralelo) sube su informe HTML y su resumen; el trabajo «resumen» los fusiona.
+# El segundo trabajo (cobertura) pasa la batería completa con JaCoCo (solo informativo, sin umbral).
 
 on:
   schedule:
@@ -15,10 +16,43 @@ permissions:
   contents: read
 
 jobs:
-  mutacion-completa:
-    name: Mutación de todo el backend
+  # Rellena la caché de Maven una sola vez: si los 17 trabajos de módulo arrancan a la vez con la caché fría,
+  # GitHub y Maven Central devuelven «429 Too Many Requests» al bajar spring-boot-starter-parent.
+  preparar:
+    name: Preparar la caché de Maven
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 20
+    outputs:
+      # Única lista de módulos: la usan la matriz de «mutacion» y el aviso de «resumen»
+      modulos: ${{ steps.lista.outputs.modulos }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - id: lista
+        run: echo 'modulos=["ai","armory","backup","brandkit","demo","drive","factory","launcher","operations","pieces","platform","production","promotion","publishing","settings","tools","updates"]' >> "$GITHUB_OUTPUT"
+      # Dependencias del proyecto y plugins (incluidos pitest-maven y su plugin de JUnit 5) con el perfil de PIT
+      - name: Resolver dependencias y plugins (perfil de PIT)
+        run: mvn -B -Ppit-unitarias dependency:go-offline
+      - name: Resolver dependencias de compilación y de prueba
+        run: mvn -B -Ppit-unitarias test-compile -DskipTests
+
+  mutacion:
+    name: Mutación del módulo ${{ matrix.modulo }}
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        modulo: ${{ fromJSON(needs.preparar.outputs.modulos) }}
     defaults:
       run:
         working-directory: backend
@@ -31,15 +65,129 @@ jobs:
           cache: maven
       - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
-      - name: Mutación completa (sin umbral)
-        run: mvn -B -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage
-      - name: Resumen por módulo
+      - name: Mutación del módulo (sin umbral)
+        run: |
+          set -o pipefail
+          mvn -B -Ppit-unitarias -Dpit.targetClasses='com.socialhub.${{ matrix.modulo }}.*' -Dpit.threads=4 test-compile org.pitest:pitest-maven:mutationCoverage 2>&1 | tee pit.log
+      - name: Resumen del módulo
         if: always()
-        run: python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml
-      - name: Informe HTML de mutación
+        run: |
+          # El script añade su tabla al resumen él solo (GITHUB_STEP_SUMMARY): aquí no se redirige su salida
+          {
+            echo "## Módulo ${{ matrix.modulo }}"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f target/pit-reports/mutations.xml ]; then
+            python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml > /dev/null
+          else
+            echo "Sin informe de mutación." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo
+            if [ -f pit.log ]; then
+              echo "- Minions con TIMED_OUT: $(grep -c 'Minion exited abnormally due to TIMED_OUT' pit.log || true)"
+              echo "- Minions con RUN_ERROR o MEMORY_ERROR: $(grep -c -E 'RUN_ERROR|MEMORY_ERROR' pit.log || true)"
+              echo "- $(grep -m1 'Calculated coverage in' pit.log || echo 'Sin línea «Calculated coverage in …»')"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Informe de mutación del módulo
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: informe-mutacion-semanal
+          name: mutacion-${{ matrix.modulo }}
           path: backend/target/pit-reports
+          retention-days: 7
+          if-no-files-found: ignore
+
+  resumen:
+    name: Resumen de la mutación de todo el backend
+    needs: [preparar, mutacion]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Sin merge-multiple: cada módulo en su carpeta para que los mutations.xml no se pisen
+      - uses: actions/download-artifact@v4
+        # Si ningún módulo llegó a subir informe no hay nada que bajar: el resumen sigue igualmente
+        continue-on-error: true
+        with:
+          pattern: mutacion-*
+          path: informes
+      - name: Resumen fusionado
+        env:
+          PREPARAR: ${{ needs.preparar.result }}
+          ESPERADOS: ${{ needs.preparar.result == 'success' && join(fromJSON(needs.preparar.outputs.modulos), ' ') || '' }}
+        run: |
+          set -o pipefail
+          mkdir -p salida
+          # La tabla se genera sin GITHUB_STEP_SUMMARY (la añadimos nosotros una sola vez, con el aviso incluido)
+          env -u GITHUB_STEP_SUMMARY python3 .github/scripts/resumen-mutacion.py $(find informes -name mutations.xml 2>/dev/null | sort) > salida/resumen-mutacion.md
+          if [ "$PREPARAR" != "success" ]; then
+            printf '\nLa preparación de la caché falló (%s): no se ejecutó ningún módulo.\n' "$PREPARAR" >> salida/resumen-mutacion.md
+          else
+            faltan=""
+            for m in $ESPERADOS; do
+              [ -d "informes/mutacion-$m" ] || faltan="$faltan${faltan:+, }$m"
+            done
+            [ -z "$faltan" ] || printf '\nMódulos sin informe: %s\n' "$faltan" >> salida/resumen-mutacion.md
+          fi
+          cat salida/resumen-mutacion.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: informe-mutacion-semanal
+          path: salida/resumen-mutacion.md
+          retention-days: 7
+          if-no-files-found: ignore
+
+  cobertura:
+    name: Cobertura de líneas (JaCoCo, informativa)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
+      # Informativo de verdad: una prueba fallida no impide que se genere el informe (el report va en verify, después de test)
+      - name: Batería completa con JaCoCo (sin umbral)
+        run: mvn -B -Pcobertura verify -Dmaven.test.failure.ignore=true
+      - name: Pruebas fallidas
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          failed = {}
+          for f in glob.glob("target/surefire-reports/TEST-*.xml"):
+              suite = ET.parse(f).getroot()
+              n = int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+              if n:
+                  failed[suite.get("name")] = n
+          if failed:
+              lines = ["### Pruebas fallidas en la cobertura", "",
+                       f"**{sum(failed.values())} fallos** en {len(failed)} clases (el informe de cobertura se generó igualmente):", ""]
+              lines += [f"- `{name}`: {n}" for name, n in sorted(failed.items())]
+              text = "\n".join(lines)
+              print(text)
+              if os.environ.get("GITHUB_STEP_SUMMARY"):
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                      out.write(text + "\n")
+          PY
+      - name: Resumen de cobertura por módulo
+        if: always()
+        run: python3 ../.github/scripts/resumen-cobertura.py target/site/jacoco/jacoco.xml
+      - name: Informe HTML de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-cobertura-semanal
+          path: backend/target/site/jacoco
+          retention-days: 7
           if-no-files-found: ignore

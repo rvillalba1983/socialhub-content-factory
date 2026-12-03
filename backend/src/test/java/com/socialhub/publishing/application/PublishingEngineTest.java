@@ -518,8 +518,16 @@ class PublishingEngineTest {
         waitFor(() -> {
             for (Path f : list(orders.resolve("para-claude-pc"))) {
                 String name = f.getFileName().toString();
+                // El despachador escribe en un temporal «.id.json.part» y lo mueve: ese no es un encargo todavía
+                if (name.startsWith(".") || !name.endsWith(".json")) continue;
                 if (besides != null && name.startsWith(besides)) continue;
-                if (Files.readString(f).contains("socialhub.metrics-read")) {
+                String text;
+                try {
+                    text = Files.readString(f);
+                } catch (java.nio.file.NoSuchFileException moved) {
+                    return false; // se movió mientras se listaba: se reintenta
+                }
+                if (text.contains("socialhub.metrics-read")) {
                     found[0] = name.substring(0, name.lastIndexOf('-'));
                     return true;
                 }
