@@ -1,4 +1,4 @@
-package com.socialhub.brandkit.application;
+package com.socialhub.brandkit.adapter.out.pieces;
 
 import com.socialhub.brandkit.domain.TemplateCheckResult;
 import com.socialhub.brandkit.domain.TemplateChecker;

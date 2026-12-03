@@ -1,6 +1,6 @@
 # SocialHub · estado actual (para retomar)
 
-Última actualización: 3 dic 2026 (fase 15: bloque 1 hecho y en `main`, PR #104; bloque 2a hecho y en `main`, PR #105; bloque 2b siguiente). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
+Última actualización: 3 dic 2026 (fase 15: bloque 1 hecho y en `main`, PR #104; bloque 2a hecho y en `main`, PR #105; bloque 2b hecho en código, PR #106 pendiente de CI y permiso de Raúl). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
 
 **Orden de trabajo (Raúl, 22 nov):** pruebas de la fase 12 (en curso) → fase 13 entera, con la lista de pendientes como bloque 8 → prueba de cero. **No hay fase 14** (se fusionó en la 13 el 22 nov, ~23:00).
 
@@ -24,13 +24,13 @@ Las fases 0 a 12 están hechas y en `main`:
 | 12 · Todo lo pendiente | `fase-12.md` | ✅ Código hecho y en `main` (PR #36 a #78). Pruebas de uso en curso; falta la «prueba de cero» con Raúl |
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
-| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **En curso.** Bloque 1 (medición fiable) hecho y en `main` (PR #104, 3 dic). Bloque 2a (arquitectura, tipos anidados de puertos secundarios) hecho y en `main` (PR #105, 3 dic, `ce36260`). Siguiente: 2b (fugas) |
+| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **En curso.** Bloque 1 (medición fiable) hecho y en `main` (PR #104, 3 dic). Bloque 2a (arquitectura, tipos anidados de puertos secundarios) hecho y en `main` (PR #105, 3 dic, `ce36260`). 2b (fugas) en la PR #106, pendiente de CI y del permiso de Raúl |
 
 ## Fase 15 · Calidad
 
 **Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Siguiente: bloque 2 (arquitectura) en dos PR: 2a `fase-15-arquitectura-tipos` (primero una sonda que muestre el hueco de `controladoresFinos` con tipos anidados, luego la regla nueva y mover al dominio los tipos anidados de los 8 puertos que se filtran) y 2b `fase-15-arquitectura-fugas`. Los bloques 3 a 6 siguen como en `fase-15.md`.
 
-**Cómo retomar:** rama `fase-15-arquitectura-fugas` (2b) desde `main`. Leer `docs/fase-15.md` y las decisiones 106 a 120.
+**Cómo retomar:** PR #106 (rama `fase-15-arquitectura-fugas`): ver su CI y el permiso de Raúl; después, bloque 3 (preguntar a Raúl cómo medir el avance de PIT). Leer `docs/fase-15.md` y las decisiones 106 a 121.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
@@ -39,6 +39,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - No se impone el umbral del 75 % de PIT sin el OK de Raúl.
 - La CI de las PR sí se lanza sola (decisión 118).
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
+- Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
 **Pendiente de Raúl:** cómo medir el avance de PIT en el bloque 3 (única pregunta abierta).
 

@@ -227,6 +227,117 @@ class ModularityTest {
         };
     }
 
+    // Barrido de fugas (bloque 2b, decisión 121): qué es un puerto, dónde se implementa y quién depende de quién. Cada regla tiene su
+    // sonda en ArchitectureProbesTest.
+
+    private static boolean esPuertoSecundario(JavaClass type) { return type.isAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryPort.class); }
+
+    private static boolean enDominio(JavaClass type) { return JavaClass.Predicates.resideInAPackage("..domain..").test(type); }
+
+    private static boolean esPuertoPrimario(JavaClass type) { return type.isAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryPort.class); }
+
+    private static boolean esClaseConPuerto(JavaClass type, java.util.function.Predicate<JavaClass> puerto) {
+        return !type.isInterface() && type.getAllRawInterfaces().stream().anyMatch(puerto);
+    }
+
+    /** Una interfaz del dominio que implementa código de fuera del dominio es un puerto de salida: tiene que declararlo. */
+    @ArchTest
+    static final ArchRule interfacesDeDominioImplementadasFueraSonPuertos = classes()
+            .that().areInterfaces().and().resideInAPackage("..domain..").and().areNotAnnotations().and().doNotHaveSimpleName("package-info")
+            .should(new ArchCondition<JavaClass>("llevar @SecondaryPort si la implementa una clase de fuera del dominio") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    if (esPuertoSecundario(type)) return;
+                    for (JavaClass sub : type.getAllSubclasses()) {
+                        if (!enDominio(sub)) {
+                            events.add(SimpleConditionEvent.violated(type, type.getName() + " la implementa " + sub.getName()
+                                    + " (fuera del dominio) pero no lleva @SecondaryPort"));
+                        }
+                    }
+                }
+            })
+            .because("quien implementa una interfaz del dominio desde fuera hace de adaptador: la interfaz es un puerto de salida, "
+                    + "y sin la anotación las reglas de los puertos secundarios no la ven");
+
+    /** Los puertos de salida que declara el dominio los implementa un adaptador de salida, no la aplicación ni el dominio. */
+    @ArchTest
+    static final ArchRule puertosDeDominioSeImplementanEnAdaptadoresDeSalida = classes()
+            .that(new DescribedPredicate<JavaClass>("implementen un puerto secundario declarado en el dominio") {
+                @Override
+                public boolean test(JavaClass type) {
+                    return esClaseConPuerto(type, i -> esPuertoSecundario(i) && enDominio(i));
+                }
+            })
+            .should().resideInAPackage("..adapter.out..")
+            .because("hablar con otro módulo, con un fichero o con una base de datos es trabajo de un adaptador de salida; "
+                    + "la aplicación orquesta con el puerto, no lo implementa");
+
+    /** Los puertos primarios los implementa la aplicación. */
+    @ArchTest
+    static final ArchRule puertosPrimariosSeImplementanEnLaAplicacion = classes()
+            .that(new DescribedPredicate<JavaClass>("implementen un puerto primario") {
+                @Override
+                public boolean test(JavaClass type) { return esClaseConPuerto(type, ModularityTest::esPuertoPrimario); }
+            })
+            .should().resideInAPackage("..application..")
+            .because("el puerto primario es el caso de uso: lo implementa la aplicación, no un adaptador ni el dominio");
+
+    /** Los adaptadores de salida no llaman a la aplicación (la dependencia va de fuera hacia dentro). */
+    @ArchTest
+    static final ArchRule salidaSinAplicacion = noClasses().that().resideInAPackage("..adapter.out..")
+            .should().dependOnClassesThat().resideInAPackage("..application..")
+            .because("un adaptador de salida implementa un puerto del dominio; si necesita la aplicación, la dependencia está al revés");
+
+    /** La raíz de un módulo (puertos primarios y sus tipos) no conoce a quien los implementa. */
+    @ArchTest
+    static final ArchRule raizSinImplementacion = noClasses()
+            .that(new DescribedPredicate<JavaClass>("estén en la raíz de un módulo") {
+                @Override
+                public boolean test(JavaClass type) {
+                    String module = moduleOf(type);
+                    return !module.isEmpty() && !SHARED_MODULES.contains(module) && insideModule(type).isEmpty()
+                            && !type.getSimpleName().equals("package-info");
+                }
+            })
+            .should().dependOnClassesThat().resideInAnyPackage("..application..", "..adapter..")
+            .because("la raíz es lo que ven los demás módulos: no puede depender de su aplicación ni de sus adaptadores");
+
+    /** {@code platform} y {@code api} son compartidos: no dependen de ningún módulo funcional. */
+    @ArchTest
+    static final ArchRule compartidosNoDependenDeModulos = classes()
+            .that(new DescribedPredicate<JavaClass>("sean de platform o de api") {
+                @Override
+                public boolean test(JavaClass type) { return SHARED_MODULES.contains(moduleOf(type)); }
+            })
+            .should(new ArchCondition<JavaClass>("no depender de un módulo funcional") {
+                @Override
+                public void check(JavaClass origin, ConditionEvents events) {
+                    for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                        String to = moduleOf(dependency.getTargetClass());
+                        if (!to.isEmpty() && !SHARED_MODULES.contains(to)) {
+                            events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                        }
+                    }
+                }
+            })
+            .because("lo compartido está por debajo de los módulos: si depende de uno, ese módulo ya no es opcional para los demás");
+
+    /** Los beans de Spring ({@code @Component}, {@code @Service}, {@code @Configuration}, controladores…) de un módulo, solo en su aplicación o sus adaptadores. */
+    @ArchTest
+    static final ArchRule beansSoloEnAplicacionYAdaptadores = noClasses()
+            .that().areMetaAnnotatedWith(org.springframework.stereotype.Component.class)
+            .and().resideOutsideOfPackages("..application..", "..adapter..")
+            .and(new DescribedPredicate<JavaClass>("estén dentro de un módulo funcional") {
+                @Override
+                public boolean test(JavaClass type) {
+                    String module = moduleOf(type);
+                    return !module.isEmpty() && !SHARED_MODULES.contains(module);
+                }
+            })
+            .should().beMetaAnnotatedWith(org.springframework.stereotype.Component.class)
+            .allowEmptyShould(true)
+            .because("el dominio y la raíz del módulo no son de Spring: un bean ahí ata el modelo al contenedor");
+
     // Reglas generales de código
 
     @ArchTest
