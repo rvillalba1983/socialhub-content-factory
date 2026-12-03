@@ -28,7 +28,7 @@ Las fases 0 a 12 están hechas y en `main`:
 
 ## Fase 15 · Calidad
 
-**Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Siguiente: bloque 2 (arquitectura) en dos PR: 2a `fase-15-arquitectura-tipos` (primero una sonda que muestre el hueco de `controladoresFinos` con tipos anidados, luego la regla nueva y mover al dominio los tipos anidados de los 8 puertos que se filtran) y 2b `fase-15-arquitectura-fugas`. Los bloques 3 a 6 siguen como en `fase-15.md`.
+**Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura): 2a hecho y en `main` (PR #105); 2b en la PR #106, pendiente de CI y del permiso de Raúl.
 
 **Cómo retomar:** PR #106 (rama `fase-15-arquitectura-fugas`): ver su CI y el permiso de Raúl; después, bloque 3 (preguntar a Raúl cómo medir el avance de PIT). Leer `docs/fase-15.md` y las decisiones 106 a 121.
 

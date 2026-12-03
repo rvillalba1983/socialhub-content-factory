@@ -259,18 +259,21 @@ class ModularityTest {
             .because("quien implementa una interfaz del dominio desde fuera hace de adaptador: la interfaz es un puerto de salida, "
                     + "y sin la anotación las reglas de los puertos secundarios no la ven");
 
-    /** Los puertos de salida que declara el dominio los implementa un adaptador de salida, no la aplicación ni el dominio. */
+    /**
+     * Los puertos de salida que declara el dominio los implementa un adaptador de salida o, cuando hay que llamar al puerto primario de otro
+     * módulo (jMolecules no deja que un adaptador secundario lo haga), la aplicación; nunca el dominio, la raíz del módulo ni un adaptador de entrada.
+     */
     @ArchTest
-    static final ArchRule puertosDeDominioSeImplementanEnAdaptadoresDeSalida = classes()
+    static final ArchRule puertosDeDominioLosImplementanSalidaOAplicacion = classes()
             .that(new DescribedPredicate<JavaClass>("implementen un puerto secundario declarado en el dominio") {
                 @Override
                 public boolean test(JavaClass type) {
                     return esClaseConPuerto(type, i -> esPuertoSecundario(i) && enDominio(i));
                 }
             })
-            .should().resideInAPackage("..adapter.out..")
-            .because("hablar con otro módulo, con un fichero o con una base de datos es trabajo de un adaptador de salida; "
-                    + "la aplicación orquesta con el puerto, no lo implementa");
+            .should().resideInAnyPackage("..adapter.out..", "..application..")
+            .because("el dominio define el puerto y no lo implementa; un adaptador de entrada es quien llama, no quien atiende; "
+                    + "la raíz del módulo es la API pública");
 
     /** Los puertos primarios los implementa la aplicación. */
     @ArchTest
@@ -321,6 +324,27 @@ class ModularityTest {
                 }
             })
             .because("lo compartido está por debajo de los módulos: si depende de uno, ese módulo ya no es opcional para los demás");
+
+    /** Todo paquete de un módulo funcional con clases lleva su {@code package-info}: es donde jMolecules sabe qué capa es (y {@code @NullMarked}). */
+    @ArchTest
+    static final ArchRule paquetesConPackageInfo = classes()
+            .that(new DescribedPredicate<JavaClass>("estén en un paquete de un módulo funcional") {
+                @Override
+                public boolean test(JavaClass type) {
+                    String module = moduleOf(type);
+                    return !module.isEmpty() && !SHARED_MODULES.contains(module) && !type.getSimpleName().equals("package-info");
+                }
+            })
+            .should(new ArchCondition<JavaClass>("estar en un paquete con package-info") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    boolean tiene = type.getPackage().getClasses().stream().anyMatch(c -> c.getSimpleName().equals("package-info"));
+                    if (!tiene) {
+                        events.add(SimpleConditionEvent.violated(type, type.getName() + " está en un paquete sin package-info"));
+                    }
+                }
+            })
+            .because("sin package-info la capa del paquete no está declarada y la regla hexagonal de jMolecules no ve su código");
 
     /** Los beans de Spring ({@code @Component}, {@code @Service}, {@code @Configuration}, controladores…) de un módulo, solo en su aplicación o sus adaptadores. */
     @ArchTest

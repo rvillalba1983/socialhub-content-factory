@@ -1,4 +1,4 @@
-package com.socialhub.brandkit.adapter.out.pieces;
+package com.socialhub.brandkit.application;
 
 import com.socialhub.brandkit.domain.TemplatePngRender;
 import com.socialhub.brandkit.domain.TemplatePreviewer;

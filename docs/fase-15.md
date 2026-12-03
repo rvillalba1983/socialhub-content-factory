@@ -1,6 +1,6 @@
 # Fase 15 · Calidad: arquitectura, pruebas y código
 
-Estado (3 dic 2026): **plan confirmado por Raúl (PR #103, mergeada). Bloque 1 (medición fiable) HECHO: PR #104 mergeada el 3 dic 2026 en `main` (commit `1127bee`), con la CI en verde (23 comprobaciones, commit `d1d655d`), tras la revisión del `revisor` y con permiso de Raúl. Bloque 2a HECHO: PR #105 mergeada el 3 dic en `main` (commit `ce36260`), con la CI en verde (4 comprobaciones, `b0014e1`), tras la revisión del `revisor` y con permiso de Raúl. Siguiente: bloque 2b (`fase-15-arquitectura-fugas`).** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
+Estado (3 dic 2026): **plan confirmado por Raúl (PR #103, mergeada). Bloque 1 (medición fiable) HECHO: PR #104 mergeada el 3 dic 2026 en `main` (commit `1127bee`), con la CI en verde (23 comprobaciones, commit `d1d655d`), tras la revisión del `revisor` y con permiso de Raúl. Bloque 2a HECHO: PR #105 mergeada el 3 dic en `main` (commit `ce36260`), con la CI en verde (4 comprobaciones, `b0014e1`), tras la revisión del `revisor` y con permiso de Raúl. Bloque 2b hecho en código en la PR #106 (`fase-15-arquitectura-fugas`), pendiente de CI y del permiso de Raúl.** Es la «mejora posterior a la fase 13» que Raúl dejó decidida el 30 nov (decisión 77). El número 14 no se reutiliza (esa fase se fusionó en la 13). Nombre, orden y herramientas, decididos por Raúl el 2 dic (decisiones 106 a 108).
 
 Reglas de la fase: sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo exige cambiarlos, se pregunta antes); solo herramientas gratuitas; nada de secretos en el repo; no se tocan las tareas programadas («Encargos de SocialHub» y «Publicar con Chrome (SocialHub)»); PostgreSQL 19 no se toca (necesita `pg_upgrade` y decisión de Raúl); **no se impone el umbral del 75 % de PIT sin su OK.** Una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; los merges los hace la sesión principal, con permiso de Raúl y solo con la CI en verde; `revisor` (Opus) antes de pedir cada merge.
 
@@ -94,11 +94,11 @@ Lo más pesado es «sin cobertura» en lógica de negocio: `PublishingEngine` 29
 
 ## Bloque 2b · Lo hallado
 
-- **Medición antes que reglas:** un test provisional midió 12 reglas candidatas. Siete entran (decisión 121); el resto se descartan con motivo (diseño del proyecto o API pública permitida).
-- **Fugas reales:** solo 3: `TemplateChecker` sin `@SecondaryPort` y sus dos implementaciones de brandkit (`PiecesTemplateChecker`, `PiecesTemplatePreviewer`) en `application`; se corrigen (las dos pasan a `brandkit.adapter.out.pieces`).
-- **Guardas a 0 fugas:** `salidaSinAplicacion`, `raizSinImplementacion`, `puertosPrimariosSeImplementanEnLaAplicacion`, `compartidosNoDependenDeModulos` y `beansSoloEnAplicacionYAdaptadores` (la clase principal de Spring queda fuera por no estar en ningún módulo, no por excepción).
-- **Pregunta para Raúl, no bloqueante:** 17 clases de `application` implementan puertos de la raíz de otro módulo (`AiTypeHandler`, `TaskExecutor`…): son puntos de extensión, no adaptadores. Se dejan como están (decisión 121); si prefiere otro reparto, es un bloque aparte.
-- Comprobado en local: `ModularityTest` (27 reglas y pruebas), `ArchitectureProbesTest` (23 sondas) y pruebas de kit de marca; la batería completa, en la CI.
+- **Medición antes que reglas:** un test provisional midió 12 reglas candidatas. Ocho entran (decisión 121); el resto se descartan con motivo (diseño del proyecto o API pública permitida).
+- **Fuga real:** solo una, `TemplateChecker` sin `@SecondaryPort`; ahora la lleva. Las otras siete reglas encontraron 0 fugas y quedan como guardas.
+- **Lo que enseñó la revisión:** mover `PiecesTemplateChecker` y `PiecesTemplatePreviewer` a `adapter.out` rompía la regla hexagonal de jMolecules (un adaptador secundario no puede llamar al puerto primario de otro módulo) y dejaba un paquete sin clasificar. Se devolvieron a `application`, la regla 2 se reformuló (`adapter.out` o `application`) y se añadió la regla `paquetesConPackageInfo`.
+- **Pregunta para Raúl, no bloqueante:** 18 clases de `application` implementan puertos de la raíz de un módulo (`AiTypeHandler`, `TaskExecutor`…): son puntos de extensión, no adaptadores. Se dejan como están (decisión 121); si prefiere otro reparto, es un bloque aparte.
+- Comprobado en local: `ModularityTest` (28 reglas y 3 pruebas), `ArchitectureProbesTest` (24 sondas) y pruebas de kit de marca; la batería completa, en la CI.
 
 ## Cómo se comprueba cada bloque
 

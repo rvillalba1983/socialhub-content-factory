@@ -33,12 +33,13 @@ class ArchitectureProbesTest {
     @Test void controllersAreThin() { fails(ModularityTest.controladoresFinos, "FatController"); }
     @Test void controllersDoNotTouchNestedTypesOfSecondaryPorts() { fails(ModularityTest.controladoresFinos, "NestedTypeController"); }
     @Test void domainInterfacesImplementedOutsideArePorts() { fails(ModularityTest.interfacesDeDominioImplementadasFueraSonPuertos, "UnannotatedPortImpl"); }
-    @Test void domainPortsAreImplementedInOutboundAdapters() { fails(ModularityTest.puertosDeDominioSeImplementanEnAdaptadoresDeSalida, "SecondaryImplInApplication"); }
+    @Test void domainPortsAreNotImplementedByInboundAdapters() { fails(ModularityTest.puertosDeDominioLosImplementanSalidaOAplicacion, "SecondaryImplInInbound"); }
+    @Test void everyPackageHasPackageInfo() { fails(ModularityTest.paquetesConPackageInfo, "NoPackageInfo"); }
     @Test void primaryPortsAreImplementedInTheApplication() { fails(ModularityTest.puertosPrimariosSeImplementanEnLaAplicacion, "PrimaryImplInAdapter"); }
     @Test void outboundDoesNotCallTheApplication() { fails(ModularityTest.salidaSinAplicacion, "OutUsesApplication"); }
     @Test void moduleRootDoesNotKnowItsImplementation() { fails(ModularityTest.raizSinImplementacion, "RootUsesApplication"); }
     @Test void sharedModulesDoNotDependOnFunctionalModules() { fails(ModularityTest.compartidosNoDependenDeModulos, "PlatformUsesModule"); }
-    @Test void beansOnlyInApplicationAndAdapters() { fails(ModularityTest.beansSoloEnAplicacionYAdaptadores, "BeanInDomain"); }
+    @Test void beansOnlyInApplicationAndAdapters() { fails(ModularityTest.beansSoloEnAplicacionYAdaptadores, "BeanInRoot"); }
     @Test void modulesOnlyUseThePublicApiOfOthers() { fails(ModularityTest.modulosSoloUsanLaApiPublicaDeOtros, "Intruder"); }
     @Test void modulesHaveNoCycles() { fails(ModularityTest.sinCiclos("archprobes.cycle.(*).."), "cycle"); }
     @Test void everyModuleDeclaresApplicationModule() {
