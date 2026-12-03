@@ -2,6 +2,7 @@ package com.socialhub.promotion.application;
 
 import com.socialhub.promotion.PromotionSaveNotes;
 import com.socialhub.promotion.PromotionSavedHook;
+import com.socialhub.promotion.SavedPromotion;
 import com.socialhub.promotion.domain.Promotion;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ class PromotionSaveNotesService implements PromotionSaveNotes {
     /** @return el aviso sobre las propuestas de la primera semana (pedidas ahora, cuándo se pedirán o qué las retiene), si lo hay */
     @Override
     public Optional<String> proposalsNote(Promotion promotion) {
-        return hook.afterSave(new PromotionSavedHook.Saved(promotion.id(), promotion.brandId(), promotion.status(),
+        return hook.afterSave(new SavedPromotion(promotion.id(), promotion.brandId(), promotion.status(),
                 promotion.startsOn(), promotion.endsOn()));
     }
 }

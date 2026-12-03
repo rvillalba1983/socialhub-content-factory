@@ -1,8 +1,8 @@
 package com.socialhub.publishing;
 
 import com.socialhub.publishing.domain.Platform;
-import com.socialhub.publishing.domain.PubloraAccountRepository;
-import com.socialhub.publishing.domain.PubloraGateway;
+import com.socialhub.publishing.domain.PubloraAccount;
+import com.socialhub.publishing.domain.PubloraConnectionInfo;
 import java.util.List;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.Nullable;
@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 @PrimaryPort
 public interface PubloraConnection {
 
-    record Status(boolean configured, @Nullable String keyHint, List<PubloraGateway.Connection> connections,
+    record Status(boolean configured, @Nullable String keyHint, List<PubloraConnectionInfo> connections,
                          @Nullable String error) {}
 
     record Choice(Platform platform, String connectionId) {}
@@ -35,7 +35,7 @@ public interface PubloraConnection {
 
     void deleteKey();
 
-    List<PubloraAccountRepository.Account> accounts(String brandId);
+    List<PubloraAccount> accounts(String brandId);
 
     /** La marca tiene al menos una cuenta de Publora elegida. */
     boolean hasAccounts(String brandId);
@@ -46,5 +46,5 @@ public interface PubloraConnection {
     void setDismissed(String brandId, boolean dismissed);
 
     /** Cada cuenta tiene que estar conectada en Publora y ser de su red. */
-    List<PubloraAccountRepository.Account> saveAccounts(String brandId, List<Choice> choices);
+    List<PubloraAccount> saveAccounts(String brandId, List<Choice> choices);
 }

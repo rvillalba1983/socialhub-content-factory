@@ -1,8 +1,10 @@
 package com.socialhub.publishing.adapter.out.instagram;
 
 import com.socialhub.platform.observability.ExternalCalls;
-import com.socialhub.publishing.domain.InstagramGateway.InstagramException;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.MetaOAuthGateway;
+import com.socialhub.publishing.domain.MetaPageAccount;
+import com.socialhub.publishing.domain.MetaToken;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -71,14 +73,14 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
     }
 
     @Override
-    public Token exchangeCode(String appId, String appSecret, String redirectUri, String code) {
+    public MetaToken exchangeCode(String appId, String appSecret, String redirectUri, String code) {
         JsonNode body = calls.call(SYSTEM, "oauth_code", null, () -> post("/oauth/access_token",
                 Map.of("client_id", appId, "client_secret", appSecret, "redirect_uri", redirectUri, "code", code)));
         return token(body);
     }
 
     @Override
-    public Token toLongLived(String appId, String appSecret, String shortLived) {
+    public MetaToken toLongLived(String appId, String appSecret, String shortLived) {
         JsonNode body = calls.call(SYSTEM, "oauth_long_lived", null, () -> post("/oauth/access_token",
                 Map.of("grant_type", "fb_exchange_token", "client_id", appId, "client_secret", appSecret,
                         "fb_exchange_token", shortLived)));
@@ -86,15 +88,15 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
     }
 
     @Override
-    public List<PageAccount> pages(String token) {
-        List<PageAccount> pages = new ArrayList<>();
+    public List<MetaPageAccount> pages(String token) {
+        List<MetaPageAccount> pages = new ArrayList<>();
         String after = null;
         for (int i = 0; i < MAX_PAGES; i++) {
             String cursor = after;
             JsonNode body = calls.call(SYSTEM, "me_accounts", null, () -> get(token, "/me/accounts", cursor));
             for (JsonNode page : body.path("data")) {
                 JsonNode ig = page.path("instagram_business_account");
-                pages.add(new PageAccount(text(page.path("name")) == null ? "(sin nombre)" : text(page.path("name")),
+                pages.add(new MetaPageAccount(text(page.path("name")) == null ? "(sin nombre)" : text(page.path("name")),
                         text(ig.path("id")), text(ig.path("username"))));
             }
             after = text(body.path("paging").path("cursors").path("after"));
@@ -105,11 +107,11 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
 
     // ---------------------------------------------------------------- HTTP
 
-    private Token token(JsonNode body) {
+    private MetaToken token(JsonNode body) {
         String value = text(body.path("access_token"));
         if (value == null) throw new InstagramException(InstagramException.Kind.REJECTED, "Meta no devolvió la clave");
         JsonNode expires = body.path("expires_in");
-        return new Token(value, expires.isNumber() ? expires.asLong() : null);
+        return new MetaToken(value, expires.isNumber() ? expires.asLong() : null);
     }
 
     private JsonNode get(String token, String path, @Nullable String after) {

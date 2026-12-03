@@ -1,8 +1,10 @@
 package com.socialhub.promotion.adapter.out.persistence;
 
 import com.socialhub.promotion.domain.Brand;
+import com.socialhub.promotion.domain.BrandSummary;
 import com.socialhub.promotion.domain.Promotion;
 import com.socialhub.promotion.domain.PromotionRepository;
+import com.socialhub.promotion.domain.PromotionSummary;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

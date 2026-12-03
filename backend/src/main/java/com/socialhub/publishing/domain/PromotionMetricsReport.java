@@ -1,7 +1,5 @@
 package com.socialhub.publishing.domain;
 
-import com.socialhub.publishing.domain.MetricsRepository.Metrics;
-import com.socialhub.publishing.domain.MetricsRepository.Status;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -32,12 +30,12 @@ public record PromotionMetricsReport(int measured, int pending, List<NetworkTota
                            @Nullable Double saves, @Nullable Double shares) {}
 
     /** @param publications las publicaciones de la promoción; @param metrics sus métricas por id de publicación */
-    public static PromotionMetricsReport of(List<Publication> publications, Map<String, Metrics> metrics) {
+    public static PromotionMetricsReport of(List<Publication> publications, Map<String, MetricsEntry> metrics) {
         List<Row> rows = new ArrayList<>();
         int pending = 0;
         for (Publication p : publications) {
-            Metrics m = metrics.get(p.getId());
-            if (m != null && m.status() == Status.DONE) rows.add(new Row(p, m));
+            MetricsEntry m = metrics.get(p.getId());
+            if (m != null && m.status() == MetricsStatus.DONE) rows.add(new Row(p, m));
             else if (p.getStatus() == PublicationStatus.PUBLISHED) pending++;
         }
         List<NetworkTotals> networks = new ArrayList<>();
@@ -46,7 +44,7 @@ public record PromotionMetricsReport(int measured, int pending, List<NetworkTota
         }
         networks.add(totals(null, rows.stream().map(r -> r.m).toList()));
 
-        Map<String, Map<Platform, List<Metrics>>> groups = new TreeMap<>();
+        Map<String, Map<Platform, List<MetricsEntry>>> groups = new TreeMap<>();
         for (Row r : rows) {
             groups.computeIfAbsent(r.p.getType(), k -> new EnumMap<>(Platform.class))
                     .computeIfAbsent(r.p.getPlatform(), k -> new ArrayList<>()).add(r.m);
@@ -58,23 +56,23 @@ public record PromotionMetricsReport(int measured, int pending, List<NetworkTota
         return new PromotionMetricsReport(rows.size(), pending, List.copyOf(networks), List.copyOf(formats));
     }
 
-    private record Row(Publication p, Metrics m) {}
+    private record Row(Publication p, MetricsEntry m) {}
 
-    private static NetworkTotals totals(@Nullable Platform platform, List<Metrics> list) {
-        return new NetworkTotals(platform, list.size(), new Sums(sum(list, Metrics::views), sum(list, Metrics::reach),
-                sum(list, Metrics::likes), sum(list, Metrics::comments), sum(list, Metrics::saves), sum(list, Metrics::shares)));
+    private static NetworkTotals totals(@Nullable Platform platform, List<MetricsEntry> list) {
+        return new NetworkTotals(platform, list.size(), new Sums(sum(list, MetricsEntry::views), sum(list, MetricsEntry::reach),
+                sum(list, MetricsEntry::likes), sum(list, MetricsEntry::comments), sum(list, MetricsEntry::saves), sum(list, MetricsEntry::shares)));
     }
 
-    private static Averages averages(List<Metrics> list) {
-        return new Averages(mean(list, Metrics::views), mean(list, Metrics::reach), mean(list, Metrics::likes),
-                mean(list, Metrics::comments), mean(list, Metrics::saves), mean(list, Metrics::shares));
+    private static Averages averages(List<MetricsEntry> list) {
+        return new Averages(mean(list, MetricsEntry::views), mean(list, MetricsEntry::reach), mean(list, MetricsEntry::likes),
+                mean(list, MetricsEntry::comments), mean(list, MetricsEntry::saves), mean(list, MetricsEntry::shares));
     }
 
     /** Suma de las publicaciones que tienen la cifra; null si ninguna la tiene. */
-    private static @Nullable Long sum(List<Metrics> list, Function<Metrics, @Nullable Long> figure) {
+    private static @Nullable Long sum(List<MetricsEntry> list, Function<MetricsEntry, @Nullable Long> figure) {
         long total = 0;
         boolean any = false;
-        for (Metrics m : list) {
+        for (MetricsEntry m : list) {
             Long v = figure.apply(m);
             if (v != null) { total += v; any = true; }
         }
@@ -82,10 +80,10 @@ public record PromotionMetricsReport(int measured, int pending, List<NetworkTota
     }
 
     /** Media entre las publicaciones que tienen la cifra; null si ninguna la tiene. */
-    private static @Nullable Double mean(List<Metrics> list, Function<Metrics, @Nullable Long> figure) {
+    private static @Nullable Double mean(List<MetricsEntry> list, Function<MetricsEntry, @Nullable Long> figure) {
         long total = 0;
         int n = 0;
-        for (Metrics m : list) {
+        for (MetricsEntry m : list) {
             Long v = figure.apply(m);
             if (v != null) { total += v; n++; }
         }

@@ -7,11 +7,9 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 @SecondaryPort
 public interface InstagramAccountRepository {
 
-    record Account(String igUserId, String username) {}
+    Optional<InstagramAccount> account(String brandId);
 
-    Optional<Account> account(String brandId);
-
-    void save(String brandId, Account account);
+    void save(String brandId, InstagramAccount account);
 
     void delete(String brandId);
 }

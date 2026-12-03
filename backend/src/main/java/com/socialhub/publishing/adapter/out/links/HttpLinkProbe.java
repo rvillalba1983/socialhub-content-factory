@@ -1,6 +1,7 @@
 package com.socialhub.publishing.adapter.out.links;
 
 import com.socialhub.publishing.domain.LinkProbe;
+import com.socialhub.publishing.domain.LinkState;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Inet4Address;
@@ -52,21 +53,21 @@ class HttpLinkProbe implements LinkProbe {
     HttpLinkProbe(Policy policy) { this.policy = policy; }
 
     @Override
-    public State probe(String url) {
-        State state = once(url);
-        return state == State.NOT_RESPONDING ? once(url) : state;
+    public LinkState probe(String url) {
+        LinkState state = once(url);
+        return state == LinkState.NOT_RESPONDING ? once(url) : state;
     }
 
-    private State once(String url) {
+    private LinkState once(String url) {
         URI uri;
         try {
             uri = URI.create(url);
         } catch (IllegalArgumentException e) {
-            return State.REFUSED;
+            return LinkState.REFUSED;
         }
         try {
             for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                if (!allowed(uri)) return State.REFUSED;
+                if (!allowed(uri)) return LinkState.REFUSED;
                 HttpRequest request = HttpRequest.newBuilder(uri).timeout(REQUEST_TIMEOUT).GET()
                         .header("User-Agent", USER_AGENT).header("Accept", "*/*").header("Range", "bytes=0-" + (MAX_BYTES - 1)).build();
                 HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
@@ -76,19 +77,19 @@ class HttpLinkProbe implements LinkProbe {
                 int code = response.statusCode();
                 if (code >= 300 && code < 400) {
                     String location = response.headers().firstValue("Location").orElse(null);
-                    if (location == null) return State.NOT_RESPONDING;
+                    if (location == null) return LinkState.NOT_RESPONDING;
                     uri = uri.resolve(location);
                     continue;
                 }
                 // 206: el servidor atendió el rango pedido
-                return code >= 200 && code < 300 ? State.OK : State.NOT_RESPONDING;
+                return code >= 200 && code < 300 ? LinkState.OK : LinkState.NOT_RESPONDING;
             }
-            return State.NOT_RESPONDING;
+            return LinkState.NOT_RESPONDING;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return State.NOT_RESPONDING;
+            return LinkState.NOT_RESPONDING;
         } catch (IOException | RuntimeException e) {
-            return State.NOT_RESPONDING;
+            return LinkState.NOT_RESPONDING;
         }
     }
 

@@ -2,7 +2,7 @@ package com.socialhub.publishing.adapter.out.links;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.socialhub.publishing.domain.LinkProbe.State;
+import com.socialhub.publishing.domain.LinkState;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -57,37 +57,37 @@ class HttpLinkProbeTest {
 
     @Test
     void aLinkThatAnswers2xxIsOkEvenWhenTheBodyIsHuge() {
-        assertThat(probe.probe(base + "/ok")).isEqualTo(State.OK);
+        assertThat(probe.probe(base + "/ok")).isEqualTo(LinkState.OK);
     }
 
     @Test
     void followsRedirects() {
-        assertThat(probe.probe(base + "/redirect")).isEqualTo(State.OK);
+        assertThat(probe.probe(base + "/redirect")).isEqualTo(LinkState.OK);
     }
 
     @Test
     void anErrorStatusOrAnEndlessRedirectIsNotResponding() {
-        assertThat(probe.probe(base + "/missing")).isEqualTo(State.NOT_RESPONDING);
-        assertThat(probe.probe(base + "/loop")).isEqualTo(State.NOT_RESPONDING);
+        assertThat(probe.probe(base + "/missing")).isEqualTo(LinkState.NOT_RESPONDING);
+        assertThat(probe.probe(base + "/loop")).isEqualTo(LinkState.NOT_RESPONDING);
     }
 
     @Test
     void retriesOnceBeforeGivingUp() {
-        assertThat(probe.probe(base + "/flaky")).isEqualTo(State.OK);
+        assertThat(probe.probe(base + "/flaky")).isEqualTo(LinkState.OK);
         assertThat(flaky.get()).isEqualTo(2);
     }
 
     @Test
     void aSlowServerIsNotRespondingWithinAShortTime() {
         long start = System.nanoTime();
-        assertThat(probe.probe(base + "/slow")).isEqualTo(State.NOT_RESPONDING);
+        assertThat(probe.probe(base + "/slow")).isEqualTo(LinkState.NOT_RESPONDING);
         assertThat((System.nanoTime() - start) / 1_000_000_000).as("seconds").isLessThan(20);
     }
 
     @Test
     void redirectsToPrivateOrMetadataAddressesAreRefusedAfterTheRedirect() {
-        assertThat(probe.probe(base + "/to-metadata")).isEqualTo(State.REFUSED);
-        assertThat(probe.probe(base + "/to-private")).isEqualTo(State.REFUSED);
+        assertThat(probe.probe(base + "/to-metadata")).isEqualTo(LinkState.REFUSED);
+        assertThat(probe.probe(base + "/to-private")).isEqualTo(LinkState.REFUSED);
     }
 
     @Test
@@ -100,14 +100,14 @@ class HttpLinkProbeTest {
     @Test
     void theStrictPolicyOnlyAllowsHttpsToPublicAddresses() {
         HttpLinkProbe strict = new HttpLinkProbe();
-        assertThat(strict.probe(base + "/ok")).as("http").isEqualTo(State.REFUSED);
-        assertThat(strict.probe("https://127.0.0.1/ok")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("https://localhost/ok")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("https://169.254.169.254/latest/meta-data/")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("https://user:pass@example.com/")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("https://[::1]/")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("ftp://example.com/")).isEqualTo(State.REFUSED);
-        assertThat(strict.probe("no es un enlace")).isEqualTo(State.REFUSED);
+        assertThat(strict.probe(base + "/ok")).as("http").isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("https://127.0.0.1/ok")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("https://localhost/ok")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("https://169.254.169.254/latest/meta-data/")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("https://user:pass@example.com/")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("https://[::1]/")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("ftp://example.com/")).isEqualTo(LinkState.REFUSED);
+        assertThat(strict.probe("no es un enlace")).isEqualTo(LinkState.REFUSED);
     }
 
     @Test

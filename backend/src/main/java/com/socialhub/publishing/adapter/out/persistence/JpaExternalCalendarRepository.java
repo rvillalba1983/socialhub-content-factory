@@ -1,6 +1,9 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
+import com.socialhub.publishing.domain.ExternalCalendarItem;
 import com.socialhub.publishing.domain.ExternalCalendarRepository;
+import com.socialhub.publishing.domain.ExternalCalendarSource;
+import com.socialhub.publishing.domain.ExternalCalendarState;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +18,7 @@ class JpaExternalCalendarRepository implements ExternalCalendarRepository {
     private final ExternalStateJpaRepository states;
 
     @Override
-    public void replace(String brandId, Source source, Instant from, Instant to, List<Item> items, Instant seenAt) {
+    public void replace(String brandId, ExternalCalendarSource source, Instant from, Instant to, List<ExternalCalendarItem> items, Instant seenAt) {
         posts.deleteWindow(brandId, source, from, to);
         posts.flush();
         items.stream().filter(i -> i.source() == source && !i.at().isBefore(from) && i.at().isBefore(to))
@@ -23,29 +26,29 @@ class JpaExternalCalendarRepository implements ExternalCalendarRepository {
     }
 
     @Override
-    public List<Item> between(String brandId, Instant from, Instant to) {
+    public List<ExternalCalendarItem> between(String brandId, Instant from, Instant to) {
         return posts.between(brandId, from, to).stream()
-                .map(p -> new Item(p.getSource(), p.getPlatform(), p.getAt(), p.getStatus(), p.getText(), p.getUrl(),
+                .map(p -> new ExternalCalendarItem(p.getSource(), p.getPlatform(), p.getAt(), p.getStatus(), p.getText(), p.getUrl(),
                         p.getExternalId(), p.getPublicationId()))
                 .toList();
     }
 
     @Override
-    public Optional<State> state(String brandId, Source source) {
+    public Optional<ExternalCalendarState> state(String brandId, ExternalCalendarSource source) {
         return states.findById(new ExternalCalendarEntities.StateKey(brandId, source)).map(JpaExternalCalendarRepository::toState);
     }
 
     @Override
-    public List<State> states(String brandId) {
+    public List<ExternalCalendarState> states(String brandId) {
         return states.findByBrandIdOrderBySource(brandId).stream().map(JpaExternalCalendarRepository::toState).toList();
     }
 
     @Override
-    public void saveState(String brandId, State s) {
+    public void saveState(String brandId, ExternalCalendarState s) {
         states.save(new ExternalCalendarEntities.StateEntity(brandId, s.source(), s.requestedOn(), s.taskId(), s.syncedAt(), s.error()));
     }
 
-    private static State toState(ExternalCalendarEntities.StateEntity e) {
-        return new State(e.getSource(), e.getRequestedOn(), e.getTaskId(), e.getSyncedAt(), e.getError());
+    private static ExternalCalendarState toState(ExternalCalendarEntities.StateEntity e) {
+        return new ExternalCalendarState(e.getSource(), e.getRequestedOn(), e.getTaskId(), e.getSyncedAt(), e.getError());
     }
 }

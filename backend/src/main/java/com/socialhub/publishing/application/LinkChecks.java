@@ -1,6 +1,7 @@
 package com.socialhub.publishing.application;
 
 import com.socialhub.publishing.domain.LinkProbe;
+import com.socialhub.publishing.domain.LinkState;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +25,7 @@ class LinkChecks {
     static final Duration FAILED_VALID = Duration.ofMinutes(5);
     private static final int MAX_CACHED = 2000;
 
-    record Entry(LinkProbe.State state, Instant at) {}
+    record Entry(LinkState state, Instant at) {}
 
     private final LinkProbe probe;
     private final Clock clock;
@@ -33,16 +34,16 @@ class LinkChecks {
     private final Semaphore slots = new Semaphore(4);
 
     /** Lo último que se sabe del enlace, si no ha caducado. */
-    Optional<LinkProbe.State> known(String url) {
+    Optional<LinkState> known(String url) {
         Entry e = cache.get(url);
         if (e == null) return Optional.empty();
-        Duration valid = e.state() == LinkProbe.State.OK ? OK_VALID : FAILED_VALID;
+        Duration valid = e.state() == LinkState.OK ? OK_VALID : FAILED_VALID;
         return Duration.between(e.at(), clock.instant()).compareTo(valid) > 0 ? Optional.empty() : Optional.of(e.state());
     }
 
     /** Comprueba el enlace ahora (bloquea hasta tener respuesta) y lo guarda. */
-    LinkProbe.State checkNow(String url) {
-        LinkProbe.State state = probe.probe(url);
+    LinkState checkNow(String url) {
+        LinkState state = probe.probe(url);
         if (cache.size() >= MAX_CACHED) cache.clear();
         cache.put(url, new Entry(state, clock.instant()));
         return state;

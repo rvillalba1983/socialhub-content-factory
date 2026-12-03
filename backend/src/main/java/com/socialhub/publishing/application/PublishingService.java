@@ -11,9 +11,9 @@ import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PublishingCommands;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationFile;
-import com.socialhub.publishing.domain.PublicationSound;
 import com.socialhub.publishing.domain.PublicationFileRepository;
 import com.socialhub.publishing.domain.PublicationRepository;
+import com.socialhub.publishing.domain.PublicationSound;
 import com.socialhub.publishing.domain.PublicationStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -77,7 +77,7 @@ class PublishingService implements PublishingCommands {
             quality.invalidateAcceptances(id);
         }
         if (correction != null) {
-            memory.add(new com.socialhub.publishing.domain.EditorialMemoryRepository.Correction(
+            memory.add(new com.socialhub.publishing.domain.EditorialCorrection(
                     promotions.brandOf(publication.getPromotionId()), publication.getPromotionId(), id,
                     correction.beforeCaption(), correction.afterCaption(), correction.beforeHashtags(),
                     correction.afterHashtags(), clock.instant()));
@@ -117,9 +117,9 @@ class PublishingService implements PublishingCommands {
             else if (before == PublicationStatus.SCHEDULED) engine.stop(publication, "Raúl la ha pasado a «" + status.label() + "»");
         }
         if (status == PublicationStatus.CANCELLED) {
-            memory.add(new com.socialhub.publishing.domain.EditorialMemoryRepository.Rejection(
+            memory.add(new com.socialhub.publishing.domain.EditorialRejection(
                     promotions.brandOf(publication.getPromotionId()), publication.getPromotionId(), id,
-                    com.socialhub.publishing.domain.EditorialMemoryRepository.Kind.PUBLICATION, reason, blank(note),
+                    com.socialhub.publishing.domain.EditorialMemoryKind.PUBLICATION, reason, blank(note),
                     publication.getTitle(), publication.getCaption(), clock.instant()));
         }
         publications.save(publication);
@@ -349,9 +349,9 @@ class PublishingService implements PublishingCommands {
         Publication publication = find(id);
         String discarded = publication.discardTexts();
         quality.invalidateAcceptances(id);
-        memory.add(new com.socialhub.publishing.domain.EditorialMemoryRepository.Rejection(
+        memory.add(new com.socialhub.publishing.domain.EditorialRejection(
                 promotions.brandOf(publication.getPromotionId()), publication.getPromotionId(), id,
-                com.socialhub.publishing.domain.EditorialMemoryRepository.Kind.TEXT, reason, blank(note),
+                com.socialhub.publishing.domain.EditorialMemoryKind.TEXT, reason, blank(note),
                 publication.getTitle(), discarded, clock.instant()));
         publications.save(publication);
         events.publishEvent(new FactoryChanged("publication", id));

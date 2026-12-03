@@ -1,7 +1,7 @@
 package com.socialhub.tools.adapter.out.imaging;
 
 import com.socialhub.tools.domain.LocalTool;
-
+import com.socialhub.tools.domain.ToolCheck;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -19,16 +19,16 @@ public class ImagingTool implements LocalTool {
     @Override public List<String> capabilities() { return List.of("carrusel", "historia"); }
 
     @Override
-    public Check check() {
+    public ToolCheck check() {
         try {
             BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();
             g.setFont(new Font(Font.SERIF, Font.BOLD, 20));
             g.drawString("Lito", 4, 40);
             g.dispose();
-            return new Check(true, "Java " + Runtime.version().feature() + " · composición sin pantalla");
+            return new ToolCheck(true, "Java " + Runtime.version().feature() + " · composición sin pantalla");
         } catch (RuntimeException | Error e) {
-            return new Check(false, "No funciona: " + e.getMessage());
+            return new ToolCheck(false, "No funciona: " + e.getMessage());
         }
     }
 }

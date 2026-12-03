@@ -5,6 +5,7 @@ import com.socialhub.pieces.domain.PieceBatch;
 import com.socialhub.pieces.domain.PieceResult;
 import com.socialhub.production.ResourceUnavailableException;
 import com.socialhub.production.TaskExecutor;
+import com.socialhub.production.TaskRun;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PublishingCommands;
 import java.nio.file.Files;
@@ -36,7 +37,7 @@ class GeneratePiecesExecutor implements TaskExecutor {
     @Override public Duration timeout() { return Duration.ofMinutes(45); }
 
     @Override
-    public String run(Run run) throws Exception {
+    public String run(TaskRun run) throws Exception {
         if (run.promotionId() == null) throw new IllegalStateException("La tarea no tiene promoción");
         if (run.inputs().isEmpty()) throw new IllegalStateException("La tarea no indica el spec.json");
         List<String> folders = promotions.driveFolders(run.promotionId());

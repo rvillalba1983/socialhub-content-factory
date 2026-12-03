@@ -8,14 +8,12 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 @SecondaryPort
 public interface PubloraAccountRepository {
 
-    record Account(Platform platform, String connectionId, String label) {}
+    List<PubloraAccount> accounts(String brandId);
 
-    List<Account> accounts(String brandId);
-
-    Optional<Account> account(String brandId, Platform platform);
+    Optional<PubloraAccount> account(String brandId, Platform platform);
 
     /** Sustituye las de la marca. */
-    void replace(String brandId, List<Account> accounts);
+    void replace(String brandId, List<PubloraAccount> accounts);
 
     /** Raúl ha marcado «No uso Publora» para la marca. */
     boolean dismissed(String brandId);

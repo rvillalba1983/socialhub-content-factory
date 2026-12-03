@@ -1,7 +1,7 @@
 package com.socialhub.publishing;
 
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Item;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.State;
+import com.socialhub.publishing.domain.ExternalCalendarItem;
+import com.socialhub.publishing.domain.ExternalCalendarState;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +11,7 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface ExternalCalendar {
 
-    record View(List<Item> items, List<State> states) {}
+    record View(List<ExternalCalendarItem> items, List<ExternalCalendarState> states) {}
 
     /** Lo de fuera de SocialHub de la marca de la promoción entre esos días (hora de España), y cómo va cada fuente. */
     View view(String promotionId, LocalDate from, LocalDate to);

@@ -4,9 +4,9 @@ import com.socialhub.ai.AiTypeHandler;
 import com.socialhub.ai.domain.AiJob;
 import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.promotion.PromotionQueries;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Item;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Source;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Status;
+import com.socialhub.publishing.domain.ExternalCalendarItem;
+import com.socialhub.publishing.domain.ExternalCalendarSource;
+import com.socialhub.publishing.domain.ExternalCalendarStatus;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.PublerAccountRepository;
 import com.socialhub.publishing.domain.Publication;
@@ -87,15 +87,15 @@ class CalendarReadHandler implements AiTypeHandler {
         if (items.size() > MAX_ITEMS) throw new IllegalArgumentException("Demasiados elementos (máximo " + MAX_ITEMS + ")");
         Set<String> known = new HashSet<>();
         ours(job.promotionId(), day).forEach(p -> known.add((String) p.get("id")));
-        List<Item> publer = new ArrayList<>();
-        List<Item> network = new ArrayList<>();
+        List<ExternalCalendarItem> publer = new ArrayList<>();
+        List<ExternalCalendarItem> network = new ArrayList<>();
         int n = 0;
         for (JsonNode i : items) {
             n++;
             String source = i.path("source").asString("").toLowerCase(Locale.ROOT);
-            Source s = switch (source) {
-                case "publer" -> Source.PUBLER;
-                case "network", "instagram", "tiktok" -> Source.NETWORK;
+            ExternalCalendarSource s = switch (source) {
+                case "publer" -> ExternalCalendarSource.PUBLER;
+                case "network", "instagram", "tiktok" -> ExternalCalendarSource.NETWORK;
                 default -> throw new IllegalArgumentException("Elemento " + n + ": «source» tiene que ser publer o network");
             };
             Platform platform;
@@ -110,10 +110,10 @@ class CalendarReadHandler implements AiTypeHandler {
             } catch (DateTimeParseException e) {
                 throw new IllegalArgumentException("Elemento " + n + ": «at» no es una fecha ISO 8601 con zona");
             }
-            Status status = switch (i.path("status").asString("").toLowerCase(Locale.ROOT)) {
-                case "scheduled" -> Status.SCHEDULED;
-                case "published" -> Status.PUBLISHED;
-                case "failed" -> Status.FAILED;
+            ExternalCalendarStatus status = switch (i.path("status").asString("").toLowerCase(Locale.ROOT)) {
+                case "scheduled" -> ExternalCalendarStatus.SCHEDULED;
+                case "published" -> ExternalCalendarStatus.PUBLISHED;
+                case "failed" -> ExternalCalendarStatus.FAILED;
                 default -> throw new IllegalArgumentException("Elemento " + n + ": «status» tiene que ser scheduled, published o failed");
             };
             String url = text(i.path("url"));
@@ -122,8 +122,8 @@ class CalendarReadHandler implements AiTypeHandler {
             if (publication != null && !known.contains(publication)) publication = null;
             String content = text(i.path("text"));
             if (content != null && content.length() > 500) content = content.substring(0, 500) + "…";
-            Item item = new Item(s, platform, at, status, content, url, text(i.path("external_id")), publication);
-            (s == Source.PUBLER ? publer : network).add(item);
+            ExternalCalendarItem item = new ExternalCalendarItem(s, platform, at, status, content, url, text(i.path("external_id")), publication);
+            (s == ExternalCalendarSource.PUBLER ? publer : network).add(item);
         }
         calendar.applyRead(job.promotionId(), day, publer, network);
         String summary = outputs.path("summary").isString() ? outputs.path("summary").asString().strip() : "";

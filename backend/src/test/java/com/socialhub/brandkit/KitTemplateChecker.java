@@ -1,5 +1,6 @@
 package com.socialhub.brandkit;
 
+import com.socialhub.brandkit.domain.TemplateCheckResult;
 import com.socialhub.brandkit.domain.TemplateChecker;
 import com.socialhub.pieces.adapter.out.svg.BatikSvgRasterizer;
 import com.socialhub.pieces.adapter.out.svg.SvgTemplateRenderer;
@@ -12,9 +13,9 @@ public final class KitTemplateChecker implements TemplateChecker {
     private final SvgTemplateRenderer renderer = new SvgTemplateRenderer(new BatikSvgRasterizer());
 
     @Override
-    public Result check(String svg) {
+    public TemplateCheckResult check(String svg) {
         TemplateCheck check = renderer.check(svg);
-        return new Result(check.width(), check.height(),
+        return new TemplateCheckResult(check.width(), check.height(),
                 check.fields().stream().filter(f -> !f.fixed()).map(TemplateField::name).toList(),
                 check.fields().stream().filter(TemplateField::fixed).map(TemplateField::name).toList(), check.errors());
     }

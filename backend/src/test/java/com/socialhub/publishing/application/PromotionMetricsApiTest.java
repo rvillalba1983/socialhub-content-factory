@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.socialhub.publishing.domain.MetricsEntry;
 import com.socialhub.publishing.domain.MetricsRepository;
-import com.socialhub.publishing.domain.MetricsRepository.Metrics;
+import com.socialhub.publishing.domain.MetricsStatus;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationRepository;
@@ -120,7 +121,7 @@ class PromotionMetricsApiTest {
     private void measured(String id, String promotion, Platform platform, String type, @Nullable Long views,
                           @Nullable Long reach, @Nullable Long likes) {
         publications.save(publication(id, promotion, platform, type, PublicationStatus.PUBLISHED));
-        metrics.save(new Metrics(id, MetricsRepository.Status.DONE, null, 1, Instant.parse("2026-11-02T18:00:00Z"),
+        metrics.save(new MetricsEntry(id, MetricsStatus.DONE, null, 1, Instant.parse("2026-11-02T18:00:00Z"),
                 Instant.parse("2026-11-09T18:00:00Z"), views, reach, likes, null, null, null, null));
     }
 }

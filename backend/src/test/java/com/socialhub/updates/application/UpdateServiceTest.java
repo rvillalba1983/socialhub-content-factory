@@ -7,7 +7,9 @@ import static org.mockito.Mockito.when;
 import com.socialhub.updates.Updates;
 import com.socialhub.updates.domain.Release;
 import com.socialhub.updates.domain.ReleaseSource;
+import com.socialhub.updates.domain.ReleaseSourceUnavailable;
 import com.socialhub.updates.domain.UpdateCache;
+import com.socialhub.updates.domain.UpdateCheck;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,16 +31,16 @@ class UpdateServiceTest {
     List<Release> releases = List.of();
     boolean offline = false;
     Instant now = T0;
-    UpdateCache.Checked stored;
+    UpdateCheck stored;
 
     final ReleaseSource source = () -> {
         calls.incrementAndGet();
-        if (offline) throw new ReleaseSource.Unavailable("sin red");
+        if (offline) throw new ReleaseSourceUnavailable("sin red");
         return releases;
     };
     final UpdateCache cache = new UpdateCache() {
-        @Override public Optional<Checked> load() { return Optional.ofNullable(stored); }
-        @Override public void save(Checked checked) { stored = checked; }
+        @Override public Optional<UpdateCheck> load() { return Optional.ofNullable(stored); }
+        @Override public void save(UpdateCheck checked) { stored = checked; }
     };
 
     @SuppressWarnings("unchecked")

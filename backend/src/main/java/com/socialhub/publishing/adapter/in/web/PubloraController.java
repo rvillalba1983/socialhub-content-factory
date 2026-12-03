@@ -11,7 +11,7 @@ import com.socialhub.api.model.PubloraKeyInputDto;
 import com.socialhub.api.model.PubloraStatusDto;
 import com.socialhub.publishing.PubloraConnection;
 import com.socialhub.publishing.domain.Platform;
-import com.socialhub.publishing.domain.PubloraAccountRepository;
+import com.socialhub.publishing.domain.PubloraAccount;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -73,7 +73,7 @@ class PubloraController implements PubloraApi {
         return dto;
     }
 
-    private static PubloraAccountListDto toDto(List<PubloraAccountRepository.Account> accounts, boolean dismissed) {
+    private static PubloraAccountListDto toDto(List<PubloraAccount> accounts, boolean dismissed) {
         return new PubloraAccountListDto(accounts.stream()
                 .map(a -> new PubloraAccountDto(PlatformDto.valueOf(a.platform().name()), a.connectionId(), a.label()))
                 .toList(), dismissed);

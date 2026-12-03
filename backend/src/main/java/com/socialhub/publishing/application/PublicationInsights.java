@@ -2,12 +2,12 @@ package com.socialhub.publishing.application;
 
 import com.socialhub.platform.DomainException;
 import com.socialhub.promotion.PromotionQueries;
-import com.socialhub.publishing.PublishingQueries;
 import com.socialhub.publishing.PublishingQueries.DuplicateRef;
 import com.socialhub.publishing.PublishingQueries.Insight;
 import com.socialhub.publishing.PublishingQueries.MoveReason;
 import com.socialhub.publishing.PublishingQueries.SlotProposal;
 import com.socialhub.publishing.domain.DuplicateDetector;
+import com.socialhub.publishing.domain.ExternalCalendarItem;
 import com.socialhub.publishing.domain.ExternalCalendarRepository;
 import com.socialhub.publishing.domain.FreeSlot;
 import com.socialhub.publishing.domain.Publication;
@@ -92,7 +92,7 @@ class PublicationInsights {
         List<Publication> all = publications.findAll().stream().filter(p -> brands.containsKey(p.getPromotionId())).toList();
         Map<String, PublishJob> jobById = new HashMap<>();
         jobs.withStatus(EnumSet.allOf(PublishJob.Status.class)).forEach(j -> jobById.put(j.getPublicationId(), j));
-        Map<String, List<ExternalCalendarRepository.Item>> outside = outside(all, brands, now);
+        Map<String, List<ExternalCalendarItem>> outside = outside(all, brands, now);
         Map<String, List<DuplicateRef>> duplicates = new HashMap<>();
         for (var group : DuplicateDetector.find(all, brands::get)) {
             for (String id : group.publicationIds()) {
@@ -118,8 +118,8 @@ class PublicationInsights {
     }
 
     /** Lo que ha leído Claude de fuera de SocialHub, por publicación (solo lo que ya está asociado a una). */
-    private Map<String, List<ExternalCalendarRepository.Item>> outside(List<Publication> all, Map<String, String> brands, Instant now) {
-        Map<String, List<ExternalCalendarRepository.Item>> byPublication = new HashMap<>();
+    private Map<String, List<ExternalCalendarItem>> outside(List<Publication> all, Map<String, String> brands, Instant now) {
+        Map<String, List<ExternalCalendarItem>> byPublication = new HashMap<>();
         // Solo hace falta lo de fuera de las que ya salieron o ya pasaron su hora
         all = all.stream().filter(p -> p.getStatus() == PublicationStatus.PUBLISHED || !p.scheduledAt().isAfter(now)).toList();
         if (all.isEmpty()) return byPublication;

@@ -1,5 +1,6 @@
 package com.socialhub.brandkit.application;
 
+import com.socialhub.brandkit.domain.TemplateCheckResult;
 import com.socialhub.brandkit.domain.TemplateChecker;
 import com.socialhub.pieces.TemplateChecks;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +14,8 @@ class PiecesTemplateChecker implements TemplateChecker {
     private final TemplateChecks checks;
 
     @Override
-    public Result check(String svg) {
+    public TemplateCheckResult check(String svg) {
         TemplateChecks.Report report = checks.check(svg);
-        return new Result(report.width(), report.height(), report.fields(), report.fixed(), report.errors());
+        return new TemplateCheckResult(report.width(), report.height(), report.fields(), report.fixed(), report.errors());
     }
 }

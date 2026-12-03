@@ -5,6 +5,7 @@ import com.socialhub.platform.AppModeHolder;
 import com.socialhub.production.ResourceUnavailableException;
 import com.socialhub.production.TaskExecutor;
 import com.socialhub.production.TaskRounds;
+import com.socialhub.production.TaskRun;
 import com.socialhub.production.domain.events.ProductionEvents.TaskInterrupted;
 import java.time.Duration;
 import java.util.List;
@@ -171,7 +172,7 @@ class TaskEngine implements TaskRounds {
         }
     }
 
-    private final class EngineRun implements TaskExecutor.Run {
+    private final class EngineRun implements TaskRun {
         private final ProductionService.Claimed claimed;
 
         EngineRun(ProductionService.Claimed claimed) { this.claimed = claimed; }

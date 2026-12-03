@@ -18,6 +18,7 @@ import com.socialhub.brandkit.domain.InvalidKitException;
 import com.socialhub.brandkit.domain.KitCodec;
 import com.socialhub.brandkit.domain.KitContent;
 import com.socialhub.brandkit.domain.KitStatus;
+import com.socialhub.brandkit.domain.TemplatePngRender;
 import com.socialhub.brandkit.domain.TemplatePreview;
 import com.socialhub.brandkit.domain.TemplatePreviewer;
 import com.socialhub.platform.DomainException;
@@ -85,12 +86,12 @@ class BrandKitPaintingTest {
             Clock.fixed(Instant.parse("2026-11-24T20:00:00Z"), ZoneOffset.UTC), mock(ProductionAiTasks.class), mock(PromotionQueries.class));
 
     private void paints() {
-        when(previewer.preview(anyString(), anyInt())).thenReturn(new TemplatePreviewer.Result(PNG, List.of(), List.of()));
+        when(previewer.preview(anyString(), anyInt())).thenReturn(new TemplatePngRender(PNG, List.of(), List.of()));
     }
 
     private void failsToPaint(String svgStart) {
         when(previewer.preview(org.mockito.ArgumentMatchers.startsWith(svgStart), anyInt()))
-                .thenReturn(new TemplatePreviewer.Result(null, List.of(), List.of("El texto no cabe en la caja «titulo».")));
+                .thenReturn(new TemplatePngRender(null, List.of(), List.of("El texto no cabe en la caja «titulo».")));
     }
 
     @Test
@@ -98,7 +99,7 @@ class BrandKitPaintingTest {
         paints();
         // Solo falla la plantilla de historia: es la única con 1920 de alto y campo «cta»
         when(previewer.preview(org.mockito.ArgumentMatchers.contains("campo-cta"), anyInt()))
-                .thenReturn(new TemplatePreviewer.Result(null, List.of(), List.of("El texto no cabe en la caja «cta».")));
+                .thenReturn(new TemplatePngRender(null, List.of(), List.of("El texto no cabe en la caja «cta».")));
         String json = codec.write(KitFixtures.delito());
         assertThatThrownBy(() -> service.propose("b", json, null)).isInstanceOf(InvalidKitException.class)
                 .hasMessageContaining("La plantilla «historia-9x16» no se pinta").hasMessageContaining("no cabe en la caja");
@@ -108,7 +109,7 @@ class BrandKitPaintingTest {
 
     @Test
     void aTemplateWithoutPngAndWithoutErrorsDoesNotPaintEither() {
-        when(previewer.preview(anyString(), anyInt())).thenReturn(new TemplatePreviewer.Result(null, List.of(), List.of()));
+        when(previewer.preview(anyString(), anyInt())).thenReturn(new TemplatePngRender(null, List.of(), List.of()));
         String json = codec.write(KitFixtures.delito());
         assertThat(service.check(json)).hasSize(5).allSatisfy(m -> assertThat(m).contains("no se pudo generar la vista previa"));
     }

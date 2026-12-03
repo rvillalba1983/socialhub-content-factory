@@ -3,6 +3,7 @@ package com.socialhub.updates.adapter.out.files;
 import com.socialhub.platform.AppPaths;
 import com.socialhub.updates.domain.Release;
 import com.socialhub.updates.domain.UpdateCache;
+import com.socialhub.updates.domain.UpdateCheck;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +27,7 @@ class FileUpdateCache implements UpdateCache {
     FileUpdateCache(AppPaths paths) { this.file = paths.dataDir().resolve("actualizaciones.json"); }
 
     @Override
-    public Optional<Checked> load() {
+    public Optional<UpdateCheck> load() {
         try {
             if (!Files.isRegularFile(file)) return Optional.empty();
             JsonNode root = json.readTree(Files.readString(file));
@@ -38,14 +39,14 @@ class FileUpdateCache implements UpdateCache {
                 latest.path("assets").forEach(a -> assets.add(new Release.Asset(a.path("name").asString(""), a.path("url").asString(""))));
                 release = new Release(latest.path("version").asString(""), latest.path("page_url").asString(""), List.copyOf(assets));
             }
-            return Optional.of(new Checked(at, root.path("ok").asBoolean(false), release));
+            return Optional.of(new UpdateCheck(at, root.path("ok").asBoolean(false), release));
         } catch (IOException | JacksonException | DateTimeParseException e) {
             return Optional.empty();
         }
     }
 
     @Override
-    public void save(Checked checked) {
+    public void save(UpdateCheck checked) {
         var root = json.createObjectNode();
         root.put("checked_at", checked.at().toString());
         root.put("ok", checked.ok());

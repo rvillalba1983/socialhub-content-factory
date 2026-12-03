@@ -1,6 +1,7 @@
 package com.socialhub.publishing.adapter.out.documents;
 
 import com.socialhub.publishing.domain.DocumentReader;
+import com.socialhub.publishing.domain.DocumentReading;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -73,7 +74,7 @@ class FileDocumentReader implements DocumentReader {
     }
 
     @Override
-    public Reading read(Path file) {
+    public DocumentReading read(Path file) {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
         try {
             long size = Files.size(file);
@@ -82,21 +83,21 @@ class FileDocumentReader implements DocumentReader {
             if (name.endsWith(".docx")) return docx(file, size);
             if (name.endsWith(".odt")) return odt(file, size);
             if (name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg")) return image(file, size);
-            return Reading.unreadable("formato sin soporte (solo txt, md, PDF con texto, docx, odt e imágenes)");
+            return DocumentReading.unreadable("formato sin soporte (solo txt, md, PDF con texto, docx, odt e imágenes)");
         } catch (Exception e) {
-            return Reading.unreadable("no se pudo leer el documento");
+            return DocumentReading.unreadable("no se pudo leer el documento");
         }
     }
 
     /** Imagen: el texto sale del OCR de Tesseract en español. Sin Tesseract o si falla, no se lee («sin verificar»). */
-    private Reading image(Path file, long size) throws IOException, InterruptedException {
-        if (size > MAX_IMAGE_BYTES) return Reading.unreadable("imagen demasiado grande (más de 10 MB)");
+    private DocumentReading image(Path file, long size) throws IOException, InterruptedException {
+        if (size > MAX_IMAGE_BYTES) return DocumentReading.unreadable("imagen demasiado grande (más de 10 MB)");
         Process process;
         try {
             process = new ProcessBuilder(tesseract, file.toAbsolutePath().toString(), "stdout", "-l", OCR_LANGUAGE)
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
         } catch (IOException e) {
-            return Reading.unreadable("no está instalado Tesseract (OCR), así que la imagen no se puede leer");
+            return DocumentReading.unreadable("no está instalado Tesseract (OCR), así que la imagen no se puede leer");
         }
         process.getOutputStream().close();
         var output = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
@@ -108,60 +109,60 @@ class FileDocumentReader implements DocumentReader {
         });
         if (!process.waitFor(MAX_TIME.toSeconds(), java.util.concurrent.TimeUnit.SECONDS)) {
             process.destroyForcibly();
-            return Reading.unreadable("la imagen tarda demasiado en leerse");
+            return DocumentReading.unreadable("la imagen tarda demasiado en leerse");
         }
         if (process.exitValue() != 0) {
-            return Reading.unreadable("no se pudo leer la imagen (¿falta el idioma español de Tesseract?)");
+            return DocumentReading.unreadable("no se pudo leer la imagen (¿falta el idioma español de Tesseract?)");
         }
         String text = new String(output.join(), StandardCharsets.UTF_8).strip();
-        if (text.length() < 20) return Reading.unreadable("la imagen no tiene texto que se pueda leer");
-        return new Reading(true, "imagen", List.of(text), null);
+        if (text.length() < 20) return DocumentReading.unreadable("la imagen no tiene texto que se pueda leer");
+        return new DocumentReading(true, "imagen", List.of(text), null);
     }
 
-    private static Reading text(Path file, long size) throws IOException {
-        if (size > MAX_TEXT_BYTES) return Reading.unreadable("documento demasiado grande (más de 5 MB)");
+    private static DocumentReading text(Path file, long size) throws IOException {
+        if (size > MAX_TEXT_BYTES) return DocumentReading.unreadable("documento demasiado grande (más de 5 MB)");
         try {
             var decoder = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT);
             String text = decoder.decode(java.nio.ByteBuffer.wrap(Files.readAllBytes(file))).toString();
             if (text.startsWith("﻿")) text = text.substring(1);
-            return new Reading(true, "línea", List.of(text), null);
+            return new DocumentReading(true, "línea", List.of(text), null);
         } catch (CharacterCodingException e) {
-            return Reading.unreadable("el texto no está en UTF-8");
+            return DocumentReading.unreadable("el texto no está en UTF-8");
         }
     }
 
-    private static Reading pdf(Path file, long size) throws IOException {
-        if (size > MAX_PDF_BYTES) return Reading.unreadable("PDF demasiado grande (más de 25 MB)");
+    private static DocumentReading pdf(Path file, long size) throws IOException {
+        if (size > MAX_PDF_BYTES) return DocumentReading.unreadable("PDF demasiado grande (más de 25 MB)");
         long deadline = System.nanoTime() + MAX_TIME.toNanos();
         try (PDDocument doc = Loader.loadPDF(file.toFile())) {
-            if (doc.isEncrypted()) return Reading.unreadable("PDF protegido con contraseña");
+            if (doc.isEncrypted()) return DocumentReading.unreadable("PDF protegido con contraseña");
             int pages = doc.getNumberOfPages();
-            if (pages > MAX_PAGES) return Reading.unreadable("PDF con más de " + MAX_PAGES + " páginas");
+            if (pages > MAX_PAGES) return DocumentReading.unreadable("PDF con más de " + MAX_PAGES + " páginas");
             PDFTextStripper stripper = new PDFTextStripper();
             List<String> parts = new ArrayList<>();
             long chars = 0;
             for (int page = 1; page <= pages; page++) {
-                if (System.nanoTime() > deadline) return Reading.unreadable("el PDF tarda demasiado en leerse");
+                if (System.nanoTime() > deadline) return DocumentReading.unreadable("el PDF tarda demasiado en leerse");
                 stripper.setStartPage(page);
                 stripper.setEndPage(page);
                 String text = stripper.getText(doc);
                 chars += text.strip().length();
                 parts.add(text);
             }
-            if (chars < 20) return Reading.unreadable("el PDF no tiene texto (¿está escaneado?)");
-            return new Reading(true, "página", parts, null);
+            if (chars < 20) return DocumentReading.unreadable("el PDF no tiene texto (¿está escaneado?)");
+            return new DocumentReading(true, "página", parts, null);
         }
     }
 
     /** Word: párrafos y celdas de tabla, en el orden del documento. */
-    private static Reading docx(Path file, long size) throws IOException {
-        if (size > MAX_OFFICE_BYTES) return Reading.unreadable("Word demasiado grande (más de 25 MB)");
+    private static DocumentReading docx(Path file, long size) throws IOException {
+        if (size > MAX_OFFICE_BYTES) return DocumentReading.unreadable("Word demasiado grande (más de 25 MB)");
         long deadline = System.nanoTime() + MAX_TIME.toNanos();
         try (java.io.InputStream in = Files.newInputStream(file); XWPFDocument doc = new XWPFDocument(in)) {
             List<String> parts = new ArrayList<>();
             for (IBodyElement element : doc.getBodyElements()) {
-                if (System.nanoTime() > deadline) return Reading.unreadable("el Word tarda demasiado en leerse");
+                if (System.nanoTime() > deadline) return DocumentReading.unreadable("el Word tarda demasiado en leerse");
                 if (element instanceof XWPFParagraph p) {
                     parts.add(p.getText());
                 } else if (element instanceof XWPFTable table) {
@@ -171,9 +172,9 @@ class FileDocumentReader implements DocumentReader {
                         }
                     }
                 }
-                if (parts.size() > MAX_PARAGRAPHS) return Reading.unreadable("Word con más de " + MAX_PARAGRAPHS + " párrafos");
+                if (parts.size() > MAX_PARAGRAPHS) return DocumentReading.unreadable("Word con más de " + MAX_PARAGRAPHS + " párrafos");
             }
-            return new Reading(true, "párrafo", parts, null);
+            return new DocumentReading(true, "párrafo", parts, null);
         }
     }
 
@@ -181,28 +182,28 @@ class FileDocumentReader implements DocumentReader {
      * OpenDocument (LibreOffice): el .odt es un zip; se lee su content.xml con el analizador de la JVM, en modo seguro
      * (sin DOCTYPE ni entidades). Cada párrafo y título, en orden. Sin librería: así no entra Xerces (decisión 84).
      */
-    private static Reading odt(Path file, long size) throws Exception {
-        if (size > MAX_OFFICE_BYTES) return Reading.unreadable("documento de LibreOffice demasiado grande (más de 25 MB)");
+    private static DocumentReading odt(Path file, long size) throws Exception {
+        if (size > MAX_OFFICE_BYTES) return DocumentReading.unreadable("documento de LibreOffice demasiado grande (más de 25 MB)");
         long deadline = System.nanoTime() + MAX_TIME.toNanos();
         try (ZipFile zip = new ZipFile(file.toFile())) {
             ZipEntry entry = zip.getEntry("content.xml");
-            if (entry == null) return Reading.unreadable("no es un documento de LibreOffice válido");
+            if (entry == null) return DocumentReading.unreadable("no es un documento de LibreOffice válido");
             byte[] xml;
             try (InputStream in = zip.getInputStream(entry)) {
                 xml = in.readNBytes((int) Math.min(MAX_ODT_CONTENT_BYTES + 1, Integer.MAX_VALUE));
             }
-            if (xml.length > MAX_ODT_CONTENT_BYTES) return Reading.unreadable("documento de LibreOffice demasiado grande al abrirlo");
+            if (xml.length > MAX_ODT_CONTENT_BYTES) return DocumentReading.unreadable("documento de LibreOffice demasiado grande al abrirlo");
             NodeList all = parseSecurely(xml).getElementsByTagNameNS(ODF_TEXT_NS, "*");
             List<String> parts = new ArrayList<>();
             for (int i = 0; i < all.getLength(); i++) {
-                if (System.nanoTime() > deadline) return Reading.unreadable("el documento tarda demasiado en leerse");
+                if (System.nanoTime() > deadline) return DocumentReading.unreadable("el documento tarda demasiado en leerse");
                 Element element = (Element) all.item(i);
                 if ("p".equals(element.getLocalName()) || "h".equals(element.getLocalName())) {
                     parts.add(element.getTextContent());
                 }
-                if (parts.size() > MAX_PARAGRAPHS) return Reading.unreadable("documento con más de " + MAX_PARAGRAPHS + " párrafos");
+                if (parts.size() > MAX_PARAGRAPHS) return DocumentReading.unreadable("documento con más de " + MAX_PARAGRAPHS + " párrafos");
             }
-            return new Reading(true, "párrafo", parts, null);
+            return new DocumentReading(true, "párrafo", parts, null);
         }
     }
 

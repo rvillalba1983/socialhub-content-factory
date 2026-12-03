@@ -102,7 +102,7 @@ class PublishingQueriesService implements PublishingQueries {
 
     /** Métricas de la publicación, si ya se pidieron. */
     @Override
-    public java.util.Optional<com.socialhub.publishing.domain.MetricsRepository.Metrics> metrics(String publicationId) {
+    public java.util.Optional<com.socialhub.publishing.domain.MetricsEntry> metrics(String publicationId) {
         if (!publications.exists(publicationId)) throw new NotFoundException("No existe la publicación " + publicationId);
         return metricsRepository.find(publicationId);
     }
@@ -111,7 +111,7 @@ class PublishingQueriesService implements PublishingQueries {
     @Override
     public com.socialhub.publishing.domain.PromotionMetricsReport promotionMetrics(String promotionId) {
         promotionQueries.brandOf(promotionId); // 404 si la promoción no existe
-        var metrics = new java.util.HashMap<String, com.socialhub.publishing.domain.MetricsRepository.Metrics>();
+        var metrics = new java.util.HashMap<String, com.socialhub.publishing.domain.MetricsEntry>();
         metricsRepository.all().forEach(m -> metrics.put(m.publicationId(), m));
         var mine = publications.findAll().stream().filter(p -> p.getPromotionId().equals(promotionId)).toList();
         return com.socialhub.publishing.domain.PromotionMetricsReport.of(mine, metrics);

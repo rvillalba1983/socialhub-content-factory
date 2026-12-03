@@ -103,6 +103,25 @@ class ModularityTest {
             .should().resideInAnyPackage("..application..", "..adapter..")
             .because("un puerto de salida que vive en la aplicación o en un adaptador invierte la dependencia: va en el dominio");
 
+    /** Los tipos de un puerto secundario son del dominio, no del puerto: sin tipos anidados, así nadie acopla otro código a {@code Puerto.Tipo}. */
+    @ArchTest
+    static final ArchRule puertosSecundariosSinTiposAnidados = classes().that(new DescribedPredicate<JavaClass>("sean tipos miembro de un puerto secundario") {
+                @Override
+                public boolean test(JavaClass type) {
+                    return type.isMemberClass() && type.getEnclosingClass().map(PUERTO_SECUNDARIO_O_SU_TIPO_ANIDADO::test).orElse(false);
+                }
+            })
+            .should(new ArchCondition<JavaClass>("no existir") {
+                @Override
+                public void check(JavaClass nested, ConditionEvents events) {
+                    events.add(SimpleConditionEvent.violated(nested, nested.getName() + " está declarado dentro del puerto secundario "
+                            + nested.getEnclosingClass().map(JavaClass::getName).orElse("?") + "; sácalo al dominio como tipo propio"));
+                }
+            })
+            .allowEmptyShould(true)
+            .because("un registro, enumeración o excepción que el puerto usa en su firma es un tipo del dominio con nombre propio; "
+                    + "anidado en el puerto, quien lo usa (aplicación, puertos primarios, controladores) queda atado al puerto de salida");
+
     /** Los puertos primarios son la cara pública del módulo: ni en el dominio, ni en la aplicación, ni en un adaptador. */
     @ArchTest
     static final ArchRule puertosPrimariosEnLaRaiz = noClasses().that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryPort.class)
@@ -126,10 +145,22 @@ class ModularityTest {
 
     // Reglas de fronteras entre módulos y de los adaptadores web. Cada una tiene su sonda en ArchitectureProbesTest.
 
+    /** Un puerto secundario o un tipo declarado dentro de uno (a cualquier profundidad): {@code Puerto.Tipo} es del puerto aunque no lleve la anotación. */
+    static final DescribedPredicate<JavaClass> PUERTO_SECUNDARIO_O_SU_TIPO_ANIDADO = new DescribedPredicate<>(
+            "sean un puerto secundario o un tipo declarado dentro de uno") {
+        @Override
+        public boolean test(JavaClass type) {
+            for (JavaClass current = type; current != null; current = current.getEnclosingClass().orElse(null)) {
+                if (current.isAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryPort.class)) return true;
+            }
+            return false;
+        }
+    };
+
     /** Un controlador no abre la puerta de atrás: solo habla con puertos primarios, no con repositorios, entidades ni la aplicación. */
     @ArchTest
     static final ArchRule controladoresFinos = noClasses().that().resideInAPackage("..adapter.in..").and().doNotHaveSimpleName("package-info")
-            .should().dependOnClassesThat().areAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryPort.class)
+            .should().dependOnClassesThat(PUERTO_SECUNDARIO_O_SU_TIPO_ANIDADO)
             .orShould().dependOnClassesThat().resideInAnyPackage("..application..", "org.springframework.data..", "jakarta.persistence..")
             .orShould().dependOnClassesThat().areAnnotatedWith("jakarta.persistence.Entity")
             .because("un adaptador de entrada llama a un puerto primario (la raíz del módulo), nunca a un repositorio, una entidad ni a la aplicación");

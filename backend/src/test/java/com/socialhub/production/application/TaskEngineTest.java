@@ -8,6 +8,7 @@ import com.socialhub.platform.postgres.ModeDataSources;
 import com.socialhub.production.ProductionQueries;
 import com.socialhub.production.TaskExecutor;
 import com.socialhub.production.TaskRequest;
+import com.socialhub.production.TaskRun;
 import com.socialhub.production.domain.Task;
 import com.socialhub.production.domain.TaskCommandType;
 import com.socialhub.production.domain.TaskHistoryEntry;
@@ -63,14 +64,14 @@ class TaskEngineTest {
             return "nunca";
         }); }
 
-        interface Body { String run(TaskExecutor.Run run) throws Exception; }
+        interface Body { String run(TaskRun run) throws Exception; }
 
         static TaskExecutor executor(String type, Duration timeout, Body body) {
             return new TaskExecutor() {
                 @Override public String type() { return type; }
                 @Override public String agentName() { return "Prueba " + type; }
                 @Override public Duration timeout() { return timeout; }
-                @Override public String run(Run run) throws Exception { return body.run(run); }
+                @Override public String run(TaskRun run) throws Exception { return body.run(run); }
             };
         }
     }

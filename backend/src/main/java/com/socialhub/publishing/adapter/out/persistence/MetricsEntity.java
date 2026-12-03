@@ -1,6 +1,6 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
-import com.socialhub.publishing.domain.MetricsRepository;
+import com.socialhub.publishing.domain.MetricsStatus;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor
 class MetricsEntity {
     @Id private String publicationId;
-    @Enumerated(EnumType.STRING) private MetricsRepository.Status status;
+    @Enumerated(EnumType.STRING) private MetricsStatus status;
     private @Nullable String taskId;
     private int attempts;
     private Instant requestedAt;

@@ -1,6 +1,7 @@
 package com.socialhub.tools.application;
 
 import com.socialhub.production.TaskExecutor;
+import com.socialhub.production.TaskRun;
 import com.socialhub.tools.LocalTools;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ class CheckLocalToolsExecutor implements TaskExecutor {
     @Override public Duration timeout() { return Duration.ofMinutes(3); }
 
     @Override
-    public String run(Run run) throws InterruptedException {
+    public String run(TaskRun run) throws InterruptedException {
         var results = registry.checkAll(run::log);
         long failed = results.stream().filter(r -> !r.check().ok()).count();
         if (failed > 0) {

@@ -3,7 +3,7 @@ package com.socialhub.publishing.adapter.out.documents;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.socialhub.publishing.domain.DocumentReader.Reading;
+import com.socialhub.publishing.domain.DocumentReading;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +33,7 @@ class FileDocumentReaderTest {
                 doc.write(out);
             }
         }
-        Reading r = reader.read(docx);
+        DocumentReading r = reader.read(docx);
         assertThat(r.readable()).isTrue();
         assertThat(r.unit()).isEqualTo("párrafo");
         assertThat(r.parts()).containsExactly("Primer verso", "Verso en tabla");
@@ -41,7 +41,7 @@ class FileDocumentReaderTest {
 
     @Test
     void readsOpenDocumentParagraphsAndHeadingsInOrder() throws Exception {
-        Reading r = reader.read(odt("c.odt", content("<text:h>Título</text:h><text:p>Verso en LibreOffice</text:p>")));
+        DocumentReading r = reader.read(odt("c.odt", content("<text:h>Título</text:h><text:p>Verso en LibreOffice</text:p>")));
         assertThat(r.readable()).isTrue();
         assertThat(r.unit()).isEqualTo("párrafo");
         assertThat(r.parts()).containsExactly("Título", "Verso en LibreOffice");
@@ -58,7 +58,7 @@ class FileDocumentReaderTest {
 
     @Test
     void anImageWithoutTesseractIsUnreadableNeverVerified() throws Exception {
-        Reading r = new FileDocumentReader("programa-que-no-existe-tesseract").read(image("sin-ocr.png", "Verso de prueba"));
+        DocumentReading r = new FileDocumentReader("programa-que-no-existe-tesseract").read(image("sin-ocr.png", "Verso de prueba"));
         assertThat(r.readable()).isFalse();
         assertThat(r.reason()).contains("Tesseract");
     }
@@ -66,7 +66,7 @@ class FileDocumentReaderTest {
     @Test
     void anImageIsReadWithSpanishOcrWhenTesseractIsInstalled() throws Exception {
         assumeTrue(tesseractInstalled(), "Tesseract no está instalado: se salta la prueba del OCR");
-        Reading r = reader.read(image("verso.png", "Verso de prueba para la cita"));
+        DocumentReading r = reader.read(image("verso.png", "Verso de prueba para la cita"));
         assertThat(r.readable()).isTrue();
         assertThat(r.unit()).isEqualTo("imagen");
         assertThat(r.parts().getFirst()).contains("Verso de prueba");
@@ -81,7 +81,7 @@ class FileDocumentReaderTest {
     @Test
     void readsPlainTextAndMarkdown() throws Exception {
         Path txt = Files.writeString(dir.resolve("a.txt"), "﻿Verso uno\nVerso dos", StandardCharsets.UTF_8);
-        Reading r = reader.read(txt);
+        DocumentReading r = reader.read(txt);
         assertThat(r.readable()).isTrue();
         assertThat(r.unit()).isEqualTo("línea");
         assertThat(r.parts()).containsExactly("Verso uno\nVerso dos");
@@ -100,7 +100,7 @@ class FileDocumentReaderTest {
     @Test
     void readsEachPdfPageSeparatelyHeadless() throws Exception {
         Path pdf = pdf("t.pdf", "Portada del libro", "Segunda pagina con versos");
-        Reading r = reader.read(pdf);
+        DocumentReading r = reader.read(pdf);
         assertThat(r.readable()).isTrue();
         assertThat(r.unit()).isEqualTo("página");
         assertThat(r.parts()).hasSize(2);

@@ -1,7 +1,12 @@
 package com.socialhub.publishing.adapter.out.publora;
 
 import com.socialhub.platform.observability.ExternalCalls;
+import com.socialhub.publishing.domain.PubloraConnectionInfo;
+import com.socialhub.publishing.domain.PubloraException;
 import com.socialhub.publishing.domain.PubloraGateway;
+import com.socialhub.publishing.domain.PubloraListedPost;
+import com.socialhub.publishing.domain.PubloraMedia;
+import com.socialhub.publishing.domain.PubloraPostState;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
@@ -48,23 +53,23 @@ class HttpPubloraGateway implements PubloraGateway {
     }
 
     @Override
-    public List<Connection> connections(String key) {
+    public List<PubloraConnectionInfo> connections(String key) {
         JsonNode body = calls.call(SYSTEM, "platform-connections", null, () -> send(key, "GET", "/platform-connections", null, null));
-        List<Connection> list = new ArrayList<>();
+        List<PubloraConnectionInfo> list = new ArrayList<>();
         for (JsonNode c : body.path("connections")) {
             String id = c.path("platformId").asString("");
             if (id.isEmpty()) continue;
             int dash = id.indexOf('-');
             String platform = dash > 0 ? id.substring(0, dash) : id;
             boolean usable = !"reconnect_required".equalsIgnoreCase(text(c.path("connectionStatus")));
-            list.add(new Connection(id, platform, text(c.path("username")), text(c.path("displayName")), usable));
+            list.add(new PubloraConnectionInfo(id, platform, text(c.path("username")), text(c.path("displayName")), usable));
         }
         return list;
     }
 
     @Override
     public String schedule(String key, String connectionId, String content, Map<String, Object> platformSettings,
-                           List<Media> media, Instant at, String idempotencyKey) {
+                           List<PubloraMedia> media, Instant at, String idempotencyKey) {
         Map<String, Object> draft = new LinkedHashMap<>();
         draft.put("content", content);
         draft.put("platforms", List.of(connectionId));
@@ -74,7 +79,7 @@ class HttpPubloraGateway implements PubloraGateway {
         String group = created.path("postGroupId").asString("");
         if (group.isEmpty()) throw new PubloraException("Publora no devolvió el identificador de la publicación");
         try {
-            for (Media m : media) upload(key, group, m);
+            for (PubloraMedia m : media) upload(key, group, m);
             Map<String, Object> schedule = new LinkedHashMap<>();
             schedule.put("status", "scheduled");
             schedule.put("scheduledTime", at.toString());
@@ -90,7 +95,7 @@ class HttpPubloraGateway implements PubloraGateway {
         }
     }
 
-    private void upload(String key, String group, Media m) {
+    private void upload(String key, String group, PubloraMedia m) {
         String name = m.file().getFileName().toString();
         Map<String, Object> ask = Map.of("fileName", name, "contentType", m.contentType(),
                 "type", m.video() ? "video" : "image", "postGroupId", group);
@@ -119,8 +124,8 @@ class HttpPubloraGateway implements PubloraGateway {
     }
 
     @Override
-    public List<Listed> list(String key, Instant from, Instant to) {
-        List<Listed> list = new ArrayList<>();
+    public List<PubloraListedPost> list(String key, Instant from, Instant to) {
+        List<PubloraListedPost> list = new ArrayList<>();
         for (int page = 1; page <= 10; page++) {
             String query = "/list-posts?page=" + page + "&limit=100&sortBy=scheduledTime&sortOrder=asc&fromDate="
                     + enc(from.toString()) + "&toDate=" + enc(to.toString());
@@ -142,7 +147,7 @@ class HttpPubloraGateway implements PubloraGateway {
                     if (id == null) continue;
                     String connection = platform != null && !id.startsWith(platform + "-") ? platform + "-" + id : id;
                     String status = text(target.path("status"));
-                    list.add(new Listed(p.path("postGroupId").asString(""), connection, at,
+                    list.add(new PubloraListedPost(p.path("postGroupId").asString(""), connection, at,
                             status != null ? status : p.path("status").asString(""), text(p.path("content"))));
                 }
             }
@@ -152,13 +157,13 @@ class HttpPubloraGateway implements PubloraGateway {
     }
 
     @Override
-    public PostState post(String key, String postGroupId) {
+    public PubloraPostState post(String key, String postGroupId) {
         JsonNode body = calls.call(SYSTEM, "get-post", postGroupId, () -> send(key, "GET", "/get-post/" + enc(postGroupId), null, null));
         String status = body.path("status").asString("");
         JsonNode first = body.path("posts").path(0);
         String error = text(first.path("error"));
         if (error == null) error = text(first.path("errorMessage"));
-        return new PostState(status, text(first.path("postedId")), text(first.path("permalink")), error);
+        return new PubloraPostState(status, text(first.path("postedId")), text(first.path("permalink")), error);
     }
 
     @Override

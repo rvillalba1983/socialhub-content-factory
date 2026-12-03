@@ -7,9 +7,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.socialhub.promotion.PromotionQueries;
+import com.socialhub.publishing.domain.EditorialMemoryKind;
 import com.socialhub.publishing.domain.EditorialMemoryRepository;
-import com.socialhub.publishing.domain.EditorialMemoryRepository.Kind;
-import com.socialhub.publishing.domain.EditorialMemoryRepository.Rejection;
+import com.socialhub.publishing.domain.EditorialRejection;
 import com.socialhub.publishing.domain.PublicationRepository;
 import com.socialhub.publishing.domain.RejectionReason;
 import java.time.Clock;
@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 /** Arreglo I: las cancelaciones de una limpieza masiva no viajan a Claude como «rechazos»; las que tienen motivo propio, sí. */
 class EditorialMemoryRejectionsTest {
 
-    private static Rejection rejection(String id, String note) {
-        return new Rejection("el-delito", "primera", id, Kind.PUBLICATION, RejectionReason.OTHER, note, "Título " + id, "Texto", Instant.now());
+    private static EditorialRejection rejection(String id, String note) {
+        return new EditorialRejection("el-delito", "primera", id, EditorialMemoryKind.PUBLICATION, RejectionReason.OTHER, note, "Título " + id, "Texto", Instant.now());
     }
 
     @Test
@@ -44,7 +44,7 @@ class EditorialMemoryRejectionsTest {
         when(promotions.promotionIdsOf(anyString())).thenReturn(List.of("primera"));
         when(promotions.decisionRefs(anyString())).thenReturn(List.of());
         when(publications.findAll()).thenReturn(List.of());
-        List<Rejection> all = new ArrayList<>();
+        List<EditorialRejection> all = new ArrayList<>();
         for (int i = 0; i < 11; i++) all.add(rejection("limpia-" + i, "Limpieza antes de la prueba de cero"));
         all.add(rejection("real", "Demasiado solemne para una historia"));
         when(memory.rejections(anyString(), anyInt())).thenAnswer(i -> all.stream().limit((int) i.getArgument(1)).toList());

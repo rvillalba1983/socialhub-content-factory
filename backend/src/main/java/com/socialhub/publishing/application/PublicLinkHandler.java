@@ -4,6 +4,7 @@ import com.socialhub.ai.AiTypeHandler;
 import com.socialhub.ai.domain.AiJob;
 import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.publishing.domain.PublicMediaHost;
+import com.socialhub.publishing.domain.PublicMediaItem;
 import com.socialhub.publishing.domain.PublicMediaRepository;
 import com.socialhub.publishing.domain.Publication;
 import java.net.URI;
@@ -107,7 +108,7 @@ class PublicLinkHandler implements AiTypeHandler {
             Optional<String> problem = host.problem(URI.create(e.getValue()));
             if (problem.isPresent()) throw new IllegalArgumentException("El enlace de " + e.getKey() + " no sirve: " + problem.get());
         }
-        String publicationId = media.byFileName(job.inputs().getFirst()).map(PublicMediaRepository.Item::publicationId)
+        String publicationId = media.byFileName(job.inputs().getFirst()).map(PublicMediaItem::publicationId)
                 .orElseThrow(() -> new IllegalArgumentException("Ya no hay imágenes públicas para este encargo"));
         boolean current = engine.job(publicationId)
                 .filter(j -> job.taskId().equals(j.getTaskId()) && "API oficial".equals(j.getRoute())).isPresent();

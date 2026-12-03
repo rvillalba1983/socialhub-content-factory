@@ -5,10 +5,14 @@ import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PublishRouteId;
 import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.InstagramAudio;
+import com.socialhub.publishing.domain.InstagramContainer;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.InstagramGateway;
-import com.socialhub.publishing.domain.InstagramGateway.InstagramException;
+import com.socialhub.publishing.domain.InstagramQuota;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.PublicMediaHost;
+import com.socialhub.publishing.domain.PublicMediaItem;
 import com.socialhub.publishing.domain.PublicMediaRepository;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationFile;
@@ -148,15 +152,15 @@ class InstagramRoute implements PublishRoute {
                 }
             });
         }
-        List<PublicMediaRepository.Item> staged = new ArrayList<>();
+        List<PublicMediaItem> staged = new ArrayList<>();
         try {
             for (Path image : plan.images()) {
                 String name = host.stage(folder, image).orElseThrow(() -> new Problem("no hay dónde dejar las imágenes públicas"));
-                staged.add(new PublicMediaRepository.Item(p.getId(), image.toString(), name, null));
+                staged.add(new PublicMediaItem(p.getId(), image.toString(), name, null));
                 names.add(name);
             }
         } catch (Problem | IllegalArgumentException e) {
-            host.release(folder, staged.stream().map(PublicMediaRepository.Item::fileName).toList());
+            host.release(folder, staged.stream().map(PublicMediaItem::fileName).toList());
             return new Outcome.Failed(e.getMessage());
         }
         String task;
@@ -187,7 +191,7 @@ class InstagramRoute implements PublishRoute {
         SoundAttempt soundOutcome;
         try {
             Plan plan = plan(p);
-            InstagramGateway.Quota quota = instagram.publishingLimit(key, ig);
+            InstagramQuota quota = instagram.publishingLimit(key, ig);
             if (quota.exhausted()) {
                 return new Outcome.Failed("límite de publicaciones por la API agotado (" + quota.used() + " de " + quota.total() + " en 24 h)");
             }
@@ -256,7 +260,7 @@ class InstagramRoute implements PublishRoute {
             var matches = instagram.searchMusic(key, ig, sound.track()).stream()
                     .filter(a -> QualityChecker.normalize(a.title()).replaceAll("[^\\p{L}\\p{N}]", "").equals(wanted))
                     .filter(a -> a.artist() != null && QualityChecker.normalize(a.artist()).contains(SOUND_ARTIST))
-                    .map(InstagramGateway.Audio::id).distinct().toList();
+                    .map(InstagramAudio::id).distinct().toList();
             if (matches.size() != 1) {
                 log.info("Audio API: {} coincidencias para «{}» en la publicación {}; sale sin audio", matches.size(), sound.track(), p.getId());
                 return java.util.Optional.empty();
@@ -274,7 +278,7 @@ class InstagramRoute implements PublishRoute {
      * publicado, o no se puede saber, hay duda; solo si sigue en {@code FINISHED} se sabe que no se publicó.
      */
     private Outcome afterPublishError(String key, String container, InstagramException error) {
-        InstagramGateway.Container state;
+        InstagramContainer state;
         try {
             state = instagram.container(key, container);
         } catch (InstagramException e) {
@@ -334,7 +338,7 @@ class InstagramRoute implements PublishRoute {
         var items = publicMedia.items(p.getId());
         if (items.isEmpty()) return;
         promotions.brandOrdersFolder(promotions.brandOf(p.getPromotionId()))
-                .ifPresent(folder -> host.release(folder, items.stream().map(PublicMediaRepository.Item::fileName).toList()));
+                .ifPresent(folder -> host.release(folder, items.stream().map(PublicMediaItem::fileName).toList()));
         publicMedia.delete(p.getId());
     }
 
@@ -423,7 +427,7 @@ class InstagramRoute implements PublishRoute {
     /** Espera a {@code FINISHED} (con reintentos y tope). {@code ERROR} o {@code EXPIRED}: no se publica. */
     private String finished(String key, String container) {
         for (int i = 0; i < maxPolls; i++) {
-            InstagramGateway.Container state = instagram.container(key, container);
+            InstagramContainer state = instagram.container(key, container);
             switch (state.state()) {
                 case FINISHED, PUBLISHED -> { return container; }
                 case ERROR, EXPIRED -> throw new Problem("Meta no pudo procesar el contenido (" + state.state()

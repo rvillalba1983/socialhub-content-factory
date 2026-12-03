@@ -8,13 +8,15 @@ import com.socialhub.publishing.domain.Citation;
 import com.socialhub.publishing.domain.CitationRepository;
 import com.socialhub.publishing.domain.DuplicateDetector;
 import com.socialhub.publishing.domain.Publication;
-import com.socialhub.publishing.domain.TextLinks;
 import com.socialhub.publishing.domain.PublicationFile;
 import com.socialhub.publishing.domain.PublicationFileRepository;
 import com.socialhub.publishing.domain.PublicationRepository;
 import com.socialhub.publishing.domain.PublicationStatus;
+import com.socialhub.publishing.domain.QualityAcceptance;
 import com.socialhub.publishing.domain.QualityIssue;
 import com.socialhub.publishing.domain.QualityRepository;
+import com.socialhub.publishing.domain.ReviewIssue;
+import com.socialhub.publishing.domain.TextLinks;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -171,13 +173,13 @@ class QualityService implements PublicationQuality {
     /** Guarda los avisos de la revisión de Claude (sustituyen a los de su revisión anterior). */
     @Transactional
     @Override
-    public void applyReview(String publicationId, List<QualityRepository.ReviewIssue> review, String taskId) {
+    public void applyReview(String publicationId, List<ReviewIssue> review, String taskId) {
         find(publicationId);
         quality.replaceReviewIssues(publicationId, review, taskId, clock.instant());
         events.publishEvent(new FactoryChanged("publication", publicationId));
     }
 
-    private static QualityIssue withAcceptance(QualityIssue issue, Map<String, QualityRepository.Acceptance> acceptances) {
+    private static QualityIssue withAcceptance(QualityIssue issue, Map<String, QualityAcceptance> acceptances) {
         var a = acceptances.get(issue.key());
         return a == null ? issue : issue.accepted(a.reason(), a.at());
     }

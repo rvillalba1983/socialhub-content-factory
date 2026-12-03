@@ -15,7 +15,7 @@ import com.socialhub.api.model.InstagramRenewalDto;
 import com.socialhub.api.model.InstagramStatusDto;
 import com.socialhub.publishing.InstagramConnection;
 import com.socialhub.publishing.InstagramOAuth;
-import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.InstagramAccount;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -135,7 +135,7 @@ class InstagramController implements InstagramApi {
         return dto;
     }
 
-    private static InstagramAccountDto toDto(Optional<InstagramAccountRepository.Account> account) {
+    private static InstagramAccountDto toDto(Optional<InstagramAccount> account) {
         var dto = new InstagramAccountDto();
         account.ifPresent(a -> {
             dto.setIgUserId(a.igUserId());

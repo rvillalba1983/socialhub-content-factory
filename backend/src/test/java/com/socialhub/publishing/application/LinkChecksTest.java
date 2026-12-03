@@ -2,7 +2,7 @@ package com.socialhub.publishing.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.socialhub.publishing.domain.LinkProbe;
+import com.socialhub.publishing.domain.LinkState;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,28 +24,28 @@ class LinkChecksTest {
 
     private final MutableClock clock = new MutableClock();
     private final AtomicInteger calls = new AtomicInteger();
-    private final AtomicReference<LinkProbe.State> answer = new AtomicReference<>(LinkProbe.State.OK);
+    private final AtomicReference<LinkState> answer = new AtomicReference<>(LinkState.OK);
     private final LinkChecks checks = new LinkChecks(url -> { calls.incrementAndGet(); return answer.get(); }, clock);
 
     @Test
     void unknownUntilCheckedThenCachedWithoutGoingBackToTheNetwork() {
         assertThat(checks.known("https://a.es")).isEmpty();
-        assertThat(checks.checkNow("https://a.es")).isEqualTo(LinkProbe.State.OK);
-        assertThat(checks.known("https://a.es")).hasValue(LinkProbe.State.OK);
-        assertThat(checks.known("https://a.es")).hasValue(LinkProbe.State.OK);
+        assertThat(checks.checkNow("https://a.es")).isEqualTo(LinkState.OK);
+        assertThat(checks.known("https://a.es")).hasValue(LinkState.OK);
+        assertThat(checks.known("https://a.es")).hasValue(LinkState.OK);
         assertThat(calls.get()).isEqualTo(1);
     }
 
     @Test
     void failuresExpireSoonerThanSuccesses() {
-        answer.set(LinkProbe.State.NOT_RESPONDING);
+        answer.set(LinkState.NOT_RESPONDING);
         checks.checkNow("https://roto.es");
         checks.checkNow("https://ok.es");
-        answer.set(LinkProbe.State.OK);
+        answer.set(LinkState.OK);
         clock.now = clock.now.plus(LinkChecks.FAILED_VALID).plusSeconds(1);
         assertThat(checks.known("https://roto.es")).isEmpty();
         checks.checkNow("https://roto.es");
-        assertThat(checks.known("https://roto.es")).hasValue(LinkProbe.State.OK);
+        assertThat(checks.known("https://roto.es")).hasValue(LinkState.OK);
         clock.now = clock.now.plus(LinkChecks.OK_VALID).plus(Duration.ofSeconds(1));
         assertThat(checks.known("https://ok.es")).isEmpty();
     }
@@ -56,7 +56,7 @@ class LinkChecksTest {
         checks.request("https://a.es", done::countDown);
         checks.request("https://a.es", done::countDown); // ya en marcha o ya hecho: no duplica la llamada si coincide
         done.await(2, TimeUnit.SECONDS);
-        assertThat(checks.known("https://a.es")).hasValue(LinkProbe.State.OK);
+        assertThat(checks.known("https://a.es")).hasValue(LinkState.OK);
         assertThat(calls.get()).isBetween(1, 2);
     }
 }

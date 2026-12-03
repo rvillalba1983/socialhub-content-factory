@@ -9,11 +9,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 @SecondaryPort
 public interface QualityRepository {
 
-    record Acceptance(String reason, Instant at) {}
-
-    record ReviewIssue(String key, String message) {}
-
-    Map<String, Acceptance> acceptances(String publicationId);
+    Map<String, QualityAcceptance> acceptances(String publicationId);
 
     void accept(String publicationId, String key, String reason, Instant at);
 
