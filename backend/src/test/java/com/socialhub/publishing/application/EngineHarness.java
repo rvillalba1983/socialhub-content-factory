@@ -94,6 +94,13 @@ final class EngineHarness {
 
     PublishJob job(String publicationId) { return jobs.find(publicationId).orElseThrow(); }
 
+    /** Cambia un trabajo ya guardado como lo haría otra parte de la aplicación, sin contar como guardado del motor. */
+    void edit(String publicationId, java.util.function.Consumer<PublishJob> change) {
+        PublishJob job = job(publicationId);
+        change.accept(job);
+        jobs.put(job);
+    }
+
     // ------------------------------------------------------------------ Reloj
 
     static final class MutableClock extends Clock {
@@ -128,20 +135,27 @@ final class EngineHarness {
         /** Si no es nulo, listar por estado falla con esto. */
         RuntimeException failOnList;
 
-        @Override public Optional<PublishJob> find(String publicationId) { return Optional.ofNullable(byPublication.get(publicationId)); }
+        /** Como una base de datos: lo guardado es una copia, y lo que se lee también. Quien no guarda, no deja rastro. */
+        static PublishJob copy(PublishJob j) {
+            return new PublishJob(j.getPublicationId(), j.getStatus(), j.getRouteIndex(), j.getRoute(), j.getTaskId(), j.getLateTaskIds(),
+                    j.getExternalId(), j.getUrl(), j.getNextTryAt(), j.getAttempts(), j.getLastError(), j.getManualFile(),
+                    j.getPublishStartedAt(), j.getPreflightAt(), j.getLog(), j.getCreatedAt(), j.getUpdatedAt(), j.getVersion());
+        }
+
+        @Override public Optional<PublishJob> find(String publicationId) { return Optional.ofNullable(byPublication.get(publicationId)).map(InMemoryJobs::copy); }
 
         @Override public List<PublishJob> withStatus(Collection<PublishJob.Status> statuses) {
             if (failOnList != null) throw failOnList;
-            return byPublication.values().stream().filter(j -> statuses.contains(j.getStatus())).collect(Collectors.toList());
+            return byPublication.values().stream().filter(j -> statuses.contains(j.getStatus())).map(InMemoryJobs::copy).collect(Collectors.toList());
         }
 
         @Override public void save(PublishJob job) {
             if (failOnSave != null) throw failOnSave;
             saves++;
-            byPublication.put(job.getPublicationId(), job);
+            byPublication.put(job.getPublicationId(), copy(job));
         }
 
-        void put(PublishJob job) { byPublication.put(job.getPublicationId(), job); }
+        void put(PublishJob job) { byPublication.put(job.getPublicationId(), copy(job)); }
     }
 
     static final class InMemoryPublications implements PublicationRepository {

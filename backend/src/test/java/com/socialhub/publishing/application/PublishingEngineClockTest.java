@@ -172,7 +172,7 @@ class PublishingEngineClockTest {
         h.scheduledIn(Duration.ofDays(3));
         put(Status.HELD, "Publer", 0, null, null, h.clock.instant());
         assertThat(h.engine().tick()).isZero();
-        h.job("p1").hold("Falta la cuenta", h.clock.instant().plusSeconds(60), h.clock.instant());
+        h.edit("p1", j -> j.hold("Falta la cuenta", h.clock.instant().plusSeconds(60), h.clock.instant()));
         assertThat(h.engine().tick()).isZero();
         assertThat(publer.calls).isEmpty();
 
@@ -189,8 +189,8 @@ class PublishingEngineClockTest {
         Route publer = h.route(PublishRouteId.PUBLER);
         publer.schedule = p -> new Outcome.Held("Plan lleno");
         h.scheduledIn(Duration.ofDays(3));
-        PublishJob job = put(Status.HELD, "Publer", 0, null, h.clock.instant(), h.clock.instant());
-        job.hold("Falta la cuenta", h.clock.instant(), h.clock.instant());
+        put(Status.HELD, "Publer", 0, null, h.clock.instant(), h.clock.instant());
+        h.edit("p1", j -> j.hold("Falta la cuenta", h.clock.instant(), h.clock.instant()));
 
         assertThat(h.engine().tick()).isEqualTo(1);
 
@@ -203,8 +203,8 @@ class PublishingEngineClockTest {
     void aHeldJobThatNowSchedulesIsSavedBecauseItChanged() {
         h.route(PublishRouteId.PUBLER);
         h.scheduledIn(Duration.ofDays(3));
-        PublishJob job = put(Status.HELD, "Publer", 0, null, h.clock.instant(), h.clock.instant());
-        job.hold("Falta la cuenta", h.clock.instant(), h.clock.instant());
+        put(Status.HELD, "Publer", 0, null, h.clock.instant(), h.clock.instant());
+        h.edit("p1", j -> j.hold("Falta la cuenta", h.clock.instant(), h.clock.instant()));
         assertThat(h.engine().tick()).isEqualTo(1);
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.SCHEDULED);
     }
@@ -498,7 +498,7 @@ class PublishingEngineClockTest {
     void atTheTimeSocialHubPublishesItselfAndConfirmsWithTheLink() {
         Route official = official(Duration.ofMinutes(5));
         official.publish = p -> new Outcome.Published("ig-1", "https://ig/p/1");
-        PublishJob job = officialJob(h.clock.instant(), null);
+        officialJob(h.clock.instant(), null);
         Publication p = h.publications.byId.get("p1");
         h.clock.advance(Duration.ofMinutes(5));
 
@@ -508,8 +508,8 @@ class PublishingEngineClockTest {
         assertThat(p.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
         assertThat(p.getConfirmation()).isEqualTo("https://ig/p/1");
         assertThat(p.getFlag()).isNull();
-        assertThat(job.getStatus()).isEqualTo(Status.PUBLISHED);
-        assertThat(job.getPublishStartedAt()).isEqualTo(h.clock.instant());
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.PUBLISHED);
+        assertThat(h.job("p1").getPublishStartedAt()).isEqualTo(h.clock.instant());
         assertThat(h.events).hasSize(2);
     }
 

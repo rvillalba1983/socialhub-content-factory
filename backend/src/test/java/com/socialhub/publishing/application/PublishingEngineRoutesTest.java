@@ -553,7 +553,7 @@ class PublishingEngineRoutesTest {
         assertThat(h.publications.saves).isEqualTo(1);
         assertThat(h.events).containsExactly(new FactoryChanged("publication", "p1"));
 
-        h.job("p1").cancel("fuera", h.clock.instant());
+        h.edit("p1", j -> j.cancel("fuera", h.clock.instant()));
         assertThat(h.engine().scheduled("p1", "t-1", "ext", null)).isEqualTo(
                 "Posible duplicado: se programó tarde o ya no hacía falta (t-1). Revisa Publer y bórrala allí si sobra");
     }
@@ -645,7 +645,7 @@ class PublishingEngineRoutesTest {
         assertThat(publora.calls).containsExactly("cleanup", "schedule");
         assertThat(publer.calls).contains("cleanup");
 
-        h.job("p1").cancel("fuera", h.clock.instant());
+        h.edit("p1", j -> j.cancel("fuera", h.clock.instant()));
         h.engine().taskCancelled("p1", "t-1", "otra vez");
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.CANCELLED);
     }
