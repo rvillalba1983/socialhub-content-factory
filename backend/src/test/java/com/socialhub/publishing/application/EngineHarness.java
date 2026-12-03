@@ -123,14 +123,20 @@ final class EngineHarness {
     static final class InMemoryJobs implements PublishJobRepository {
         final Map<String, PublishJob> byPublication = new LinkedHashMap<>();
         int saves;
+        /** Si no es nulo, guardar falla con esto (la base de datos se cayó). */
+        RuntimeException failOnSave;
+        /** Si no es nulo, listar por estado falla con esto. */
+        RuntimeException failOnList;
 
         @Override public Optional<PublishJob> find(String publicationId) { return Optional.ofNullable(byPublication.get(publicationId)); }
 
         @Override public List<PublishJob> withStatus(Collection<PublishJob.Status> statuses) {
+            if (failOnList != null) throw failOnList;
             return byPublication.values().stream().filter(j -> statuses.contains(j.getStatus())).collect(Collectors.toList());
         }
 
         @Override public void save(PublishJob job) {
+            if (failOnSave != null) throw failOnSave;
             saves++;
             byPublication.put(job.getPublicationId(), job);
         }
