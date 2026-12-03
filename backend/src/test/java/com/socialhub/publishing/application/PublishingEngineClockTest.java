@@ -93,6 +93,7 @@ class PublishingEngineClockTest {
     @Test
     void aWorkingJobWaitingForClaudeIsLeftAloneUntilTheLastMomentOfItsRoute() {
         h.route(PublishRouteId.PUBLER).lastBefore = Duration.ofMinutes(30);
+        h.route(PublishRouteId.PUBLORA).lastBefore = Duration.ofMinutes(5);
         h.scheduledIn(Duration.ofHours(2));
         put(Status.WORKING, "Publer", 0, "t-1");
 
@@ -101,11 +102,12 @@ class PublishingEngineClockTest {
 
         // Justo en el último momento (la hora menos 30 minutos) ya no se espera
         h.clock.advance(Duration.ofMinutes(90));
-        h.route(PublishRouteId.PUBLORA);
         assertThat(h.engine().tick()).isEqualTo(1);
         PublishJob job = h.job("p1");
         assertThat(job.isLate("t-1")).isTrue();
         assertThat(job.getLog()).anyMatch(l -> l.endsWith("Publer: Claude no lo hizo a tiempo; se sigue por otra vía"));
+        assertThat(job.getRoute()).isEqualTo("Publora");
+        assertThat(job.getStatus()).isEqualTo(Status.SCHEDULED);
     }
 
     @Test
@@ -205,8 +207,11 @@ class PublishingEngineClockTest {
         h.scheduledIn(Duration.ofDays(3));
         put(Status.HELD, "Publer", 0, null, h.clock.instant(), h.clock.instant());
         h.edit("p1", j -> j.hold("Falta la cuenta", h.clock.instant(), h.clock.instant()));
+        h.publications.byId.get("p1").flag("Retenida: Falta la cuenta");
         assertThat(h.engine().tick()).isEqualTo(1);
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.SCHEDULED);
+        assertThat(h.job("p1").getNextTryAt()).isNull();
+        assertThat(h.publications.byId.get("p1").getFlag()).isNull();
     }
 
     @Test
@@ -304,6 +309,7 @@ class PublishingEngineClockTest {
         assertThat(job.getStatus()).isEqualTo(Status.PUBLISHED);
         assertThat(job.getUrl()).isEqualTo("https://ig/p/1");
         assertThat(publer.calls).containsExactly("check", "cleanup");
+        assertThat(job.getLog()).anyMatch(l -> l.endsWith("Hora de publicación: se comprueba (Publer)"));
     }
 
     @Test
@@ -322,6 +328,7 @@ class PublishingEngineClockTest {
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.FAILED);
         assertThat(h.publications.byId.get("p1").getStatus()).isEqualTo(PublicationStatus.PUBLISH_ERROR);
         assertThat(h.publications.byId.get("p1").getFlag()).isEqualTo("Error de publicación: La red la rechazó");
+        assertThat(h.job("p1").getLog()).anyMatch(l -> l.endsWith("Hora de publicación: se comprueba (Publer)"));
     }
 
     @Test
@@ -329,6 +336,7 @@ class PublishingEngineClockTest {
         checkingScenario(new Outcome.Scheduled("x", null));
         assertThat(h.engine().tick()).isEqualTo(1);
         assertThat(h.job("p1").getLastError()).isEqualTo("Sigue programada en Publer pasada la hora");
+        assertThat(h.job("p1").getLog()).anyMatch(l -> l.endsWith("Hora de publicación: se comprueba (Publer)"));
     }
 
     @Test
@@ -351,6 +359,13 @@ class PublishingEngineClockTest {
             local.clock.advance(Duration.ofMinutes(1));
             assertThat(local.engine().tick()).isEqualTo(1);
             assertThat(publer.calls).containsExactly("check", "check");
+
+            // Y cada comprobación vuelve a contar sus 5 minutos desde ella misma
+            local.clock.advance(Duration.ofMinutes(4));
+            assertThat(local.engine().tick()).as(outcome + " (tercera)").isZero();
+            local.clock.advance(Duration.ofMinutes(1));
+            assertThat(local.engine().tick()).isEqualTo(1);
+            assertThat(publer.calls).containsExactly("check", "check", "check");
         }
     }
 
@@ -617,6 +632,7 @@ class PublishingEngineClockTest {
                 + "antes de volver a programarla");
         assertThat(p.getStatus()).isEqualTo(PublicationStatus.PUBLISH_ERROR);
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.FAILED);
+        assertThat(official.calls).containsExactly("publish", "cleanup");
     }
 
     @Test
@@ -654,6 +670,11 @@ class PublishingEngineClockTest {
         assertThat(p.getFlag()).startsWith("Revisar antes de reintentar: SocialHub se cerró o se cortó mientras la publicaba por la "
                 + "API oficial: no se sabe si Instagram la publicó. ");
         assertThat(h.job("p1").getStatus()).isEqualTo(Status.FAILED);
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.PUBLISH_ERROR);
+        assertThat(official.calls).containsExactly("cleanup");
+        assertThat(h.events).containsExactly(new FactoryChanged("publication", "p1"));
+        assertThat(h.jobs.saves).isEqualTo(1);
+        assertThat(h.publications.saves).isEqualTo(1);
     }
 
     @Test
@@ -664,5 +685,99 @@ class PublishingEngineClockTest {
         // No hay ninguna vía registrada: ni el reloj oficial ni el normal hacen nada con una programada sin vía
         assertThat(h.engine().tick()).isEqualTo(1);
         assertThat(h.publications.byId.get("p1").getStatus()).isEqualTo(PublicationStatus.PUBLISHING);
+    }
+
+    // ------------------------------------------------------------------ Lo que se ve desde fuera del motor
+
+    @Test
+    void theJobOfAPublicationCanBeLookedUp() {
+        h.route(PublishRouteId.PUBLER);
+        put(Status.WORKING, null, 0, null);
+        assertThat(h.engine().job("p1")).isPresent();
+        assertThat(h.engine().job("p1").get().getStatus()).isEqualTo(Status.WORKING);
+        assertThat(h.engine().job("zz")).isEmpty();
+    }
+
+    @Test
+    void aHeldOneCanBeSentBackToTheFirstRoute() {
+        Route publer = h.route(PublishRouteId.PUBLER);
+        h.route(PublishRouteId.PUBLORA);
+        h.scheduledIn(Duration.ofDays(3));
+        put(Status.HELD, "Publora", 1, null, h.clock.instant(), h.clock.instant());
+
+        assertThat(h.engine().moveHeld("p1", PublishRouteId.PUBLER)).isTrue();
+
+        assertThat(h.job("p1").getRoute()).isEqualTo("Publer");
+        assertThat(publer.calls).containsExactly("schedule");
+    }
+
+    @Test
+    void whenAnOrderFailsTheScreenIsToldWhetherTheJobWasWorkingOrChecking() {
+        h.route(PublishRouteId.PUBLER);
+        h.route(PublishRouteId.PUBLORA);
+        h.scheduledIn(Duration.ofDays(3));
+        put(Status.WORKING, "Publer", 0, "t-1");
+        h.engine().routeFailed("p1", "t-1", "no pudo");
+        assertThat(h.events).containsExactly(new FactoryChanged("publication", "p1"));
+        assertThat(h.jobs.saves).isEqualTo(1);
+        assertThat(h.publications.saves).isEqualTo(1);
+    }
+
+    @Test
+    void ifTheCheckOrderFailsBeforeTheHourWasMarkedItStillEndsInAnError() {
+        h.route(PublishRouteId.PUBLER);
+        Publication p = h.scheduledIn(Duration.ofDays(3));
+        put(Status.CHECKING, "Publer", 0, "t-1");
+
+        h.engine().routeFailed("p1", "t-1", "sin respuesta");
+
+        assertThat(p.getStatus()).isEqualTo(PublicationStatus.PUBLISH_ERROR);
+        assertThat(p.getFlag()).isEqualTo("Error de publicación: No se pudo comprobar: sin respuesta");
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.FAILED);
+    }
+
+    @Test
+    void anAnswerToACheckIsSavedAndAnnounced() {
+        Route publer = h.route(PublishRouteId.PUBLER);
+        h.publicationAt(Duration.ofMinutes(-20), PublicationStatus.PUBLISHING);
+        put(Status.CHECKING, "Publer", 0, "t-1");
+
+        h.engine().checked("p1", "t-1", true, "ig-1", "https://ig/p/1", "");
+
+        assertThat(h.events).containsExactly(new FactoryChanged("publication", "p1"));
+        assertThat(h.jobs.saves).isEqualTo(1);
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.PUBLISHED);
+        assertThat(publer.calls).containsExactly("cleanup");
+    }
+
+    // ------------------------------------------------------------------ Cuándo se da por no recogido el encargo de enlaces
+
+    @Test
+    void withoutAUrgencyFromTheOrderItIsWorkedOutFromTheLastMomentAndAFarDeadlineWaitsForTheNightPass() {
+        h.route(PublishRouteId.OFFICIAL);
+        h.route(PublishRouteId.PUBLER);
+        h.scheduledIn(Duration.ofDays(3));
+        h.orders.urgent = Optional.empty();
+        put(Status.WORKING, "API oficial", 0, "t-1");
+        // 16:30 en Madrid: la pasada de las 15:30 no hace los encargos que no son urgentes, y la completa es a las 20:30
+        h.clock.advance(Duration.ofHours(5).plusMinutes(30));
+        assertThat(h.engine().tick()).isZero();
+        // Pasada la completa y su margen (21:00) ya se da por no recogido
+        h.clock.advance(Duration.ofHours(4).plusMinutes(31));
+        assertThat(h.engine().tick()).isEqualTo(1);
+    }
+
+    @Test
+    void withoutAUrgencyFromTheOrderANearDeadlineCountsThePassOfThatAfternoon() {
+        Route official = h.route(PublishRouteId.OFFICIAL);
+        official.lastBefore = Duration.ofMinutes(30);
+        h.route(PublishRouteId.PUBLER);
+        Publication p = h.scheduledIn(Duration.ofHours(8).plusMinutes(30));
+        h.orders.urgent = Optional.empty();
+        put(Status.WORKING, "API oficial", 0, "t-1");
+        // 16:30 en Madrid: el encargo es urgente (no llega a la pasada de las 20:30), así que la de las 15:30 ya lo debía recoger
+        h.clock.advance(Duration.ofHours(5).plusMinutes(30));
+        assertThat(h.engine().tick()).isEqualTo(1);
+        assertThat(p.getFlag()).isEqualTo("API oficial: Claude no ha recogido el encargo de los enlaces públicos: se sigue por otra vía");
     }
 }
