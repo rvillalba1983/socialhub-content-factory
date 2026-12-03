@@ -30,7 +30,7 @@ Las fases 0 a 12 están hechas y en `main`:
 
 **Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura) cerrado y en `main`: 2a PR #105 y 2b PR #106 (3 dic). Siguiente: bloque 3 (calidad de las pruebas).
 
-**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): medir cada PR con PIT por clase, antes y después (decisión 122). 3a (estados: `Task`, `Publication`, `PublicationOutcome`) hecho en la rama `fase-15-pruebas-estados` (PR #107): PIT de 55 / 62 / 63 % a 100 / 100 / 100 %, sin tocar código de producción. Siguiente: 3b (publicación). Leer `docs/fase-15.md` y las decisiones 106 a 122.
+**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): medir cada PR con PIT por clase, antes y después (decisión 122). 3a (estados: `Task`, `Publication`, `PublicationOutcome`) hecho en la rama `fase-15-pruebas-estados` (PR #107): PIT de 55 / 62 / 63 % a 100 / 100 / 100 %, sin tocar código de producción. 3a mergeada con `d4b1fe7`. 3b-1 (`PublishJob` y `PublishingEngine`) en la rama `fase-15-pruebas-publicacion`: PIT del motor de 19 % a 99 % y de `PublishJob` a 100 %, sin tocar código de producción. Siguiente: 3b-2 (`InstagramRoute`, `PubloraRoute`, `PublishingService`). Leer `docs/fase-15.md` y las decisiones 106 a 122.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
