@@ -50,4 +50,12 @@ class PublicationSoundTest {
             assertThatThrownBy(() -> at(locked).setSound(PublicationSound.NONE)).isInstanceOf(DomainException.class);
         }
     }
+
+    @Test
+    void theTrackNameHasALimitOfExactlyTwoHundredCharacters() {
+        String limit = "x".repeat(PublicationSound.MAX_TRACK);
+        assertThat(PublicationSound.of("litoques_track", limit).track()).isEqualTo(limit);
+        assertThatThrownBy(() -> PublicationSound.of("litoques_track", limit + "x"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("supera los 200 caracteres");
+    }
 }

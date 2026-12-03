@@ -1,6 +1,6 @@
 # SocialHub · estado actual (para retomar)
 
-Última actualización: 3 dic 2026 (fase 15: bloque 1 hecho y en `main`, PR #104; bloque 2a hecho y en `main`, PR #105; bloque 2b hecho en código, PR #106 pendiente de CI y permiso de Raúl). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
+Última actualización: 3 dic 2026 (fase 15: bloque 1 hecho y en `main`, PR #104; bloque 2a hecho y en `main`, PR #105; bloque 2b hecho y en `main`, PR #106; bloque 2 cerrado, bloque 3 siguiente). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
 
 **Orden de trabajo (Raúl, 22 nov):** pruebas de la fase 12 (en curso) → fase 13 entera, con la lista de pendientes como bloque 8 → prueba de cero. **No hay fase 14** (se fusionó en la 13 el 22 nov, ~23:00).
 
@@ -24,13 +24,13 @@ Las fases 0 a 12 están hechas y en `main`:
 | 12 · Todo lo pendiente | `fase-12.md` | ✅ Código hecho y en `main` (PR #36 a #78). Pruebas de uso en curso; falta la «prueba de cero» con Raúl |
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
-| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **En curso.** Bloque 1 (medición fiable) hecho y en `main` (PR #104, 3 dic). Bloque 2a (arquitectura, tipos anidados de puertos secundarios) hecho y en `main` (PR #105, 3 dic, `ce36260`). 2b (fugas) en la PR #106, pendiente de CI y del permiso de Raúl |
+| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **En curso.** Bloque 1 (medición fiable) hecho y en `main` (PR #104, 3 dic). Bloque 2a (arquitectura, tipos anidados de puertos secundarios) hecho y en `main` (PR #105, 3 dic, `ce36260`). 2b (fugas) hecho y en `main` (PR #106, 3 dic, `4279978`). **Bloque 2 cerrado** |
 
 ## Fase 15 · Calidad
 
-**Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura): 2a hecho y en `main` (PR #105); 2b en la PR #106, pendiente de CI y del permiso de Raúl.
+**Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura) cerrado y en `main`: 2a PR #105 y 2b PR #106 (3 dic). Siguiente: bloque 3 (calidad de las pruebas).
 
-**Cómo retomar:** PR #106 (rama `fase-15-arquitectura-fugas`): ver su CI y el permiso de Raúl; después, bloque 3 (preguntar a Raúl cómo medir el avance de PIT). Leer `docs/fase-15.md` y las decisiones 106 a 121.
+**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): medir cada PR con PIT por clase, antes y después (decisión 122). 3a (estados: `Task`, `Publication`, `PublicationOutcome`) hecho en la rama `fase-15-pruebas-estados` (PR #107): PIT de 55 / 62 / 63 % a 100 / 100 / 100 %, sin tocar código de producción. Siguiente: 3b (publicación). Leer `docs/fase-15.md` y las decisiones 106 a 122.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
@@ -41,7 +41,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
 - Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
-**Pendiente de Raúl:** cómo medir el avance de PIT en el bloque 3 (única pregunta abierta).
+**Pendiente de Raúl:** nada abierto en la fase 15 (el 3 dic eligió cómo medir PIT en el bloque 3, decisión 122).
 
 ## Fase 12: cerrada en código
 
