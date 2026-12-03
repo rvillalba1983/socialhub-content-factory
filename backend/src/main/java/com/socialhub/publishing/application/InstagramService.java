@@ -6,9 +6,11 @@ import com.socialhub.platform.AppModeHolder;
 import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.InstagramConnection;
+import com.socialhub.publishing.domain.InstagramAccount;
+import com.socialhub.publishing.domain.InstagramAccountInfo;
 import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.InstagramGateway;
-import com.socialhub.publishing.domain.InstagramGateway.InstagramException;
 import com.socialhub.publishing.domain.SecretStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,7 +156,7 @@ class InstagramService implements InstagramConnection {
     @Override
     public void assignDetected(String brandId, String igUserId, String username) {
         promotions.requireBrand(brandId);
-        accounts.save(brandId, new InstagramAccountRepository.Account(igUserId, username));
+        accounts.save(brandId, new InstagramAccount(igUserId, username));
         last = null;
         changed(brandId);
     }
@@ -168,7 +170,7 @@ class InstagramService implements InstagramConnection {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<InstagramAccountRepository.Account> account(String brandId) {
+    public Optional<InstagramAccount> account(String brandId) {
         promotions.requireBrand(brandId);
         return accounts.account(brandId);
     }
@@ -176,7 +178,7 @@ class InstagramService implements InstagramConnection {
     /** Valida el identificador con Meta (GET /{ig-id}?fields=id,username) y guarda el @usuario. Vacío: quita la cuenta. */
     @Transactional
     @Override
-    public Optional<InstagramAccountRepository.Account> saveAccount(String brandId, String igUserId) {
+    public Optional<InstagramAccount> saveAccount(String brandId, String igUserId) {
         promotions.requireBrand(brandId);
         String id = igUserId.strip();
         if (id.isEmpty()) {
@@ -189,13 +191,13 @@ class InstagramService implements InstagramConnection {
         }
         String key = credentials.activeToken()
                 .orElseThrow(() -> new IllegalArgumentException("Primero conecta con Instagram o pega la clave de Meta en «Agentes y herramientas» › Instagram · API oficial"));
-        InstagramGateway.Account found;
+        InstagramAccountInfo found;
         try {
             found = instagram.account(key, id);
         } catch (InstagramException e) {
             throw new IllegalArgumentException("No se ha guardado: " + e.getMessage());
         }
-        var account = new InstagramAccountRepository.Account(id, found.username());
+        var account = new InstagramAccount(id, found.username());
         accounts.save(brandId, account);
         last = null;
         changed(brandId);

@@ -12,10 +12,12 @@ import static org.mockito.Mockito.when;
 
 import com.socialhub.ai.AiOrders;
 import com.socialhub.ai.domain.AiRequestType;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.InstagramGateway;
-import com.socialhub.publishing.domain.InstagramGateway.InstagramException;
+import com.socialhub.publishing.domain.InstagramMediaInsights;
+import com.socialhub.publishing.domain.MetricsEntry;
 import com.socialhub.publishing.domain.MetricsRepository;
-import com.socialhub.publishing.domain.MetricsRepository.Metrics;
+import com.socialhub.publishing.domain.MetricsStatus;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationRepository;
@@ -53,7 +55,7 @@ class PublicationMetricsApiTest {
     AiOrders orders = mock(AiOrders.class);
     InstagramGateway instagram = mock(InstagramGateway.class);
     InstagramCredentials credentials = mock(InstagramCredentials.class);
-    List<Metrics> saved = new ArrayList<>();
+    List<MetricsEntry> saved = new ArrayList<>();
     List<Publication> all = new ArrayList<>();
     PublicationMetrics service;
 
@@ -83,13 +85,13 @@ class PublicationMetricsApiTest {
     void anOfficialApiPostIsReadDirectlyAndNothingIsAskedOfClaude() {
         published("p1", Platform.INSTAGRAM, "API oficial", "m-1");
         when(instagram.mediaInsights("EAAB.clave-de-prueba", "m-1"))
-                .thenReturn(new InstagramGateway.MediaInsights(1200L, 800L, 64L, null, 9L, 3L));
+                .thenReturn(new InstagramMediaInsights(1200L, 800L, 64L, null, 9L, 3L));
 
         assertThat(service.requestDue()).as("ningún encargo").isZero();
 
         verify(orders, never()).submitInternal(anyString(), any(), anyString(), anyString(), anyList());
-        Metrics m = saved.getLast();
-        assertThat(m.status()).isEqualTo(MetricsRepository.Status.DONE);
+        MetricsEntry m = saved.getLast();
+        assertThat(m.status()).isEqualTo(MetricsStatus.DONE);
         assertThat(m.views()).isEqualTo(1200L);
         assertThat(m.reach()).isEqualTo(800L);
         assertThat(m.comments()).as("lo que Meta no devuelve queda sin dato").isNull();
@@ -108,8 +110,8 @@ class PublicationMetricsApiTest {
         ArgumentCaptor<List<String>> inputs = ArgumentCaptor.forClass(List.class);
         verify(orders).submitInternal(eq("promo"), eq(AiRequestType.METRICS_READ), anyString(), anyString(), inputs.capture());
         assertThat(inputs.getValue()).containsExactly("p1");
-        Metrics m = saved.getLast();
-        assertThat(m.status()).isEqualTo(MetricsRepository.Status.REQUESTED);
+        MetricsEntry m = saved.getLast();
+        assertThat(m.status()).isEqualTo(MetricsStatus.REQUESTED);
         assertThat(m.note()).startsWith(PublicationMetrics.API_FAILED).contains("la clave no tiene permiso").contains("Chrome");
         assertThat(m.note()).doesNotContain("EAAB");
     }
@@ -133,9 +135,9 @@ class PublicationMetricsApiTest {
         assertThat(service.requestDue()).isEqualTo(1);
 
         verify(instagram, never()).mediaInsights(anyString(), anyString());
-        assertThat(saved).extracting(Metrics::publicationId).containsExactlyInAnyOrder("tt", "pu");
+        assertThat(saved).extracting(MetricsEntry::publicationId).containsExactlyInAnyOrder("tt", "pu");
         assertThat(saved).allSatisfy(m -> {
-            assertThat(m.status()).isEqualTo(MetricsRepository.Status.REQUESTED);
+            assertThat(m.status()).isEqualTo(MetricsStatus.REQUESTED);
             assertThat(m.note()).isNull();
         });
     }

@@ -1,7 +1,7 @@
 package com.socialhub.publishing;
 
 import com.socialhub.publishing.domain.QualityIssue;
-import com.socialhub.publishing.domain.QualityRepository;
+import com.socialhub.publishing.domain.ReviewIssue;
 import java.util.List;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
@@ -23,5 +23,5 @@ public interface PublicationQuality {
     void invalidateAcceptances(String publicationId);
 
     /** Guarda los avisos de la revisión de Claude (sustituyen a los de su revisión anterior). */
-    void applyReview(String publicationId, List<QualityRepository.ReviewIssue> review, String taskId);
+    void applyReview(String publicationId, List<ReviewIssue> review, String taskId);
 }

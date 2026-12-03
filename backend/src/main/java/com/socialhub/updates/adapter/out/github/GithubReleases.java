@@ -3,6 +3,7 @@ package com.socialhub.updates.adapter.out.github;
 import com.socialhub.platform.observability.ExternalCalls;
 import com.socialhub.updates.domain.Release;
 import com.socialhub.updates.domain.ReleaseSource;
+import com.socialhub.updates.domain.ReleaseSourceUnavailable;
 import com.socialhub.updates.domain.Versions;
 import java.io.IOException;
 import java.net.ProxySelector;
@@ -51,9 +52,9 @@ class GithubReleases implements ReleaseSource {
                     .header("Accept", "application/vnd.github+json").header("User-Agent", "SocialHub").GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 404) return List.of();
-            if (response.statusCode() / 100 != 2) throw new Unavailable("GitHub respondió " + response.statusCode());
+            if (response.statusCode() / 100 != 2) throw new ReleaseSourceUnavailable("GitHub respondió " + response.statusCode());
             JsonNode body = json.readTree(response.body());
-            if (!body.isArray()) throw new Unavailable("GitHub devolvió algo que no es una lista");
+            if (!body.isArray()) throw new ReleaseSourceUnavailable("GitHub devolvió algo que no es una lista");
             List<Release> out = new ArrayList<>();
             for (JsonNode r : body) {
                 if (r.path("draft").asBoolean(false)) continue;
@@ -71,12 +72,12 @@ class GithubReleases implements ReleaseSource {
             }
             return out;
         } catch (IOException e) {
-            throw new Unavailable("sin conexión con GitHub: " + e.getMessage());
+            throw new ReleaseSourceUnavailable("sin conexión con GitHub: " + e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new Unavailable("comprobación interrumpida");
+            throw new ReleaseSourceUnavailable("comprobación interrumpida");
         } catch (JacksonException | IllegalArgumentException e) {
-            throw new Unavailable("respuesta de GitHub no válida");
+            throw new ReleaseSourceUnavailable("respuesta de GitHub no válida");
         }
     }
 }

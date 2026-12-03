@@ -1,10 +1,12 @@
 package com.socialhub.publishing.application;
 
 import com.socialhub.ai.AiContextProvider;
-import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.promotion.PromotionQueries.DecisionRef;
+import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.EditorialMemory;
+import com.socialhub.publishing.domain.EditorialMemoryKind;
 import com.socialhub.publishing.domain.EditorialMemoryRepository;
+import com.socialhub.publishing.domain.EditorialRejection;
 import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationRepository;
 import com.socialhub.publishing.domain.PublicationStatus;
@@ -59,7 +61,7 @@ class EditorialMemoryService implements EditorialMemory, AiContextProvider {
     @Transactional(readOnly = true)
     public Map<String, Object> context(String promotionId, String brandId) {
         Snapshot s = snapshot(brandId);
-        List<EditorialMemoryRepository.Rejection> rejections = memory.rejections(brandId, LIMIT * 5).stream()
+        List<EditorialRejection> rejections = memory.rejections(brandId, LIMIT * 5).stream()
                 .filter(r -> !massCleanup(r)).limit(LIMIT).toList();
         if (s.decisions().isEmpty() && rejections.isEmpty() && s.corrections().isEmpty() && s.published().isEmpty()) {
             return Map.of();
@@ -79,7 +81,7 @@ class EditorialMemoryService implements EditorialMemory, AiContextProvider {
         // Las cancelaciones de una limpieza masiva no son una opinión editorial: no viajan a Claude (decisión 18, arreglo I)
         m.put("rejections", rejections.stream().map(r -> {
             Map<String, Object> x = new LinkedHashMap<>();
-            x.put("what", r.kind() == EditorialMemoryRepository.Kind.TEXT ? "texto descartado" : "publicación cancelada");
+            x.put("what", r.kind() == EditorialMemoryKind.TEXT ? "texto descartado" : "publicación cancelada");
             x.put("title", r.title());
             x.put("reason", r.reason().label());
             if (r.note() != null) x.put("note", r.note());
@@ -98,7 +100,7 @@ class EditorialMemoryService implements EditorialMemory, AiContextProvider {
     }
 
     /** Una cancelación de limpieza masiva («Limpieza antes de la prueba de cero…»): se reconoce por la nota. Las que tienen motivo propio, no. */
-    static boolean massCleanup(EditorialMemoryRepository.Rejection r) {
+    static boolean massCleanup(EditorialRejection r) {
         if (r.note() == null) return false;
         String note = java.text.Normalizer.normalize(r.note(), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                 .toLowerCase(java.util.Locale.ROOT).strip();

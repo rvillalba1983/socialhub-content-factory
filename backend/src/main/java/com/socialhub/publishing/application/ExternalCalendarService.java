@@ -8,18 +8,21 @@ import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.ExternalCalendar;
 import com.socialhub.publishing.PublishRouteId;
+import com.socialhub.publishing.domain.ExternalCalendarItem;
 import com.socialhub.publishing.domain.ExternalCalendarRepository;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Item;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Source;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.State;
-import com.socialhub.publishing.domain.ExternalCalendarRepository.Status;
+import com.socialhub.publishing.domain.ExternalCalendarSource;
+import com.socialhub.publishing.domain.ExternalCalendarState;
+import com.socialhub.publishing.domain.ExternalCalendarStatus;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.PublicationRepository;
 import com.socialhub.publishing.domain.PublicationStatus;
 import com.socialhub.publishing.domain.PublishJob;
 import com.socialhub.publishing.domain.PublishJobRepository;
+import com.socialhub.publishing.domain.PubloraAccount;
 import com.socialhub.publishing.domain.PubloraAccountRepository;
+import com.socialhub.publishing.domain.PubloraException;
 import com.socialhub.publishing.domain.PubloraGateway;
+import com.socialhub.publishing.domain.PubloraListedPost;
 import com.socialhub.publishing.domain.SecretStore;
 import java.time.Clock;
 import java.time.Duration;
@@ -102,7 +105,7 @@ class ExternalCalendarService implements ExternalCalendar {
     @Override
     public List<Map<String, Object>> forAi(String promotionId, LocalDate from, LocalDate to) {
         List<Map<String, Object>> list = new ArrayList<>();
-        for (Item i : view(promotionId, from, to).items()) {
+        for (ExternalCalendarItem i : view(promotionId, from, to).items()) {
             if (i.publicationId() != null) continue;
             Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("source", i.source().label());
@@ -131,7 +134,7 @@ class ExternalCalendarService implements ExternalCalendar {
     void tick() {
         Instant now = clock.instant();
         for (String brand : promotions.brandIds()) {
-            boolean publoraDue = calendar.state(brand, Source.PUBLORA).map(State::syncedAt)
+            boolean publoraDue = calendar.state(brand, ExternalCalendarSource.PUBLORA).map(ExternalCalendarState::syncedAt)
                     .map(at -> !now.isBefore(at.plus(Duration.ofHours(1)))).orElse(true);
             if (publoraDue && !accounts.accounts(brand).isEmpty() && secrets.get(PubloraRoute.KEY).isPresent()) {
                 syncPublora(brand);
@@ -146,7 +149,7 @@ class ExternalCalendarService implements ExternalCalendar {
         Instant from = now.minus(PAST);
         Instant to = now.plus(FUTURE);
         String key = secrets.get(PubloraRoute.KEY).orElse(null);
-        List<PubloraAccountRepository.Account> chosen = accounts.accounts(brand);
+        List<PubloraAccount> chosen = accounts.accounts(brand);
         if (key == null || chosen.isEmpty()) return;
         try {
             Map<String, Platform> byConnection = new HashMap<>();
@@ -158,29 +161,29 @@ class ExternalCalendarService implements ExternalCalendar {
                     ours.put(job.getExternalId(), job.getPublicationId());
                 }
             }
-            List<Item> items = new ArrayList<>();
-            for (PubloraGateway.Listed l : publora.list(key, from, to)) {
+            List<ExternalCalendarItem> items = new ArrayList<>();
+            for (PubloraListedPost l : publora.list(key, from, to)) {
                 Platform platform = byConnection.get(l.connectionId());
                 if (platform == null) continue;
-                Status status = switch (l.status().toLowerCase(Locale.ROOT)) {
-                    case "published" -> Status.PUBLISHED;
-                    case "failed", "partially_published" -> Status.FAILED;
+                ExternalCalendarStatus status = switch (l.status().toLowerCase(Locale.ROOT)) {
+                    case "published" -> ExternalCalendarStatus.PUBLISHED;
+                    case "failed", "partially_published" -> ExternalCalendarStatus.FAILED;
                     case "draft" -> null;
-                    default -> Status.SCHEDULED;
+                    default -> ExternalCalendarStatus.SCHEDULED;
                 };
                 if (status == null) continue;
-                items.add(new Item(Source.PUBLORA, platform, l.at(), status, l.content(), null, l.postGroupId(),
+                items.add(new ExternalCalendarItem(ExternalCalendarSource.PUBLORA, platform, l.at(), status, l.content(), null, l.postGroupId(),
                         ours.get(l.postGroupId())));
             }
             transactions.executeWithoutResult(s -> {
-                calendar.replace(brand, Source.PUBLORA, from, to, items, now);
-                calendar.saveState(brand, new State(Source.PUBLORA, null, null, now, null));
+                calendar.replace(brand, ExternalCalendarSource.PUBLORA, from, to, items, now);
+                calendar.saveState(brand, new ExternalCalendarState(ExternalCalendarSource.PUBLORA, null, null, now, null));
             });
             events.publishEvent(new FactoryChanged("calendar", brand));
-        } catch (PubloraGateway.PubloraException e) {
-            State before = calendar.state(brand, Source.PUBLORA).orElse(null);
+        } catch (PubloraException e) {
+            ExternalCalendarState before = calendar.state(brand, ExternalCalendarSource.PUBLORA).orElse(null);
             transactions.executeWithoutResult(s -> calendar.saveState(brand,
-                    new State(Source.PUBLORA, null, null, before == null ? null : before.syncedAt(), e.getMessage())));
+                    new ExternalCalendarState(ExternalCalendarSource.PUBLORA, null, null, before == null ? null : before.syncedAt(), e.getMessage())));
         }
     }
 
@@ -189,7 +192,7 @@ class ExternalCalendarService implements ExternalCalendar {
         ZonedDateTime now = ZonedDateTime.now(clock).withZoneSameInstant(MADRID);
         LocalDate today = now.toLocalDate();
         if (now.toLocalTime().isBefore(DAILY_FROM)) return;
-        State state = calendar.state(brand, Source.PUBLER).orElse(null);
+        ExternalCalendarState state = calendar.state(brand, ExternalCalendarSource.PUBLER).orElse(null);
         if (state != null && today.equals(state.requestedOn())) return;
         String promotion = activePromotion(brand, today);
         if (promotion == null) return;
@@ -199,7 +202,7 @@ class ExternalCalendarService implements ExternalCalendar {
                     "Mira lo programado en Publer en los próximos " + PUBLER_DAYS + " días y lo publicado en los perfiles de la marca "
                             + "en las últimas dos semanas, y devuélvelo para el calendario de SocialHub.",
                     List.of(today.toString()));
-            calendar.saveState(brand, new State(Source.PUBLER, today, task,
+            calendar.saveState(brand, new ExternalCalendarState(ExternalCalendarSource.PUBLER, today, task,
                     state == null ? null : state.syncedAt(), state == null ? null : state.error()));
         });
         log.info("Encargo «Leer calendario» creado para {} ({})", brand, today);
@@ -224,26 +227,26 @@ class ExternalCalendarService implements ExternalCalendar {
     }
 
     /** Guarda lo que trajo Claude (dentro de la transacción del lector de resultados). */
-    void applyRead(String promotionId, LocalDate day, List<Item> publer, List<Item> network) {
+    void applyRead(String promotionId, LocalDate day, List<ExternalCalendarItem> publer, List<ExternalCalendarItem> network) {
         String brand = promotions.brandOf(promotionId);
         Instant now = clock.instant();
         Instant[] p = publerWindow(day);
         Instant[] n = networkWindow(day);
-        calendar.replace(brand, Source.PUBLER, p[0], p[1], publer, now);
-        calendar.replace(brand, Source.NETWORK, n[0], n[1], network, now);
+        calendar.replace(brand, ExternalCalendarSource.PUBLER, p[0], p[1], publer, now);
+        calendar.replace(brand, ExternalCalendarSource.NETWORK, n[0], n[1], network, now);
         network.stream()
-                .filter(i -> i.status() == Status.PUBLISHED && i.publicationId() != null)
+                .filter(i -> i.status() == ExternalCalendarStatus.PUBLISHED && i.publicationId() != null)
                 .filter(i -> i.url() != null || i.externalId() != null)
                 .forEach(this::publishedDespiteCancel);
-        State before = calendar.state(brand, Source.PUBLER).orElse(null);
-        calendar.saveState(brand, new State(Source.PUBLER, before == null ? day : before.requestedOn(),
+        ExternalCalendarState before = calendar.state(brand, ExternalCalendarSource.PUBLER).orElse(null);
+        calendar.saveState(brand, new ExternalCalendarState(ExternalCalendarSource.PUBLER, before == null ? day : before.requestedOn(),
                 before == null ? null : before.taskId(), now, null));
-        calendar.saveState(brand, new State(Source.NETWORK, null, null, now, null));
+        calendar.saveState(brand, new ExternalCalendarState(ExternalCalendarSource.NETWORK, null, null, now, null));
         events.publishEvent(new FactoryChanged("calendar", brand));
     }
 
     /** Una cancelada que la red tiene publicada (Publer la publicó antes de cancelarla, decisión 34) pasa a Publicada. */
-    private void publishedDespiteCancel(Item item) {
+    private void publishedDespiteCancel(ExternalCalendarItem item) {
         publications.findById(item.publicationId())
                 .filter(p -> p.getStatus() == PublicationStatus.CANCELLED)
                 .ifPresent(p -> {
@@ -255,8 +258,8 @@ class ExternalCalendarService implements ExternalCalendar {
 
     void readFailed(String promotionId, String reason) {
         String brand = promotions.brandOf(promotionId);
-        State before = calendar.state(brand, Source.PUBLER).orElse(null);
-        calendar.saveState(brand, new State(Source.PUBLER, before == null ? null : before.requestedOn(),
+        ExternalCalendarState before = calendar.state(brand, ExternalCalendarSource.PUBLER).orElse(null);
+        calendar.saveState(brand, new ExternalCalendarState(ExternalCalendarSource.PUBLER, before == null ? null : before.requestedOn(),
                 before == null ? null : before.taskId(), before == null ? null : before.syncedAt(), reason));
     }
 }

@@ -1,7 +1,15 @@
 package com.socialhub.publishing.adapter.out.instagram;
 
 import com.socialhub.platform.observability.ExternalCalls;
+import com.socialhub.publishing.domain.InstagramAccountInfo;
+import com.socialhub.publishing.domain.InstagramAudio;
+import com.socialhub.publishing.domain.InstagramContainer;
+import com.socialhub.publishing.domain.InstagramContainerState;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.InstagramGateway;
+import com.socialhub.publishing.domain.InstagramIdentity;
+import com.socialhub.publishing.domain.InstagramMediaInsights;
+import com.socialhub.publishing.domain.InstagramQuota;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
@@ -52,29 +60,29 @@ class HttpInstagramGateway implements InstagramGateway {
     }
 
     @Override
-    public Identity me(String key) {
+    public InstagramIdentity me(String key) {
         JsonNode body = calls.call(SYSTEM, "me", null, () -> get(key, "/me", "id,name"));
-        return new Identity(body.path("id").asString(""), text(body.path("name")));
+        return new InstagramIdentity(body.path("id").asString(""), text(body.path("name")));
     }
 
     @Override
-    public Account account(String key, String igUserId) {
+    public InstagramAccountInfo account(String key, String igUserId) {
         JsonNode body = calls.call(SYSTEM, "account", igUserId, () -> get(key, "/" + enc(igUserId), "id,username"));
         String username = text(body.path("username"));
         if (username == null) {
             throw new InstagramException(InstagramException.Kind.REJECTED, "Meta no devolvió el @usuario de la cuenta " + igUserId);
         }
-        return new Account(body.path("id").asString(igUserId), username);
+        return new InstagramAccountInfo(body.path("id").asString(igUserId), username);
     }
 
     @Override
-    public Quota publishingLimit(String key, String igUserId) {
+    public InstagramQuota publishingLimit(String key, String igUserId) {
         JsonNode body = calls.call(SYSTEM, "content_publishing_limit", igUserId,
                 () -> get(key, "/" + enc(igUserId) + "/content_publishing_limit", "quota_usage,config"));
         JsonNode first = body.path("data").path(0);
         int used = first.path("quota_usage").asInt(0);
         int total = first.path("config").path("quota_total").asInt(100);
-        return new Quota(used, total);
+        return new InstagramQuota(used, total);
     }
 
     @Override
@@ -113,28 +121,28 @@ class HttpInstagramGateway implements InstagramGateway {
     }
 
     @Override
-    public Container container(String key, String containerId) {
+    public InstagramContainer container(String key, String containerId) {
         JsonNode body = calls.call(SYSTEM, "container", containerId, () -> get(key, "/" + enc(containerId), "status_code,status"));
         String code = body.path("status_code").asString("");
-        ContainerState state;
+        InstagramContainerState state;
         try {
-            state = ContainerState.valueOf(code);
+            state = InstagramContainerState.valueOf(code);
         } catch (IllegalArgumentException e) {
-            return new Container(ContainerState.ERROR, "estado desconocido «" + code + "»");
+            return new InstagramContainer(InstagramContainerState.ERROR, "estado desconocido «" + code + "»");
         }
-        return new Container(state, text(body.path("status")));
+        return new InstagramContainer(state, text(body.path("status")));
     }
 
     @Override
-    public java.util.List<Audio> searchMusic(String key, String igUserId, String query) {
+    public java.util.List<InstagramAudio> searchMusic(String key, String igUserId, String query) {
         JsonNode body = calls.call(SYSTEM, "ig_audio", igUserId, () -> send(HttpRequest.newBuilder(URI.create(graphUrl + "/" + version
                 + "/ig_audio?locale=es_ES&audio_type=music&user_id=" + enc(igUserId) + "&search_query=" + enc(query)))
                 .timeout(TIMEOUT).header("Authorization", "OAuth " + key).header("Accept", "application/json").GET().build()));
-        java.util.List<Audio> found = new java.util.ArrayList<>();
+        java.util.List<InstagramAudio> found = new java.util.ArrayList<>();
         for (JsonNode item : body.path("audio")) {
             String id = text(item.path("audio_id"));
             String title = text(item.path("title"));
-            if (id != null && title != null) found.add(new Audio(id, title, text(item.path("display_artist"))));
+            if (id != null && title != null) found.add(new InstagramAudio(id, title, text(item.path("display_artist"))));
         }
         return found;
     }
@@ -159,7 +167,7 @@ class HttpInstagramGateway implements InstagramGateway {
     private static final java.util.List<String> INSIGHTS = java.util.List.of("views", "reach", "saved", "shares");
 
     @Override
-    public MediaInsights mediaInsights(String key, String mediaId) {
+    public InstagramMediaInsights mediaInsights(String key, String mediaId) {
         Map<String, Long> values = new java.util.HashMap<>();
         InstagramException first = null;
         // Una métrica que el tipo de publicación no admite hace fallar toda la petición: si pasa, se piden una a una
@@ -187,7 +195,7 @@ class HttpInstagramGateway implements InstagramGateway {
         if (values.isEmpty()) {
             throw first != null ? first : new InstagramException(InstagramException.Kind.REJECTED, "Meta no devolvió ninguna métrica");
         }
-        return new MediaInsights(values.get("views"), values.get("reach"), values.get("likes"), values.get("comments"),
+        return new InstagramMediaInsights(values.get("views"), values.get("reach"), values.get("likes"), values.get("comments"),
                 values.get("saved"), values.get("shares"));
     }
 

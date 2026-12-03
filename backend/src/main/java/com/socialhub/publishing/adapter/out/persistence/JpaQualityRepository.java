@@ -1,6 +1,8 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
+import com.socialhub.publishing.domain.QualityAcceptance;
 import com.socialhub.publishing.domain.QualityRepository;
+import com.socialhub.publishing.domain.ReviewIssue;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,9 +18,9 @@ class JpaQualityRepository implements QualityRepository {
     private final ReviewIssueJpaRepository reviews;
 
     @Override
-    public Map<String, Acceptance> acceptances(String publicationId) {
-        Map<String, Acceptance> map = new LinkedHashMap<>();
-        acks.findByPublicationId(publicationId).forEach(a -> map.put(a.getIssueKey(), new Acceptance(a.getReason(), a.getAcceptedAt())));
+    public Map<String, QualityAcceptance> acceptances(String publicationId) {
+        Map<String, QualityAcceptance> map = new LinkedHashMap<>();
+        acks.findByPublicationId(publicationId).forEach(a -> map.put(a.getIssueKey(), new QualityAcceptance(a.getReason(), a.getAcceptedAt())));
         return map;
     }
 

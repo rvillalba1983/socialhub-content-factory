@@ -3,15 +3,14 @@ package com.socialhub.pieces.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.socialhub.pieces.ApprovedTemplates;
+import com.socialhub.pieces.ApprovedTemplate;
+import com.socialhub.pieces.TemplateZone;
 import com.socialhub.pieces.adapter.out.svg.BatikSvgRasterizer;
 import com.socialhub.pieces.adapter.out.svg.SvgTemplateRenderer;
 import com.socialhub.pieces.domain.BrandLook;
 import com.socialhub.pieces.domain.PieceBatch;
 import com.socialhub.pieces.domain.PieceFiles;
 import com.socialhub.pieces.domain.PromoSpec;
-import com.socialhub.platform.AppPaths;
-import com.socialhub.platform.SocialHubProperties;
 import com.socialhub.platform.observability.ExternalCalls;
 import com.socialhub.platform.process.SafeProcess;
 import com.socialhub.tools.adapter.out.ffmpeg.FfmpegTool;
@@ -42,7 +41,7 @@ class PieceScenesTest {
     @TempDir Path drive;
     private PieceFiles files;
     private final List<String> log = new ArrayList<>();
-    private List<ApprovedTemplates.Template> kit = List.of();
+    private List<ApprovedTemplate> kit = List.of();
     private PieceGenerator generator;
 
     @BeforeAll
@@ -203,8 +202,8 @@ class PieceScenesTest {
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1080 1920\"><rect y=\"1500\" width=\"1080\" height=\"420\" fill=\"#000000\"/>"
                 + "<rect id=\"caja-titulo\" x=\"60\" y=\"1560\" width=\"960\" height=\"200\" fill=\"none\"/>"
                 + "<text id=\"campo-titulo\" font-family=\"Fira Sans\" font-size=\"60\" fill=\"#FFFFFF\">T</text></svg>";
-        kit = List.of(new ApprovedTemplates.Template("historia-9x16", "historia", "Historia", svg,
-                new ApprovedTemplates.Zone(0, 0, 1080, 1500), List.of("titulo"), List.of(), List.of(), "9:16", 1080, 1920));
+        kit = List.of(new ApprovedTemplate("historia-9x16", "historia", "Historia", svg,
+                new TemplateZone(0, 0, 1080, 1500), List.of("titulo"), List.of(), List.of(), "9:16", 1080, 1920));
         PromoSpec.Scene with = new PromoSpec.Scene("historia-9x16", Map.of("titulo", "Hola"), "material/page 12.png", 2, null);
         Path mp4 = run(video("reel", "con_plantilla", List.of(with, with), null)).pieces().getFirst().files().getFirst();
         assertThat(streams(mp4)).contains("video,1080,1920");

@@ -1,6 +1,6 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
-import com.socialhub.publishing.domain.EditorialMemoryRepository;
+import com.socialhub.publishing.domain.EditorialMemoryKind;
 import com.socialhub.publishing.domain.RejectionReason;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -27,7 +27,7 @@ final class MemoryEntities {
         private String brandId;
         private @Nullable String promotionId;
         private @Nullable String publicationId;
-        @Enumerated(EnumType.STRING) private EditorialMemoryRepository.Kind kind;
+        @Enumerated(EnumType.STRING) private EditorialMemoryKind kind;
         @Enumerated(EnumType.STRING) private RejectionReason reason;
         private @Nullable String note;
         private String title;

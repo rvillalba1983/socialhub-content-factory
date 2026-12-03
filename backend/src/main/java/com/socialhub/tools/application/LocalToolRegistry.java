@@ -3,6 +3,7 @@ package com.socialhub.tools.application;
 import com.socialhub.armory.ArmoryRegistry;
 import com.socialhub.tools.LocalTools;
 import com.socialhub.tools.domain.LocalTool;
+import com.socialhub.tools.domain.ToolCheck;
 import com.socialhub.tools.domain.ToolResult;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,7 @@ class LocalToolRegistry implements LocalTools {
         List<ToolResult> results = new ArrayList<>();
         for (LocalTool tool : tools) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-            LocalTool.Check check = tool.check();
+            ToolCheck check = tool.check();
             armory.registerLocalTool(tool.id(), tool.name(), tool.description(), check.ok(),
                     check.detail() + " · " + tool.license(), tool.capabilities());
             log.accept((check.ok() ? "OK · " : "Error · ") + tool.name() + ": " + check.detail());

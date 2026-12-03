@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.socialhub.platform.observability.ExternalCalls;
-import com.socialhub.publishing.domain.InstagramGateway;
+import com.socialhub.publishing.domain.InstagramException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -92,6 +92,6 @@ class HttpInstagramInsightsTest {
     @Test
     void withoutPermissionItFailsWithTheReasonSoTheCallerCanFallBack() {
         noPermission = true;
-        assertThatThrownBy(() -> gateway.mediaInsights("k", "m-1")).isInstanceOf(InstagramGateway.InstagramException.class);
+        assertThatThrownBy(() -> gateway.mediaInsights("k", "m-1")).isInstanceOf(InstagramException.class);
     }
 }

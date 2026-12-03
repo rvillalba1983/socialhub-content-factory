@@ -3,7 +3,10 @@ package com.socialhub.publishing.application;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.PubloraConnection;
 import com.socialhub.publishing.domain.Platform;
+import com.socialhub.publishing.domain.PubloraAccount;
 import com.socialhub.publishing.domain.PubloraAccountRepository;
+import com.socialhub.publishing.domain.PubloraConnectionInfo;
+import com.socialhub.publishing.domain.PubloraException;
 import com.socialhub.publishing.domain.PubloraGateway;
 import com.socialhub.publishing.domain.SecretStore;
 import java.util.ArrayList;
@@ -35,7 +38,7 @@ class PubloraService implements PubloraConnection {
         if (key == null) return new Status(false, null, List.of(), null);
         try {
             return new Status(true, hint(key), publora.connections(key), null);
-        } catch (PubloraGateway.PubloraException e) {
+        } catch (PubloraException e) {
             return new Status(true, hint(key), List.of(), e.getMessage());
         }
     }
@@ -47,10 +50,10 @@ class PubloraService implements PubloraConnection {
         if (clean.length() < 10 || clean.chars().anyMatch(Character::isWhitespace)) {
             throw new IllegalArgumentException("La clave no tiene buena forma: pégala entera, sin espacios");
         }
-        List<PubloraGateway.Connection> connections;
+        List<PubloraConnectionInfo> connections;
         try {
             connections = publora.connections(clean);
-        } catch (PubloraGateway.PubloraException e) {
+        } catch (PubloraException e) {
             throw new IllegalArgumentException("No se ha guardado: " + e.getMessage());
         }
         secrets.put(PubloraRoute.KEY, clean);
@@ -81,7 +84,7 @@ class PubloraService implements PubloraConnection {
 
     @Transactional(readOnly = true)
     @Override
-    public List<PubloraAccountRepository.Account> accounts(String brandId) {
+    public List<PubloraAccount> accounts(String brandId) {
         promotions.requireBrand(brandId);
         return accounts.accounts(brandId);
     }
@@ -107,20 +110,20 @@ class PubloraService implements PubloraConnection {
     /** Cada cuenta tiene que estar conectada en Publora y ser de su red. */
     @Transactional
     @Override
-    public List<PubloraAccountRepository.Account> saveAccounts(String brandId, List<Choice> choices) {
+    public List<PubloraAccount> saveAccounts(String brandId, List<Choice> choices) {
         promotions.requireBrand(brandId);
         EnumSet<Platform> seen = EnumSet.noneOf(Platform.class);
         for (Choice c : choices) {
             if (!seen.add(c.platform())) throw new IllegalArgumentException("Una sola cuenta por red");
         }
-        List<PubloraAccountRepository.Account> list = new ArrayList<>();
+        List<PubloraAccount> list = new ArrayList<>();
         if (!choices.isEmpty()) {
             String key = secrets.get(PubloraRoute.KEY)
                     .orElseThrow(() -> new IllegalArgumentException("Primero pega la clave de la API de Publora"));
-            List<PubloraGateway.Connection> connections;
+            List<PubloraConnectionInfo> connections;
             try {
                 connections = publora.connections(key);
-            } catch (PubloraGateway.PubloraException e) {
+            } catch (PubloraException e) {
                 throw new IllegalArgumentException("No se pueden comprobar las cuentas: " + e.getMessage());
             }
             for (Choice c : choices) {
@@ -129,7 +132,7 @@ class PubloraService implements PubloraConnection {
                 if (!connection.platform().equals(c.platform().name().toLowerCase(Locale.ROOT))) {
                     throw new IllegalArgumentException("«" + connection.label() + "» no es de " + PubloraRoute.label(c.platform()));
                 }
-                list.add(new PubloraAccountRepository.Account(c.platform(), connection.id(), connection.label()));
+                list.add(new PubloraAccount(c.platform(), connection.id(), connection.label()));
             }
         }
         accounts.replace(brandId, list);

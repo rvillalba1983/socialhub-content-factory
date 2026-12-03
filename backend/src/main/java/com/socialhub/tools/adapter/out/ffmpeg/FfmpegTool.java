@@ -1,11 +1,12 @@
 package com.socialhub.tools.adapter.out.ffmpeg;
 
-import com.socialhub.tools.domain.LocalTool;
-import com.socialhub.tools.domain.VideoProcessor;
-
 import com.socialhub.platform.AppPaths;
 import com.socialhub.platform.process.ProcessFailedException;
 import com.socialhub.platform.process.SafeProcess;
+import com.socialhub.tools.domain.LocalTool;
+import com.socialhub.tools.domain.ToolCheck;
+import com.socialhub.tools.domain.VideoInfo;
+import com.socialhub.tools.domain.VideoProcessor;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -148,16 +149,16 @@ public class FfmpegTool implements LocalTool, VideoProcessor {
     }
 
     @Override
-    public Check check() throws InterruptedException {
+    public ToolCheck check() throws InterruptedException {
         try {
             String output = run("version", List.of("-hide_banner", "-version"), Duration.ofSeconds(30)).output();
             String first = output.lines().findFirst().orElse("FFmpeg").replaceFirst("\\s+Copyright.*$", "");
             boolean h264 = output.contains("--enable-libx264");
-            return new Check(h264, h264 ? first : first + " · sin H.264");
+            return new ToolCheck(h264, h264 ? first : first + " · sin H.264");
         } catch (InterruptedException e) {
             throw e;
         } catch (RuntimeException | LinkageError e) {
-            return new Check(false, "No funciona: " + e.getMessage());
+            return new ToolCheck(false, "No funciona: " + e.getMessage());
         }
     }
 }

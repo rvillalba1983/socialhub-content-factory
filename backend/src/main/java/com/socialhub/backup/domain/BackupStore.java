@@ -1,7 +1,5 @@
 package com.socialhub.backup.domain;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.List;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
@@ -14,12 +12,8 @@ public interface BackupStore {
     List<BackupFile> list(Path folder, boolean local);
 
     /** Escribe una copia. Mientras se escribe tiene otro nombre, así que nunca queda una copia a medias. */
-    void write(Path folder, String name, Writer writer);
+    void write(Path folder, String name, BackupWriter writer);
 
     void delete(Path folder, String name);
 
-    @FunctionalInterface
-    interface Writer {
-        void writeTo(OutputStream out) throws IOException;
-    }
 }

@@ -118,6 +118,7 @@ class ModularityTest {
                             + nested.getEnclosingClass().map(JavaClass::getName).orElse("?") + "; sácalo al dominio como tipo propio"));
                 }
             })
+            .allowEmptyShould(true)
             .because("un registro, enumeración o excepción que el puerto usa en su firma es un tipo del dominio con nombre propio; "
                     + "anidado en el puerto, quien lo usa (aplicación, puertos primarios, controladores) queda atado al puerto de salida");
 

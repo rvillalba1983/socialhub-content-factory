@@ -1,6 +1,8 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
-import com.socialhub.publishing.domain.ExternalCalendarRepository;
+import com.socialhub.publishing.domain.ExternalCalendarItem;
+import com.socialhub.publishing.domain.ExternalCalendarSource;
+import com.socialhub.publishing.domain.ExternalCalendarStatus;
 import com.socialhub.publishing.domain.Platform;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -29,17 +31,17 @@ final class ExternalCalendarEntities {
     static class PostEntity {
         @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
         private String brandId;
-        @Enumerated(EnumType.STRING) private ExternalCalendarRepository.Source source;
+        @Enumerated(EnumType.STRING) private ExternalCalendarSource source;
         @Enumerated(EnumType.STRING) private Platform platform;
         private Instant at;
-        @Enumerated(EnumType.STRING) private ExternalCalendarRepository.Status status;
+        @Enumerated(EnumType.STRING) private ExternalCalendarStatus status;
         private @Nullable String text;
         private @Nullable String url;
         private @Nullable String externalId;
         private @Nullable String publicationId;
         private Instant seenAt;
 
-        PostEntity(String brandId, ExternalCalendarRepository.Item i, Instant seenAt) {
+        PostEntity(String brandId, ExternalCalendarItem i, Instant seenAt) {
             this.brandId = brandId;
             this.source = i.source();
             this.platform = i.platform();
@@ -56,14 +58,14 @@ final class ExternalCalendarEntities {
     @EqualsAndHashCode @NoArgsConstructor @AllArgsConstructor
     static class StateKey implements Serializable {
         private String brandId;
-        private ExternalCalendarRepository.Source source;
+        private ExternalCalendarSource source;
     }
 
     @Entity(name = "ExternalCalendarStateEntity") @Table(name = "external_calendar_state") @IdClass(StateKey.class)
     @Getter @NoArgsConstructor @AllArgsConstructor
     static class StateEntity {
         @Id private String brandId;
-        @Id @Enumerated(EnumType.STRING) private ExternalCalendarRepository.Source source;
+        @Id @Enumerated(EnumType.STRING) private ExternalCalendarSource source;
         private @Nullable LocalDate requestedOn;
         private @Nullable String taskId;
         private @Nullable Instant syncedAt;

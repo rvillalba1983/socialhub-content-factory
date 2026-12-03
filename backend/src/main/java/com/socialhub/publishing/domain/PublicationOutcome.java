@@ -56,12 +56,12 @@ public record PublicationOutcome(Result result, @Nullable Instant at, @Nullable 
      * @param external lo que dice el calendario leído de fuera (Publer, Publora, la red) de esa publicación
      */
     public static Optional<PublicationOutcome> of(Publication p, @Nullable PublishJob job,
-                                                  List<ExternalCalendarRepository.Item> external, Instant now) {
+                                                  List<ExternalCalendarItem> external, Instant now) {
         if (p.getStatus() == PublicationStatus.CANCELLED) return Optional.empty();
         ZoneId zone = ZoneId.of(p.getTimezone());
-        var published = external.stream().filter(i -> i.status() == ExternalCalendarRepository.Status.PUBLISHED)
-                .max(java.util.Comparator.comparing(ExternalCalendarRepository.Item::at)).orElse(null);
-        var failedOutside = external.stream().filter(i -> i.status() == ExternalCalendarRepository.Status.FAILED).findFirst().orElse(null);
+        var published = external.stream().filter(i -> i.status() == ExternalCalendarStatus.PUBLISHED)
+                .max(java.util.Comparator.comparing(ExternalCalendarItem::at)).orElse(null);
+        var failedOutside = external.stream().filter(i -> i.status() == ExternalCalendarStatus.FAILED).findFirst().orElse(null);
         String route = routeOf(job, published);
         String flag = p.getFlag();
 
@@ -111,7 +111,7 @@ public record PublicationOutcome(Result result, @Nullable Instant at, @Nullable 
     }
 
     private static PublicationOutcome published(Publication p, @Nullable PublishJob job,
-                                                ExternalCalendarRepository.@Nullable Item published, @Nullable String route, ZoneId zone) {
+                                                @Nullable ExternalCalendarItem published, @Nullable String route, ZoneId zone) {
         Instant at;
         AtSource source;
         if (published != null) {
@@ -132,9 +132,9 @@ public record PublicationOutcome(Result result, @Nullable Instant at, @Nullable 
                 "Ya está publicada: no tienes que hacer nada. Deja SocialHub abierto a la hora para que salga puntual");
     }
 
-    private static @Nullable String routeOf(@Nullable PublishJob job, ExternalCalendarRepository.@Nullable Item published) {
+    private static @Nullable String routeOf(@Nullable PublishJob job, @Nullable ExternalCalendarItem published) {
         if (job != null && job.getRoute() != null) return "A mano".equals(job.getRoute()) ? "Manual" : job.getRoute();
-        if (published != null && published.source() != ExternalCalendarRepository.Source.NETWORK) return published.source().label();
+        if (published != null && published.source() != ExternalCalendarSource.NETWORK) return published.source().label();
         return null;
     }
 

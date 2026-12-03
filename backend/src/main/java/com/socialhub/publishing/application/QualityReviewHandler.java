@@ -6,7 +6,7 @@ import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.publishing.domain.PublicationFile;
 import com.socialhub.publishing.domain.PublicationFileRepository;
 import com.socialhub.publishing.domain.QualityIssue;
-import com.socialhub.publishing.domain.QualityRepository;
+import com.socialhub.publishing.domain.ReviewIssue;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -67,13 +67,13 @@ class QualityReviewHandler implements AiTypeHandler {
         JsonNode items = outputs.path("issues");
         if (!items.isArray()) throw new IllegalArgumentException("Falta la lista de avisos («outputs.issues»)");
         if (items.size() > MAX_ISSUES) throw new IllegalArgumentException("Demasiados avisos (más de " + MAX_ISSUES + ")");
-        List<QualityRepository.ReviewIssue> issues = new ArrayList<>();
+        List<ReviewIssue> issues = new ArrayList<>();
         for (JsonNode item : items) {
             String message = item.path("message").asString("").strip();
             if (message.isEmpty()) throw new IllegalArgumentException("Hay un aviso sin texto");
             if (message.length() > 1000) message = message.substring(0, 1000);
             String key = "CLAUDE:" + hash(message);
-            if (issues.stream().noneMatch(i -> i.key().equals(key))) issues.add(new QualityRepository.ReviewIssue(key, message));
+            if (issues.stream().noneMatch(i -> i.key().equals(key))) issues.add(new ReviewIssue(key, message));
         }
         String publicationId = job.inputs().getFirst();
         if (queries.find(publicationId).isEmpty()) throw new IllegalArgumentException("La publicación ya no existe");

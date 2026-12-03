@@ -2,8 +2,6 @@ package com.socialhub.publishing.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.socialhub.publishing.domain.MetricsRepository.Metrics;
-import com.socialhub.publishing.domain.MetricsRepository.Status;
 import com.socialhub.publishing.domain.PromotionMetricsReport.FormatAverages;
 import com.socialhub.publishing.domain.PromotionMetricsReport.NetworkTotals;
 import java.time.Instant;
@@ -23,12 +21,12 @@ class PromotionMetricsReportTest {
                 .confirmation(status == PublicationStatus.PUBLISHED ? "ok" : null).build();
     }
 
-    private static Metrics done(String id, @Nullable Long views, @Nullable Long reach, @Nullable Long likes) {
-        return new Metrics(id, Status.DONE, null, 1, Instant.EPOCH, Instant.EPOCH, views, reach, likes, null, null, null, null);
+    private static MetricsEntry done(String id, @Nullable Long views, @Nullable Long reach, @Nullable Long likes) {
+        return new MetricsEntry(id, MetricsStatus.DONE, null, 1, Instant.EPOCH, Instant.EPOCH, views, reach, likes, null, null, null, null);
     }
 
-    private static Metrics other(String id, Status status) {
-        return new Metrics(id, status, null, 1, Instant.EPOCH, null, null, null, null, null, null, null, null);
+    private static MetricsEntry other(String id, MetricsStatus status) {
+        return new MetricsEntry(id, status, null, 1, Instant.EPOCH, null, null, null, null, null, null, null, null);
     }
 
     private static NetworkTotals network(PromotionMetricsReport r, @Nullable Platform p) {
@@ -55,7 +53,7 @@ class PromotionMetricsReportTest {
         var pubs = List.of(pub("a", Platform.INSTAGRAM, "Reel", PublicationStatus.PUBLISHED),
                 pub("b", Platform.INSTAGRAM, "Reel", PublicationStatus.PUBLISHED),
                 pub("c", Platform.INSTAGRAM, "Reel", PublicationStatus.PUBLISHED));
-        var r = PromotionMetricsReport.of(pubs, Map.of("a", other("a", Status.REQUESTED), "b", other("b", Status.FAILED),
+        var r = PromotionMetricsReport.of(pubs, Map.of("a", other("a", MetricsStatus.REQUESTED), "b", other("b", MetricsStatus.FAILED),
                 "c", done("c", 10L, 5L, 2L)));
         assertThat(r.measured()).isEqualTo(1);
         assertThat(r.pending()).isEqualTo(2);
@@ -67,7 +65,7 @@ class PromotionMetricsReportTest {
         var pubs = List.of(pub("a", Platform.INSTAGRAM, "Reel", PublicationStatus.PUBLISHED),
                 pub("b", Platform.INSTAGRAM, "Carrusel", PublicationStatus.PUBLISHED),
                 pub("c", Platform.TIKTOK, "Vídeo", PublicationStatus.PUBLISHED));
-        Map<String, Metrics> m = new HashMap<>();
+        Map<String, MetricsEntry> m = new HashMap<>();
         m.put("a", done("a", 100L, 50L, null));
         m.put("b", done("b", null, 70L, null));
         m.put("c", done("c", 300L, null, 8L));
@@ -95,7 +93,7 @@ class PromotionMetricsReportTest {
     @Test
     void comparesFormatsWithMeansAndFlagsSmallGroups() {
         List<Publication> pubs = new java.util.ArrayList<>();
-        Map<String, Metrics> m = new HashMap<>();
+        Map<String, MetricsEntry> m = new HashMap<>();
         for (int i = 1; i <= 5; i++) { // 5 reels de Instagram: justo el límite, no es poco dato
             pubs.add(pub("r" + i, Platform.INSTAGRAM, "Reel", PublicationStatus.PUBLISHED));
             m.put("r" + i, done("r" + i, i * 100L, null, 10L));

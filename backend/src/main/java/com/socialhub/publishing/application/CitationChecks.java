@@ -4,6 +4,7 @@ import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.domain.Citation;
 import com.socialhub.publishing.domain.CitationMatcher;
 import com.socialhub.publishing.domain.DocumentReader;
+import com.socialhub.publishing.domain.DocumentReading;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -33,7 +34,7 @@ class CitationChecks {
     private final PromotionQueries promotions;
     private final DocumentReader reader;
 
-    private record Cached(long size, long modified, DocumentReader.Reading reading) {}
+    private record Cached(long size, long modified, DocumentReading reading) {}
 
     private final Map<Path, Cached> cache = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Path, Cached> eldest) { return size() > 16; }
@@ -61,7 +62,7 @@ class CitationChecks {
             return new Result(key, false, "Cita no encontrada en el documento " + quote + ": no existe «" + file
                     + "» en las carpetas de la promoción (¿Drive sin sincronizar?).");
         }
-        DocumentReader.Reading reading = read(path);
+        DocumentReading reading = read(path);
         if (!reading.readable()) {
             return new Result(key, false, "Sin verificar: comprueba la cita en " + path.getFileName() + ", " + where + " "
                     + quote + " (" + reading.reason() + ").");
@@ -94,17 +95,17 @@ class CitationChecks {
         }
     }
 
-    private DocumentReader.Reading read(Path path) {
+    private DocumentReading read(Path path) {
         try {
             long size = Files.size(path);
             long modified = Files.getLastModifiedTime(path).toMillis();
             Cached cached = cache.get(path);
             if (cached != null && cached.size() == size && cached.modified() == modified) return cached.reading();
-            DocumentReader.Reading reading = reader.read(path);
+            DocumentReading reading = reader.read(path);
             cache.put(path, new Cached(size, modified, reading));
             return reading;
         } catch (IOException e) {
-            return DocumentReader.Reading.unreadable("no se pudo leer el documento");
+            return DocumentReading.unreadable("no se pudo leer el documento");
         }
     }
 

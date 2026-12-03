@@ -1,7 +1,8 @@
 package com.socialhub.publishing;
 
 import com.socialhub.promotion.PromotionQueries.DecisionRef;
-import com.socialhub.publishing.domain.EditorialMemoryRepository;
+import com.socialhub.publishing.domain.EditorialCorrection;
+import com.socialhub.publishing.domain.EditorialRejection;
 import com.socialhub.publishing.domain.Publication;
 import java.util.List;
 import java.util.Map;
@@ -11,8 +12,8 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface EditorialMemory {
 
-    record Snapshot(List<DecisionRef> decisions, List<EditorialMemoryRepository.Rejection> rejections,
-                           List<EditorialMemoryRepository.Correction> corrections, List<Publication> published) {}
+    record Snapshot(List<DecisionRef> decisions, List<EditorialRejection> rejections,
+                           List<EditorialCorrection> corrections, List<Publication> published) {}
 
     Snapshot snapshot(String brandId);
 

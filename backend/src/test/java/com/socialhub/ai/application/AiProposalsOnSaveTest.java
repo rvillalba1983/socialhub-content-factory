@@ -18,7 +18,7 @@ import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.platform.AppModeHolder;
 import com.socialhub.promotion.PromotionActivation;
 import com.socialhub.promotion.PromotionQueries;
-import com.socialhub.promotion.PromotionSavedHook;
+import com.socialhub.promotion.SavedPromotion;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -81,8 +81,8 @@ class AiProposalsOnSaveTest {
 
     private AiAutoOrders autoOrders;
 
-    private static PromotionSavedHook.Saved promotion(String status, LocalDate startsOn, LocalDate endsOn) {
-        return new PromotionSavedHook.Saved("lit-1", "litoques", status, startsOn, endsOn);
+    private static SavedPromotion promotion(String status, LocalDate startsOn, LocalDate endsOn) {
+        return new SavedPromotion("lit-1", "litoques", status, startsOn, endsOn);
     }
 
     private static final LocalDate END = LocalDate.of(2026, 12, 31);

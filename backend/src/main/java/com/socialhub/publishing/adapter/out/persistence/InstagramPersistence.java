@@ -1,6 +1,8 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
+import com.socialhub.publishing.domain.InstagramAccount;
 import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.PublicMediaItem;
 import com.socialhub.publishing.domain.PublicMediaRepository;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -64,12 +66,12 @@ final class InstagramPersistence {
         private final InstagramAccountJpa jpa;
 
         @Override
-        public Optional<Account> account(String brandId) {
-            return jpa.findById(brandId).map(e -> new Account(e.getIgUserId(), e.getUsername()));
+        public Optional<InstagramAccount> account(String brandId) {
+            return jpa.findById(brandId).map(e -> new InstagramAccount(e.getIgUserId(), e.getUsername()));
         }
 
         @Override
-        public void save(String brandId, Account account) {
+        public void save(String brandId, InstagramAccount account) {
             jpa.saveAndFlush(new AccountEntity(brandId, account.igUserId(), account.username()));
         }
 
@@ -85,23 +87,23 @@ final class InstagramPersistence {
         private final PublicMediaJpa jpa;
 
         @Override
-        public void replace(String publicationId, List<Item> items) {
+        public void replace(String publicationId, List<PublicMediaItem> items) {
             jpa.deleteByPublication(publicationId);
             jpa.flush();
             int i = 0;
-            for (Item item : items) {
+            for (PublicMediaItem item : items) {
                 jpa.save(new MediaEntity(publicationId, i++, item.sourcePath(), item.fileName(), item.url()));
             }
             jpa.flush();
         }
 
         @Override
-        public List<Item> items(String publicationId) {
+        public List<PublicMediaItem> items(String publicationId) {
             return jpa.findByPublicationIdOrderByPosition(publicationId).stream().map(JpaPublicMedia::toItem).toList();
         }
 
         @Override
-        public Optional<Item> byFileName(String fileName) { return jpa.findByFileName(fileName).map(JpaPublicMedia::toItem); }
+        public Optional<PublicMediaItem> byFileName(String fileName) { return jpa.findByFileName(fileName).map(JpaPublicMedia::toItem); }
 
         @Override
         public void setUrl(String publicationId, String fileName, String url) {
@@ -117,8 +119,8 @@ final class InstagramPersistence {
             jpa.flush();
         }
 
-        private static Item toItem(MediaEntity e) {
-            return new Item(e.getPublicationId(), e.getSourcePath(), e.getFileName(), e.getUrl());
+        private static PublicMediaItem toItem(MediaEntity e) {
+            return new PublicMediaItem(e.getPublicationId(), e.getSourcePath(), e.getFileName(), e.getUrl());
         }
     }
 }

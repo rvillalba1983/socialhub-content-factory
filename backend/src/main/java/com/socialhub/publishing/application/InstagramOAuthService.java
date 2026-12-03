@@ -3,9 +3,11 @@ package com.socialhub.publishing.application;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.publishing.InstagramOAuth;
 import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.InstagramGateway;
-import com.socialhub.publishing.domain.InstagramGateway.InstagramException;
 import com.socialhub.publishing.domain.MetaOAuthGateway;
+import com.socialhub.publishing.domain.MetaPageAccount;
+import com.socialhub.publishing.domain.MetaToken;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -179,9 +181,9 @@ class InstagramOAuthService implements InstagramOAuth {
             } catch (InstagramException e) {
                 log.info("No se pudo leer el nombre de quien se conectó: {}", e.getMessage());
             }
-            var found = pages.stream().filter(MetaOAuthGateway.PageAccount::hasInstagram).toList();
+            var found = pages.stream().filter(MetaPageAccount::hasInstagram).toList();
             credentials.saveConnection(new InstagramCredentials.Connection(token, expires, name,
-                    found.stream().map(MetaOAuthGateway.PageAccount::username).distinct().toList()));
+                    found.stream().map(MetaPageAccount::username).distinct().toList()));
             List<String> assigned = autoAssign(found);
             service.refresh();
             return new CallbackResult(true, summary(found, assigned));
@@ -190,7 +192,7 @@ class InstagramOAuthService implements InstagramOAuth {
         }
     }
 
-    private static String summary(List<MetaOAuthGateway.PageAccount> found, List<String> assigned) {
+    private static String summary(List<MetaPageAccount> found, List<String> assigned) {
         if (found.isEmpty()) {
             return "Conectado, pero Meta no encontró ninguna cuenta de Instagram profesional vinculada a tus páginas de Facebook. "
                     + "Vincula la cuenta a una página y vuelve a conectar, o pon el identificador a mano en la ficha de la marca.";
@@ -201,7 +203,7 @@ class InstagramOAuthService implements InstagramOAuth {
     }
 
     /** Asigna a cada marca sin cuenta la que coincide con su @usuario. Devuelve «Marca → @usuario». */
-    private List<String> autoAssign(List<MetaOAuthGateway.PageAccount> found) {
+    private List<String> autoAssign(List<MetaPageAccount> found) {
         List<String> assigned = new ArrayList<>();
         for (var brand : promotions.brandRefs()) {
             String handle = normalize(promotions.handleOf(brand.id()));
@@ -230,7 +232,7 @@ class InstagramOAuthService implements InstagramOAuth {
     public List<Detected> detected() {
         String key = credentials.activeToken().orElseThrow(() -> new IllegalArgumentException(
                 "Primero conecta con Instagram o pega la clave de usuario del sistema"));
-        List<MetaOAuthGateway.PageAccount> pages;
+        List<MetaPageAccount> pages;
         try {
             pages = oauth.pages(key);
         } catch (InstagramException e) {
@@ -260,7 +262,7 @@ class InstagramOAuthService implements InstagramOAuth {
         if (current == null) {
             return new Renewal(false, "La conexión ya caducó (o no existe): te llevo a Meta para darla de nuevo.", start());
         }
-        MetaOAuthGateway.Token renewed;
+        MetaToken renewed;
         try {
             renewed = oauth.toLongLived(appId, secret, current.token());
         } catch (InstagramException e) {
@@ -273,8 +275,8 @@ class InstagramOAuthService implements InstagramOAuth {
         Instant expires = now.plus(renewed.expiresInSeconds() == null ? DEFAULT_LIFETIME : Duration.ofSeconds(renewed.expiresInSeconds()));
         List<String> usernames = current.usernames();
         try {
-            var found = oauth.pages(renewed.value()).stream().filter(MetaOAuthGateway.PageAccount::hasInstagram).toList();
-            if (!found.isEmpty()) usernames = found.stream().map(MetaOAuthGateway.PageAccount::username).distinct().toList();
+            var found = oauth.pages(renewed.value()).stream().filter(MetaPageAccount::hasInstagram).toList();
+            if (!found.isEmpty()) usernames = found.stream().map(MetaPageAccount::username).distinct().toList();
         } catch (InstagramException e) {
             log.info("Conexión renovada, pero no se pudieron releer las cuentas: {}", e.getMessage());
         }

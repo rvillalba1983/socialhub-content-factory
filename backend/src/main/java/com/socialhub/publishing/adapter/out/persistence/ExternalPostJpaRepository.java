@@ -1,6 +1,6 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
-import com.socialhub.publishing.domain.ExternalCalendarRepository;
+import com.socialhub.publishing.domain.ExternalCalendarSource;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,5 +14,5 @@ interface ExternalPostJpaRepository extends JpaRepository<ExternalCalendarEntiti
 
     @Modifying
     @Query("delete from ExternalPostEntity p where p.brandId = :brandId and p.source = :source and p.at >= :from and p.at < :to")
-    void deleteWindow(String brandId, ExternalCalendarRepository.Source source, Instant from, Instant to);
+    void deleteWindow(String brandId, ExternalCalendarSource source, Instant from, Instant to);
 }

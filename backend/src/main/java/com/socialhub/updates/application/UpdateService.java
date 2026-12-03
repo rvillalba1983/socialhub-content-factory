@@ -4,6 +4,7 @@ import com.socialhub.updates.Updates;
 import com.socialhub.updates.domain.Release;
 import com.socialhub.updates.domain.ReleaseSource;
 import com.socialhub.updates.domain.UpdateCache;
+import com.socialhub.updates.domain.UpdateCheck;
 import com.socialhub.updates.domain.Versions;
 import java.time.Clock;
 import java.time.Duration;
@@ -44,7 +45,7 @@ class UpdateService implements Updates {
         BuildProperties info = build.getIfAvailable();
         String installed = info == null ? "desconocida" : info.getVersion();
         Instant now = clock.instant();
-        UpdateCache.Checked checked = cache.load().orElse(null);
+        UpdateCheck checked = cache.load().orElse(null);
         if (checked == null || now.isAfter(checked.at().plus(checked.ok() ? EVERY : RETRY))) {
             checked = check(now);
         }
@@ -61,17 +62,17 @@ class UpdateService implements Updates {
         return new Status(installed, State.UP_TO_DATE, latest.version(), null, null, checked.at(), "Tienes la última versión");
     }
 
-    private UpdateCache.Checked check(Instant now) {
-        UpdateCache.Checked result;
+    private UpdateCheck check(Instant now) {
+        UpdateCheck result;
         try {
             @Nullable Release latest = source.releases().stream().filter(r -> Versions.parse(r.version()).isPresent())
                     .max(Comparator.comparing(Release::version, Versions::compare)).orElse(null);
-            result = new UpdateCache.Checked(now, true, latest);
+            result = new UpdateCheck(now, true, latest);
         } catch (RuntimeException e) {
             // Sin red o sin acceso a GitHub no es un error: simplemente no hay información
             log.info("No se pudo comprobar si hay una versión nueva: {}", e.getMessage());
-            Optional<UpdateCache.Checked> before = cache.load();
-            result = new UpdateCache.Checked(now, false, before.map(UpdateCache.Checked::latest).orElse(null));
+            Optional<UpdateCheck> before = cache.load();
+            result = new UpdateCheck(now, false, before.map(UpdateCheck::latest).orElse(null));
         }
         try {
             cache.save(result);

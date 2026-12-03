@@ -5,6 +5,7 @@ import com.socialhub.ai.domain.ClaudePickups;
 import com.socialhub.platform.AppModeHolder;
 import com.socialhub.promotion.PromotionQueries;
 import com.socialhub.promotion.PromotionSavedHook;
+import com.socialhub.promotion.SavedPromotion;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -38,7 +39,7 @@ class AiProposalsOnSave implements PromotionSavedHook {
     private final Clock clock;
 
     @Override
-    public Optional<String> afterSave(PromotionSavedHook.Saved promotion) {
+    public Optional<String> afterSave(SavedPromotion promotion) {
         if (mode.isDemo()) return Optional.empty();
         try {
             return note(promotion);
@@ -49,7 +50,7 @@ class AiProposalsOnSave implements PromotionSavedHook {
         }
     }
 
-    private Optional<String> note(PromotionSavedHook.Saved promotion) {
+    private Optional<String> note(SavedPromotion promotion) {
         if (!"ACTIVE".equals(promotion.status()) && !"PLANNED".equals(promotion.status())) return Optional.empty();
         ZonedDateTime now = ZonedDateTime.now(clock).withZoneSameInstant(ClaudePickups.ZONE);
         LocalDate today = now.toLocalDate();
@@ -102,7 +103,7 @@ class AiProposalsOnSave implements PromotionSavedHook {
     }
 
     /** Lo que ya se sabe que impedirá que el encargo salga, en una frase; nulo si nada lo impide. */
-    private @org.jspecify.annotations.Nullable String blocker(PromotionSavedHook.Saved promotion) {
+    private @org.jspecify.annotations.Nullable String blocker(SavedPromotion promotion) {
         Optional<String> folder = promotions.brandOrdersFolder(promotion.brandId());
         if (folder.isEmpty()) return "la marca no tiene carpeta de «Encargos»";
         if (!AiFolders.available(folder.get())) {

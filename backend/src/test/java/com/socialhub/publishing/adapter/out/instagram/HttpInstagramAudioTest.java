@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.socialhub.platform.observability.ExternalCalls;
-import com.socialhub.publishing.domain.InstagramGateway;
+import com.socialhub.publishing.domain.InstagramAudio;
+import com.socialhub.publishing.domain.InstagramException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -49,9 +50,9 @@ class HttpInstagramAudioTest {
         reply = "{\"audio\":[{\"audio_id\":\"587784541076604\",\"display_artist\":\"Litoques\",\"duration_in_ms\":153760,"
                 + "\"audio_type\":\"music\",\"title\":\"Púa\",\"download_url\":\"https://x\"},"
                 + "{\"audio_id\":\"2\",\"title\":\"Sin artista\"},{\"title\":\"Sin id\"}]}";
-        List<InstagramGateway.Audio> found = gateway.searchMusic("CLAVE", "1784", "Púa y más");
-        assertThat(found).containsExactly(new InstagramGateway.Audio("587784541076604", "Púa", "Litoques"),
-                new InstagramGateway.Audio("2", "Sin artista", null));
+        List<InstagramAudio> found = gateway.searchMusic("CLAVE", "1784", "Púa y más");
+        assertThat(found).containsExactly(new InstagramAudio("587784541076604", "Púa", "Litoques"),
+                new InstagramAudio("2", "Sin artista", null));
         assertThat(requests).hasSize(1);
         assertThat(requests.getFirst()).startsWith("GET /v23.0/ig_audio?").contains("audio_type=music").contains("user_id=1784")
                 .contains("search_query=P%C3%BAa+y+m%C3%A1s").endsWith("| OAuth CLAVE").doesNotContain("access_token");
@@ -63,7 +64,7 @@ class HttpInstagramAudioTest {
         assertThat(gateway.searchMusic("CLAVE", "1784", "nada")).isEmpty();
         code = 400;
         reply = "{\"error\":{\"message\":\"(#10) Application does not have permission for this action\",\"code\":10}}";
-        assertThatThrownBy(() -> gateway.searchMusic("CLAVE", "1784", "Púa")).isInstanceOf(InstagramGateway.InstagramException.class)
-                .extracting(e -> ((InstagramGateway.InstagramException) e).kind()).isEqualTo(InstagramGateway.InstagramException.Kind.REJECTED);
+        assertThatThrownBy(() -> gateway.searchMusic("CLAVE", "1784", "Púa")).isInstanceOf(InstagramException.class)
+                .extracting(e -> ((InstagramException) e).kind()).isEqualTo(InstagramException.Kind.REJECTED);
     }
 }

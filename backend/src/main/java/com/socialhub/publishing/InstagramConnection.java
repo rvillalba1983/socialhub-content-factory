@@ -1,6 +1,6 @@
 package com.socialhub.publishing;
 
-import com.socialhub.publishing.domain.InstagramAccountRepository;
+import com.socialhub.publishing.domain.InstagramAccount;
 import java.util.List;
 import java.util.Optional;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
@@ -50,8 +50,8 @@ public interface InstagramConnection {
     /** Vuelve a calcular el estado de la tarjeta (tras conectar o desconectar). */
     void refresh();
 
-    Optional<InstagramAccountRepository.Account> account(String brandId);
+    Optional<InstagramAccount> account(String brandId);
 
     /** Valida el identificador con Meta (GET /{ig-id}?fields=id,username) y guarda el @usuario. Vacío: quita la cuenta. */
-    Optional<InstagramAccountRepository.Account> saveAccount(String brandId, String igUserId);
+    Optional<InstagramAccount> saveAccount(String brandId, String igUserId);
 }

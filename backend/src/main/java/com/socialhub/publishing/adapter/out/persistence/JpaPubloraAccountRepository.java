@@ -1,6 +1,7 @@
 package com.socialhub.publishing.adapter.out.persistence;
 
 import com.socialhub.publishing.domain.Platform;
+import com.socialhub.publishing.domain.PubloraAccount;
 import com.socialhub.publishing.domain.PubloraAccountRepository;
 import java.util.List;
 import java.util.Optional;
@@ -15,19 +16,19 @@ class JpaPubloraAccountRepository implements PubloraAccountRepository {
     private final PubloraDismissedJpaRepository dismissedJpa;
 
     @Override
-    public List<Account> accounts(String brandId) {
+    public List<PubloraAccount> accounts(String brandId) {
         return jpa.findByBrandIdOrderByPlatform(brandId).stream()
-                .map(e -> new Account(e.getPlatform(), e.getConnectionId(), e.getLabel())).toList();
+                .map(e -> new PubloraAccount(e.getPlatform(), e.getConnectionId(), e.getLabel())).toList();
     }
 
     @Override
-    public Optional<Account> account(String brandId, Platform platform) {
+    public Optional<PubloraAccount> account(String brandId, Platform platform) {
         return jpa.findById(new PubloraAccountEntity.Key(brandId, platform))
-                .map(e -> new Account(e.getPlatform(), e.getConnectionId(), e.getLabel()));
+                .map(e -> new PubloraAccount(e.getPlatform(), e.getConnectionId(), e.getLabel()));
     }
 
     @Override
-    public void replace(String brandId, List<Account> accounts) {
+    public void replace(String brandId, List<PubloraAccount> accounts) {
         jpa.deleteByBrand(brandId);
         jpa.flush();
         accounts.forEach(a -> jpa.save(new PubloraAccountEntity(brandId, a.platform(), a.connectionId(), a.label())));

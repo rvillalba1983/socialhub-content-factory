@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.socialhub.platform.observability.ExternalCalls;
-import com.socialhub.updates.domain.ReleaseSource;
+import com.socialhub.updates.domain.ReleaseSourceUnavailable;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -75,11 +75,11 @@ class GithubReleasesTest {
     @Test
     void errorsAndGarbageAreReportedAsUnavailable() {
         code = 403;
-        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSource.Unavailable.class);
+        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSourceUnavailable.class);
         code = 200;
         body = "<html>no es json</html>";
-        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSource.Unavailable.class);
+        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSourceUnavailable.class);
         github.stop(0);
-        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSource.Unavailable.class);
+        assertThatThrownBy(() -> source().releases()).isInstanceOf(ReleaseSourceUnavailable.class);
     }
 }

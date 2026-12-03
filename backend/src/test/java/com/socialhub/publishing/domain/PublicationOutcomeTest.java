@@ -31,7 +31,7 @@ class PublicationOutcomeTest {
                 at("2026-11-20T10:00:00"), at("2026-11-20T10:00:00"), 0);
     }
 
-    private static PublicationOutcome of(Publication p, PublishJob job, List<ExternalCalendarRepository.Item> ext, String now) {
+    private static PublicationOutcome of(Publication p, PublishJob job, List<ExternalCalendarItem> ext, String now) {
         return PublicationOutcome.of(p, job, ext, at(now)).orElseThrow();
     }
 
@@ -55,8 +55,8 @@ class PublicationOutcomeTest {
 
     @Test
     void calendarTimeWinsAndLateCalendarTimeIsDelayed() {
-        var item = new ExternalCalendarRepository.Item(ExternalCalendarRepository.Source.PUBLER, Platform.INSTAGRAM,
-                at("2026-11-25T19:40:00"), ExternalCalendarRepository.Status.PUBLISHED, null, "https://x", null, "p");
+        var item = new ExternalCalendarItem(ExternalCalendarSource.PUBLER, Platform.INSTAGRAM,
+                at("2026-11-25T19:40:00"), ExternalCalendarStatus.PUBLISHED, null, "https://x", null, "p");
         var o = of(pub(PublicationStatus.PUBLISHED, null), job(PublishJob.Status.PUBLISHED, "Publer", null, null), List.of(item),
                 "2026-11-25T21:00:00");
         assertThat(o.result()).isEqualTo(Result.DELAYED);

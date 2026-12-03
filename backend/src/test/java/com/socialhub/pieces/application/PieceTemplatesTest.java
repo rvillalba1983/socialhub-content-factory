@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-import com.socialhub.pieces.ApprovedTemplates;
+import com.socialhub.pieces.ApprovedTemplate;
+import com.socialhub.pieces.TemplateZone;
 import com.socialhub.pieces.adapter.out.files.SpecFileLoader;
 import com.socialhub.pieces.adapter.out.svg.BatikSvgRasterizer;
 import com.socialhub.pieces.adapter.out.svg.SvgTemplateRenderer;
@@ -55,19 +56,19 @@ class PieceTemplatesTest {
                 + "<text id=\"campo-texto\" font-family=\"Fira Sans\" font-size=\"40\" fill=\"#FFFFFF\" data-tamano-min=\"20\">t</text></svg>";
     }
 
-    private static ApprovedTemplates.Template quote(String id, String svg, String ratio, int h) {
-        return new ApprovedTemplates.Template(id, "cita", "Cita", svg, null, List.of("cita"), List.of("autor"), List.of(), ratio, 1080, h);
+    private static ApprovedTemplate quote(String id, String svg, String ratio, int h) {
+        return new ApprovedTemplate(id, "cita", "Cita", svg, null, List.of("cita"), List.of("autor"), List.of(), ratio, 1080, h);
     }
 
-    private static ApprovedTemplates.Template closing(String id, String ratio, int h) {
-        return new ApprovedTemplates.Template(id, "cierre", "Cierre", closing(h), new ApprovedTemplates.Zone(90, 60, 900, 800),
+    private static ApprovedTemplate closing(String id, String ratio, int h) {
+        return new ApprovedTemplate(id, "cierre", "Cierre", closing(h), new TemplateZone(90, 60, 900, 800),
                 List.of("titulo", "texto"), List.of(), List.of(), ratio, 1080, h);
     }
 
     @TempDir Path drive;
     private PieceFiles files;
     private final List<String> log = new ArrayList<>();
-    private List<ApprovedTemplates.Template> kit = List.of();
+    private List<ApprovedTemplate> kit = List.of();
     private PieceGenerator generator;
 
     @BeforeEach

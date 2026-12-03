@@ -34,8 +34,4 @@ public interface PromotionRepository {
     /** Crea o actualiza. Las nuevas van al final de la lista. */
     Promotion save(Promotion promotion);
 
-    record BrandSummary(String id, String name) {}
-
-    record PromotionSummary(String id, String brandId, String name, String status, java.time.LocalDate startsOn,
-                            java.time.LocalDate endsOn) {}
 }

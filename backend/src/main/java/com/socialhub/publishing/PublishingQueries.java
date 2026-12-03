@@ -74,7 +74,7 @@ public interface PublishingQueries {
     SlotProposal nextFreeSlot(String publicationId);
 
     /** Métricas de la publicación, si ya se pidieron. */
-    java.util.Optional<com.socialhub.publishing.domain.MetricsRepository.Metrics> metrics(String publicationId);
+    java.util.Optional<com.socialhub.publishing.domain.MetricsEntry> metrics(String publicationId);
 
     /** Métricas agregadas de la promoción (solo con las publicaciones medidas). */
     com.socialhub.publishing.domain.PromotionMetricsReport promotionMetrics(String promotionId);

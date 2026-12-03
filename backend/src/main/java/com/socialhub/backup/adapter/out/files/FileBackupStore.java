@@ -3,6 +3,7 @@ package com.socialhub.backup.adapter.out.files;
 import com.socialhub.backup.domain.BackupFile;
 import com.socialhub.backup.domain.BackupName;
 import com.socialhub.backup.domain.BackupStore;
+import com.socialhub.backup.domain.BackupWriter;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
@@ -35,7 +36,7 @@ class FileBackupStore implements BackupStore {
     }
 
     @Override
-    public void write(Path folder, String name, Writer writer) {
+    public void write(Path folder, String name, BackupWriter writer) {
         Path target = folder.resolve(name);
         Path partial = folder.resolve(name + ".parcial");
         try {

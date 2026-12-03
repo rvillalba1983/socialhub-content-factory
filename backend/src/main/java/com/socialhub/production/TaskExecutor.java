@@ -1,9 +1,7 @@
 package com.socialhub.production;
 
 import java.time.Duration;
-import java.util.List;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Sabe ejecutar un tipo de tarea con herramientas locales. Los módulos que aportan trabajo (herramientas, piezas…)
@@ -30,20 +28,6 @@ public interface TaskExecutor {
      * @return resultado que verá Raúl
      * @throws Exception el mensaje se guarda como error de la tarea
      */
-    String run(Run run) throws Exception;
+    String run(TaskRun run) throws Exception;
 
-    /** Lo que el ejecutor sabe de la tarea y cómo informa de su avance. */
-    interface Run {
-        String taskId();
-
-        @Nullable String promotionId();
-
-        List<String> inputs();
-
-        /** Línea del registro de ejecución, visible en el historial de la tarea. */
-        void log(String message);
-
-        /** Avance de 0 a 100. */
-        void progress(double percent);
-    }
 }

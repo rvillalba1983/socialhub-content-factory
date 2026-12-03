@@ -7,7 +7,10 @@ import com.socialhub.publishing.domain.Publication;
 import com.socialhub.publishing.domain.PublicationFileRepository;
 import com.socialhub.publishing.domain.PublishJob;
 import com.socialhub.publishing.domain.PubloraAccountRepository;
+import com.socialhub.publishing.domain.PubloraException;
 import com.socialhub.publishing.domain.PubloraGateway;
+import com.socialhub.publishing.domain.PubloraMedia;
+import com.socialhub.publishing.domain.PubloraPostState;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -72,7 +75,7 @@ class PubloraRoute implements PublishRoute {
             return new Outcome.Failed("la marca no tiene elegida su cuenta de " + label(p.getPlatform()) + " en Publora");
         }
         QualityChecker.Kind kind = QualityChecker.kind(p.getType());
-        List<PubloraGateway.Media> media = new ArrayList<>();
+        List<PubloraMedia> media = new ArrayList<>();
         for (var f : files.files(p.getId())) {
             Path path;
             try {
@@ -92,7 +95,7 @@ class PubloraRoute implements PublishRoute {
             } catch (IOException e) {
                 return new Outcome.Failed("no se puede leer " + f.path());
             }
-            media.add(new PubloraGateway.Media(path, type, video));
+            media.add(new PubloraMedia(path, type, video));
         }
         if (media.isEmpty()) return new Outcome.Failed("no tiene archivos");
         if (kind == QualityChecker.Kind.STORY && media.size() != 1) {
@@ -106,7 +109,7 @@ class PubloraRoute implements PublishRoute {
             String group = publora.schedule(key, account.connectionId(), content, settings(p.getPlatform(), kind),
                     media, p.scheduledAt(), idempotency);
             return new Outcome.Scheduled(group, null);
-        } catch (PubloraGateway.PubloraException e) {
+        } catch (PubloraException e) {
             return new Outcome.Failed(e.getMessage());
         }
     }
@@ -115,10 +118,10 @@ class PubloraRoute implements PublishRoute {
     public Optional<Outcome> check(Publication p, PublishJob job, Instant now) {
         String key = secrets.get(KEY).orElse(null);
         if (key == null || job.getExternalId() == null) return Optional.empty();
-        PubloraGateway.PostState state;
+        PubloraPostState state;
         try {
             state = publora.post(key, job.getExternalId());
-        } catch (PubloraGateway.PubloraException e) {
+        } catch (PubloraException e) {
             return Optional.of(new Outcome.NotYet(e.getMessage()));
         }
         return Optional.of(switch (state.status().toLowerCase(Locale.ROOT)) {

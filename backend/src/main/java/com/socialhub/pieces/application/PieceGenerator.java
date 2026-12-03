@@ -2,7 +2,9 @@ package com.socialhub.pieces.application;
 
 import static com.socialhub.pieces.application.Drawing.*;
 
+import com.socialhub.pieces.ApprovedTemplate;
 import com.socialhub.pieces.ApprovedTemplates;
+import com.socialhub.pieces.TemplateZone;
 import com.socialhub.pieces.domain.BrandLook;
 import com.socialhub.pieces.domain.PieceBatch;
 import com.socialhub.pieces.domain.PieceFiles;
@@ -82,7 +84,7 @@ class PieceGenerator {
     }
 
     /** Las plantillas del kit aprobado de la marca, la primera vez que se piden en un spec, y la red de cada publicación. */
-    private record Kit(GenerationSetup setup, Supplier<List<ApprovedTemplates.Template>> templates) {
+    private record Kit(GenerationSetup setup, Supplier<List<ApprovedTemplate>> templates) {
         static Kit of(GenerationSetup setup, ApprovedTemplates approved) {
             return new Kit(setup, memo(() -> setup.brandId() == null ? List.of() : approved.of(setup.brandId())));
         }
@@ -398,7 +400,7 @@ class PieceGenerator {
         }
         PromoSpec.Closing c = p.cierre();
         if (c != null) {
-            Optional<ApprovedTemplates.Template> template = resolve(ctx.kit(), p, c.plantilla(), c.campos(), "cierre",
+            Optional<ApprovedTemplate> template = resolve(ctx.kit(), p, c.plantilla(), c.campos(), "cierre",
                     height, false, ctx.log());
             BufferedImage img;
             if (template.isPresent()) {
@@ -461,7 +463,7 @@ class PieceGenerator {
 
     private List<Path> story(PromoSpec.Piece p, Ctx ctx, Path out, List<PieceResult.Source> sources) throws IOException {
         double[] crop = crop(p.crop(), 0.5, 0.5);
-        Optional<ApprovedTemplates.Template> template = resolve(ctx.kit(), p, p.plantilla(), p.campos(), "historia", H_STORY,
+        Optional<ApprovedTemplate> template = resolve(ctx.kit(), p, p.plantilla(), p.campos(), "historia", H_STORY,
                 false, ctx.log());
         if (template.isPresent()) {
             ctx.log().accept(p.nombre() + ": con la plantilla «" + template.get().id() + "» del kit de marca");
@@ -495,7 +497,7 @@ class PieceGenerator {
     /** Una cita (verso sobre fondo): siempre con la plantilla del kit aprobado; el tamaño es el de la plantilla. */
     private List<Path> quote(PromoSpec.Piece p, Ctx ctx, Path out, List<PieceResult.Source> sources) throws IOException {
         boolean tall = ctx.kit().vertical(p);
-        ApprovedTemplates.Template template = resolve(ctx.kit(), p, p.plantilla(), p.campos(), "cita", tall ? H_STORY : null, true,
+        ApprovedTemplate template = resolve(ctx.kit(), p, p.plantilla(), p.campos(), "cita", tall ? H_STORY : null, true,
                 ctx.log()).orElseThrow();
         ctx.log().accept(p.nombre() + ": con la plantilla «" + template.id() + "» del kit de marca");
         int height = (int) Math.round((double) W * template.height() / template.width());
@@ -662,7 +664,7 @@ class PieceGenerator {
     /** La imagen de una escena: con su plantilla del kit aprobado; si no hay, con sus textos («titulo» y «texto») o solo la imagen. */
     private BufferedImage sceneImage(PromoSpec.Piece p, Ctx ctx, PromoSpec.Scene scene, int number) throws IOException {
         String label = p.nombre() + " · escena " + number;
-        Optional<ApprovedTemplates.Template> template = resolveScene(ctx.kit(), p, scene, ctx.log());
+        Optional<ApprovedTemplate> template = resolveScene(ctx.kit(), p, scene, ctx.log());
         if (template.isPresent()) {
             return drawTemplate(ctx, p, template.get(), scene.campos(), scene.img(), null, W, H_STORY, label, 0.5, 0.5, label);
         }
@@ -676,10 +678,10 @@ class PieceGenerator {
     }
 
     /** La plantilla de una escena: es de «historia» o de «cita» (la que tenga en el kit) y tiene que ser 9:16. */
-    private Optional<ApprovedTemplates.Template> resolveScene(Kit kit, PromoSpec.Piece p, PromoSpec.Scene scene, Consumer<String> log) {
+    private Optional<ApprovedTemplate> resolveScene(Kit kit, PromoSpec.Piece p, PromoSpec.Scene scene, Consumer<String> log) {
         if (!notBlank(scene.plantilla())) return Optional.empty();
         String id = scene.plantilla().strip();
-        String code = kit.templates().get().stream().filter(t -> t.id().equals(id)).map(ApprovedTemplates.Template::piece)
+        String code = kit.templates().get().stream().filter(t -> t.id().equals(id)).map(ApprovedTemplate::piece)
                 .filter(c -> c.equals("cita")).findFirst().orElse("historia");
         return resolve(kit, p, id, scene.campos(), code, H_STORY, false, log);
     }
@@ -733,13 +735,13 @@ class PieceGenerator {
      *
      * @param expectedHeight alto en píxeles que debe tener la pieza (el ancho es 1080); {@code null}: el que diga la plantilla
      */
-    private Optional<ApprovedTemplates.Template> resolve(Kit kit, PromoSpec.Piece p, @Nullable String id,
+    private Optional<ApprovedTemplate> resolve(Kit kit, PromoSpec.Piece p, @Nullable String id,
                                                          @Nullable Map<String, String> fields, String pieceCode,
                                                          @Nullable Integer expectedHeight, boolean mandatory,
                                                          Consumer<String> log) {
         if (!notBlank(id)) return Optional.empty();
         String wanted = id.strip();
-        List<ApprovedTemplates.Template> all = kit.templates().get();
+        List<ApprovedTemplate> all = kit.templates().get();
         if (all.isEmpty()) {
             if (mandatory) {
                 throw bad(p, "la marca no tiene un kit de marca aprobado, y una «" + pieceCode + "» no se puede dibujar sin su "
@@ -749,8 +751,8 @@ class PieceGenerator {
                     + "» y la pieza sale como siempre");
             return Optional.empty();
         }
-        ApprovedTemplates.Template template = all.stream().filter(t -> t.id().equals(wanted)).findFirst().orElseThrow(() -> {
-            List<String> same = all.stream().filter(t -> t.piece().equals(pieceCode)).map(ApprovedTemplates.Template::id).toList();
+        ApprovedTemplate template = all.stream().filter(t -> t.id().equals(wanted)).findFirst().orElseThrow(() -> {
+            List<String> same = all.stream().filter(t -> t.piece().equals(pieceCode)).map(ApprovedTemplate::id).toList();
             return bad(p, "la plantilla «" + wanted + "» no existe en el kit aprobado de la marca. "
                     + (same.isEmpty() ? "El kit no tiene plantillas de «" + pieceCode + "»"
                     : "Plantillas de «" + pieceCode + "»: " + String.join(", ", same)));
@@ -766,7 +768,7 @@ class PieceGenerator {
         }
         if (expectedHeight != null && !sameRatio(template, W, expectedHeight)) {
             List<String> fit = all.stream().filter(t -> t.piece().equals(pieceCode) && sameRatio(t, W, expectedHeight))
-                    .map(ApprovedTemplates.Template::id).toList();
+                    .map(ApprovedTemplate::id).toList();
             throw bad(p, "la plantilla «" + wanted + "» es " + template.ratio() + " y esta pieza sale en " + W + "×" + expectedHeight
                     + (expectedHeight == H_STORY ? " (9:16)" : " (4:5)")
                     + (fit.isEmpty() ? "; el kit no tiene otra plantilla de «" + pieceCode + "» con esa proporción"
@@ -775,7 +777,7 @@ class PieceGenerator {
         return Optional.of(template);
     }
 
-    private static boolean sameRatio(ApprovedTemplates.Template template, int width, int height) {
+    private static boolean sameRatio(ApprovedTemplate template, int width, int height) {
         double expected = (double) width / height;
         double real = (double) template.width() / template.height();
         return Math.abs(real - expected) / expected <= 0.01;
@@ -785,11 +787,11 @@ class PieceGenerator {
      * Dibuja la pieza con su plantilla: la ilustración debajo, en la zona {@code image} de la plantilla, y la plantilla (dibujo y
      * textos) encima (decisión 53). Una plantilla sin zona de imagen (la cita) se dibuja sola.
      */
-    private BufferedImage drawTemplate(Ctx ctx, PromoSpec.Piece p, ApprovedTemplates.Template template,
+    private BufferedImage drawTemplate(Ctx ctx, PromoSpec.Piece p, ApprovedTemplate template,
                                        @Nullable Map<String, String> fields, @Nullable String img, @Nullable String fondoSvg,
                                        int width, int height, String seed, double fx, double fy, String label) throws IOException {
         Map<String, String> texts = fields == null ? Map.of() : fields;
-        ApprovedTemplates.Zone zone = template.image();
+        TemplateZone zone = template.image();
         if (zone == null) {
             TemplateRender render = templateRenderer.render(template.svg(), texts, width, height);
             return finish(p, template, render, label, ctx);
@@ -809,7 +811,7 @@ class PieceGenerator {
         return canvas;
     }
 
-    private static BufferedImage finish(PromoSpec.Piece p, ApprovedTemplates.Template template, TemplateRender render, String label,
+    private static BufferedImage finish(PromoSpec.Piece p, ApprovedTemplate template, TemplateRender render, String label,
                                         Ctx ctx) {
         if (!render.ok()) {
             throw bad(p, "no se pudo dibujar con la plantilla «" + template.id() + "»: " + String.join(" ", render.errors()));

@@ -19,7 +19,6 @@ public interface LocalTool {
     List<String> capabilities();
 
     /** Comprueba que funciona en este ordenador. No lanza excepciones: el fallo va en el resultado. */
-    Check check() throws InterruptedException;
+    ToolCheck check() throws InterruptedException;
 
-    record Check(boolean ok, String detail) {}
 }

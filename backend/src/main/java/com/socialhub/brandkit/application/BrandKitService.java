@@ -1,5 +1,6 @@
 package com.socialhub.brandkit.application;
 
+import com.socialhub.ai.domain.AiRequestType;
 import com.socialhub.brandkit.BrandKits;
 import com.socialhub.brandkit.domain.BrandKit;
 import com.socialhub.brandkit.domain.BrandKitRepository;
@@ -12,18 +13,18 @@ import com.socialhub.brandkit.domain.KitValidator;
 import com.socialhub.brandkit.domain.TemplateChecker;
 import com.socialhub.brandkit.domain.TemplatePreview;
 import com.socialhub.brandkit.domain.TemplatePreviewer;
-import com.socialhub.ai.domain.AiRequestType;
+import com.socialhub.brandkit.domain.TemplatePngRender;
 import com.socialhub.platform.DomainException;
 import com.socialhub.platform.NotFoundException;
 import com.socialhub.production.ProductionAiTasks;
 import com.socialhub.promotion.PromotionQueries;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -50,9 +51,9 @@ class BrandKitService implements BrandKits {
      * Vistas previas ya pintadas, por el SVG (su huella): el contenido de una plantilla no cambia, así que recargar la ficha, comprobar
      * el kit al aprobarlo o guardarlo tras comprobarlo no pintan dos veces. Acotado: se descartan las más antiguas.
      */
-    private final Map<String, TemplatePreviewer.Result> painted = java.util.Collections.synchronizedMap(
+    private final Map<String, TemplatePngRender> painted = java.util.Collections.synchronizedMap(
             new LinkedHashMap<>(16, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(Map.Entry<String, TemplatePreviewer.Result> eldest) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, TemplatePngRender> eldest) {
                     return size() > MAX_PAINTED;
                 }
             });
@@ -88,7 +89,7 @@ class BrandKitService implements BrandKits {
     private List<String> paintingErrors(KitContent content) {
         List<String> errors = new java.util.ArrayList<>();
         for (KitTemplate template : content.templates()) {
-            TemplatePreviewer.Result r = paint(template.svg());
+            TemplatePngRender r = paint(template.svg());
             if (r.png() == null || !r.errors().isEmpty()) {
                 errors.add("La plantilla «" + template.id() + "» no se pinta: "
                         + (r.errors().isEmpty() ? "no se pudo generar la vista previa." : String.join(" ", r.errors())));
@@ -97,11 +98,11 @@ class BrandKitService implements BrandKits {
         return errors;
     }
 
-    private TemplatePreviewer.Result paint(String svg) {
+    private TemplatePngRender paint(String svg) {
         String key = fingerprint(svg);
-        TemplatePreviewer.Result known = painted.get(key);
+        TemplatePngRender known = painted.get(key);
         if (known != null) return known;
-        TemplatePreviewer.Result result = previewer.preview(svg, PREVIEW_WIDTH);
+        TemplatePngRender result = previewer.preview(svg, PREVIEW_WIDTH);
         painted.put(key, result);
         return result;
     }
@@ -158,7 +159,7 @@ class BrandKitService implements BrandKits {
     @Override
     public List<TemplatePreview> previews(BrandKit kit) {
         return kit.kit().templates().stream().map(t -> {
-            TemplatePreviewer.Result r = paint(t.svg());
+            TemplatePngRender r = paint(t.svg());
             byte[] png = r.png();
             return new TemplatePreview(t.id(), png == null ? null : Base64.getEncoder().encodeToString(png), r.warnings(), r.errors());
         }).toList();
