@@ -488,11 +488,10 @@
               <param>*.PublishSettingsApiTest</param>
               <param>*.AutostartApiTest</param>
               <param>*.PitUnitProfileGuardTest</param>
-              <!-- Arrancan el FFmpeg real: integración lenta, no unitarias -->
+              <!-- Arrancan el FFmpeg real (SharedFfmpeg): integración lenta, no unitarias.
+                   PieceTemplatesTest y PieceBackgroundsTest usan un FFmpeg falso y sí entran en PIT. -->
               <param>*.PieceGeneratorTest</param>
-              <param>*.PieceTemplatesTest</param>
               <param>*.PieceScenesTest</param>
-              <param>*.PieceBackgroundsTest</param>
               </excludedTestClasses>
             </configuration>
           </plugin>
