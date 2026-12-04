@@ -188,12 +188,28 @@ class PublicationInsightsUnitTest {
         insights.all();
         assertThat(external.asked).isEmpty();
 
-        // Exactamente a su hora ya cuenta; un segundo después, todavía no
+        // Un minuto después de su hora (el reloj marca 11:00 en Madrid) todavía no cuenta; exactamente a su hora, sí
+        publications.byId.clear();
+        pub("minute-later", "promo-a", Platform.INSTAGRAM, "2026-12-01T11:01", PublicationStatus.SCHEDULED);
+        insights().all();
+        assertThat(external.asked).isEmpty();
         publications.byId.clear();
         pub("exact", "promo-a", Platform.INSTAGRAM, "2026-12-01T11:00", PublicationStatus.SCHEDULED);
-        clock.advance(Duration.ofSeconds(3));
         insights().all();
         assertThat(external.asked).containsExactly("ba");
+
+        // Una ya publicada se consulta aunque su hora sea futura
+        external.asked.clear();
+        external.bounds.clear();
+        publications.byId.clear();
+        pub("published-early", "promo-a", Platform.INSTAGRAM, "2026-12-09T10:00", PublicationStatus.PUBLISHED);
+        insights().all();
+        assertThat(external.asked).containsExactly("ba");
+        Instant early = LocalDateTime.parse("2026-12-09T10:00").atZone(MADRID).toInstant();
+        assertThat(external.bounds).singleElement().satisfies(b -> {
+            assertThat(b[0]).isEqualTo(early.minus(Duration.ofDays(1)));
+            assertThat(b[1]).isEqualTo(early.plus(Duration.ofDays(2)));
+        });
 
         external.asked.clear();
         external.bounds.clear();
@@ -202,7 +218,6 @@ class PublicationInsightsUnitTest {
         pub("past-b", "promo-b", Platform.INSTAGRAM, "2026-11-29T08:00", PublicationStatus.SCHEDULED);
         pub("later", "promo-a", Platform.INSTAGRAM, "2026-12-01T09:00", PublicationStatus.PUBLISH_ERROR);
         pub("not-yet", "promo-a", Platform.INSTAGRAM, "2026-12-09T09:00", PublicationStatus.APPROVED);
-        clock.advance(Duration.ofSeconds(3));
         insights().all();
 
         // Una vez por marca, de un día antes de la primera a dos días después de la última de las ya pasadas
@@ -258,13 +273,9 @@ class PublicationInsightsUnitTest {
     @Test
     void onlyPublicationsStillOnTheirWayCanNeedToBeMoved() {
         promotionsExist();
-        // Todas dentro del margen (dentro de 10 minutos); en redes distintas para que no choquen entre sí
+        // Todas dentro del margen (dentro de 10 minutos); pierde el margen antes de que se compruebe ningún choque
         for (PublicationStatus status : PublicationStatus.values()) {
             pub("s-" + status.name(), "promo-a", Platform.INSTAGRAM, "2026-12-01T11:10", status);
-            publications.byId.put("s-" + status.name(), Publication.builder().id("s-" + status.name()).promotionId("promo-a").platform(Platform.INSTAGRAM)
-                    .type("Reel").title("T " + status.name()).scheduledOn(LocalDate.of(2026, 12, 1))
-                    .scheduledTime(LocalTime.of(11, 10)).status(status).caption("C " + status.name())
-                    .confirmation(status == PublicationStatus.PUBLISHED ? "Vista" : null).build());
         }
         PublicationInsights insights = insights();
 
@@ -314,7 +325,7 @@ class PublicationInsightsUnitTest {
         pub("a", "promo-a", Platform.INSTAGRAM, "2026-12-05T10:00", PublicationStatus.APPROVED);
         pub("near", "promo-a2", Platform.INSTAGRAM, "2026-12-05T10:29", PublicationStatus.APPROVED);
         pub("exact", "promo-a", Platform.INSTAGRAM, "2026-12-05T12:00", PublicationStatus.APPROVED);
-        pub("exact-other", "promo-a", Platform.INSTAGRAM, "2026-12-05T12:30", PublicationStatus.SCHEDULED);
+        pub("exact-other", "promo-a", Platform.INSTAGRAM, "2026-12-05T12:30", PublicationStatus.APPROVED);
         pub("before", "promo-a", Platform.INSTAGRAM, "2026-12-05T15:00", PublicationStatus.APPROVED);
         pub("before-other", "promo-a", Platform.INSTAGRAM, "2026-12-05T14:31", PublicationStatus.PUBLISHED);
 

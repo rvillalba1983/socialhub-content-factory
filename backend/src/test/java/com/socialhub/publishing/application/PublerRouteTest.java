@@ -505,7 +505,11 @@ class PublerRouteTest {
 
     /** Una publicación a esta distancia de NOW (en hora de Madrid, al minuto). */
     private Publication in(String id, java.time.Duration distance, PublicationStatus status) {
-        var local = NOW.plus(distance).atZone(MADRID).withSecond(0).withNano(0);
+        return in(NOW, id, distance, status);
+    }
+
+    private Publication in(Instant base, String id, java.time.Duration distance, PublicationStatus status) {
+        var local = base.plus(distance).atZone(MADRID).withSecond(0).withNano(0);
         var p = Publication.builder().id(id).promotionId("promo-litoques").platform(Platform.INSTAGRAM).type("Reel").title("Título " + id)
                 .scheduledOn(local.toLocalDate()).scheduledTime(local.toLocalTime()).status(status).caption("Texto")
                 .confirmation(status == PublicationStatus.PUBLISHED ? "Vista" : null).build();
@@ -647,14 +651,17 @@ class PublerRouteTest {
 
     @Test
     void anOrderIsObsoleteFromTheMomentTheMarginIsNoLongerLeft() {
-        var handler = handler();
+        // Un reloj redondo y lejos de un cambio de hora: a 30 minutos justos del margen no puede haber segundos de sobra
+        Instant round = Instant.parse("2026-12-01T10:00:00Z");
+        var handler = new PublerScheduleHandler(queries, files, engine, accounts, settings, Clock.fixed(round, ZoneId.of("UTC")));
         when(engine.job("p1")).thenReturn(Optional.empty());
         // Margen de 30 minutos: a 31 minutos de la hora todavía vale; a 30 justos ya no
-        var comfortable = in("p1", java.time.Duration.ofMinutes(31), PublicationStatus.SCHEDULED);
+        var comfortable = in(round, "p1", java.time.Duration.ofMinutes(31), PublicationStatus.SCHEDULED);
         assertThat(handler.obsolete(aiJob(comfortable, "litoques"))).isFalse();
-        var exact = in("p1", java.time.Duration.ofMinutes(30), PublicationStatus.SCHEDULED);
+        var exact = in(round, "p1", java.time.Duration.ofMinutes(30), PublicationStatus.SCHEDULED);
+        assertThat(exact.scheduledAt()).isEqualTo(round.plus(java.time.Duration.ofMinutes(30)));
         assertThat(handler.obsolete(aiJob(exact, "litoques"))).isTrue();
-        var late = in("p1", java.time.Duration.ofMinutes(-5), PublicationStatus.SCHEDULED);
+        var late = in(round, "p1", java.time.Duration.ofMinutes(-5), PublicationStatus.SCHEDULED);
         assertThat(handler.obsolete(aiJob(late, "litoques"))).isTrue();
     }
 
