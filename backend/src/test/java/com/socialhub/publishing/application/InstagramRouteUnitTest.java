@@ -632,6 +632,7 @@ class InstagramRouteUnitTest {
         assertThat(outcome).isEqualTo(new Outcome.Published("media-1", "https://instagram.com/p/1", null));
         assertThat(meta.containers).containsExactly(params("caption", "Texto\n\n#a", "image_url", "https://drive/a.jpg"));
         assertThat(meta.uploads).isEmpty();
+        assertThat(meta.published).containsExactly("c-1");
     }
 
     @Test
@@ -639,6 +640,7 @@ class InstagramRouteUnitTest {
         attach("a.mov");
         publish(pub("Foto"));
         assertThat(meta.containers).containsExactly(params("caption", "Texto\n\n#a", "media_type", "REELS", "upload_type", "resumable"));
+        assertThat(meta.published).containsExactly("c-1");
     }
 
     @Test
@@ -647,6 +649,7 @@ class InstagramRouteUnitTest {
         link(image, "https://drive/a.png");
         publish(pub("Historia"));
         assertThat(meta.containers).containsExactly(params("media_type", "STORIES", "image_url", "https://drive/a.png"));
+        assertThat(meta.published).containsExactly("c-1");
 
         files.byPublication.clear();
         meta.containers.clear();
@@ -654,6 +657,7 @@ class InstagramRouteUnitTest {
         publish(pub("Historia"));
         assertThat(meta.containers).containsExactly(params("media_type", "STORIES", "upload_type", "resumable"));
         assertThat(meta.uploads).containsExactly("c-1|" + video.getFileName());
+        assertThat(meta.published).containsExactly("c-1", "c-1");
     }
 
     @Test
@@ -812,6 +816,7 @@ class InstagramRouteUnitTest {
         assertThat(meta.containers).containsExactly(params("caption", "Texto\n\n#a", "audio_configuration", "{\"audio_id\":\"aud-1\"}",
                 "media_type", "REELS", "upload_type", "resumable"));
         assertThat(meta.musicQueries).containsExactly("mi tema");
+        assertThat(meta.published).containsExactly("c-1");
     }
 
     @Test
@@ -831,6 +836,9 @@ class InstagramRouteUnitTest {
         // Título distinto, artista distinto, sin artista
         meta.music = List.of(new InstagramAudio("a", "Otro", "Litoques"), new InstagramAudio("b", "Tema", "Otro artista"),
                 new InstagramAudio("c", "Tema", null));
+        assertThat(((Outcome.Published) publish(reelWithSound("Tema"))).warning()).isEqualTo(missing);
+        // Un solo título que vale, pero de otro artista
+        meta.music = List.of(new InstagramAudio("b", "Tema", "Otro artista"));
         assertThat(((Outcome.Published) publish(reelWithSound("Tema"))).warning()).isEqualTo(missing);
         // Dos sonidos distintos que valen
         meta.music = List.of(new InstagramAudio("a", "Tema", "Litoques"), new InstagramAudio("b", "Tema", "Litoques"));
