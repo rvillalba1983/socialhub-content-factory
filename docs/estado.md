@@ -31,9 +31,9 @@ Las fases 0 a 12 están hechas y en `main`:
 
 **Dónde estamos:** bloque 1 hecho (rama `fase-16-gateways`, PR #120): lo que compartían `HttpInstagramGateway`, `HttpMetaOAuthGateway` y `HttpPubloraGateway` está en `publishing.adapter.out.http.ApiHttp`, con 162 pruebas unitarias nuevas (las que fijan el comportamiento, escritas antes de tocar el código). PIT de los tres: de 58 %, 0 % y 0 % a 100 % los tres; `publishing`, del 59 % al 63 %. Sin cambios de comportamiento ni de contrato.
 
-**Cómo retomar:** conversación nueva, **bloque 2** (`publishing`, varias PR): primero, en un cambio aparte y con su prueba, corregir el borrador que queda en Publora al interrumpir una subida (decisión 131); después, la lista de mutantes vivos y sin cobertura por clase. Leer `docs/fase-16.md` y las decisiones 122 y 126 a 131. Para medir un módulo: `-Dpit.targetClasses='com.socialhub.publishing.*'` (unos 8 minutos en la nube).
+**Cómo retomar:** conversación nueva, **bloque 2** (`publishing`, varias PR): primero, corregir los dos fallos vistos en el bloque 1: el borrador que queda en Publora al interrumpir una subida (en un cambio aparte y con su prueba, decisión 131) y el mensaje «de el contenedor» (decisión 132); después, la lista de mutantes vivos y sin cobertura por clase. Leer `docs/fase-16.md` y las decisiones 122 y 126 a 132. Para medir un módulo: `-Dpit.targetClasses='com.socialhub.publishing.*'` (unos 8 minutos en la nube).
 
-**Pendiente de Raúl:** nada bloquea. Una cosa vista en el bloque 1 y sin decidir: el mensaje «Meta no devolvió el identificador de el contenedor» debería decir «del contenedor».
+**Pendiente de Raúl:** nada del bloque 1. Queda la pregunta abierta del bloque 4 (`fase-16.md`).
 
 ## Fase 15 · Calidad
 
