@@ -1,0 +1,36 @@
+# Dependabot solo propone las subidas (una PR por grupo y semana); no se mergea nada solo.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acciones:
+        patterns: ["*"]
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      maven:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontal:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /frontend/tools/openapi
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /scripts/mapa-codigo
+    schedule:
+      interval: weekly

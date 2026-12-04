@@ -29,8 +29,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
@@ -57,8 +57,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
@@ -92,7 +92,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Informe de mutación del módulo
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutacion-${{ matrix.modulo }}
           path: backend/target/pit-reports
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Sin merge-multiple: cada módulo en su carpeta para que los mutations.xml no se pisen
       - uses: actions/download-artifact@v4
         # Si ningún módulo llegó a subir informe no hay nada que bajar: el resumen sigue igualmente
@@ -133,7 +133,7 @@ jobs:
             [ -z "$faltan" ] || printf '\nMódulos sin informe: %s\n' "$faltan" >> salida/resumen-mutacion.md
           fi
           cat salida/resumen-mutacion.md | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: informe-mutacion-semanal
           path: salida/resumen-mutacion.md
@@ -148,8 +148,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
@@ -185,7 +185,7 @@ jobs:
         run: python3 ../.github/scripts/resumen-cobertura.py target/site/jacoco/jacoco.xml
       - name: Informe HTML de cobertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: informe-cobertura-semanal
           path: backend/target/site/jacoco

@@ -20,8 +20,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -33,5 +33,7 @@ jobs:
           npm run generate
           git diff --exit-code -- ../../src/api/schema.d.ts || (echo "::error::src/api/schema.d.ts no coincide con contracts/openapi.yaml. Ejecuta npm run generate en frontend/tools/openapi" && exit 1)
       - run: npm ci
+      - name: Vulnerabilidades conocidas en las dependencias (solo falla con gravedad alta o crítica)
+        run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build

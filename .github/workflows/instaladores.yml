@@ -46,7 +46,7 @@ jobs:
       version: ${{ steps.calcular.outputs.version }}
       commit: ${{ steps.calcular.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Calcular la versión
         id: calcular
         env:
@@ -76,13 +76,13 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       COMMIT: ${{ needs.version.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -371,13 +371,13 @@ jobs:
         run: Get-Content (Join-Path $env:LOCALAPPDATA "SocialHub\logs\socialhub.log") -Tail 60 -ErrorAction SilentlyContinue
       - name: Subir los registros de la instalación
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: registros-instalacion-windows
           path: ${{ runner.temp }}\registros
           if-no-files-found: warn
           retention-days: 30
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instalador-windows
           path: |
@@ -406,13 +406,13 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       COMMIT: ${{ needs.version.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -543,7 +543,7 @@ jobs:
       - name: Registro de SocialHub
         if: always()
         run: tail -80 "$HOME/Library/Application Support/SocialHub/logs/socialhub.log" 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instalador-macos
           path: salida/*.dmg
@@ -567,7 +567,7 @@ jobs:
       actions: write
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - name: Borrar los instalables anteriores
