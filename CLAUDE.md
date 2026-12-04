@@ -6,7 +6,7 @@
 - Busca en `docs/especificacion.md` y `docs/decisiones.md` solo lo que necesites, sin leerlos enteros. Registra cada decisión nueva en `docs/decisiones.md`.
 - El código va en inglés (clases, tablas, endpoints); la documentación y los textos de la interfaz, en español.
 - Pila técnica:
-  - Java 25 LTS, Spring Boot 4.1.x, Maven, Flyway, PostgreSQL incluido y arrancado por la app.
+  - Java 25 LTS, Spring Boot 4.2.x, Maven, Flyway, PostgreSQL incluido y arrancado por la app.
   - React + TypeScript + Vite, con el anillo en SVG propio, sin React Flow.
   - Monolito modular con arquitectura hexagonal.
 - Uso de la IA:

@@ -1,6 +1,6 @@
 # backend
 
-SocialHub en Spring Boot 4.1.2 con Java 25 LTS y Maven. Es un monolito modular con arquitectura hexagonal y DDD. Spring Modulith y jMolecules lo verifican en las pruebas.
+SocialHub en Spring Boot 4.2.0 con Java 25 LTS y Maven. Es un monolito modular con arquitectura hexagonal y DDD. Spring Modulith y jMolecules lo verifican en las pruebas.
 
 ## Módulos
 
