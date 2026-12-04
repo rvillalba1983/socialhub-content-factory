@@ -202,7 +202,10 @@ final class EngineHarness {
         }
 
         @Override public boolean add(String publicationId, PublicationFile file) {
-            return byPublication.computeIfAbsent(publicationId, k -> new ArrayList<>()).add(file);
+            List<PublicationFile> list = byPublication.computeIfAbsent(publicationId, k -> new ArrayList<>());
+            // Como el puerto: si ya estaba asociado, no hace nada y devuelve false
+            if (list.stream().anyMatch(f -> f.path().equals(file.path()))) return false;
+            return list.add(file);
         }
 
         @Override public boolean remove(String publicationId, String path) {
