@@ -901,10 +901,14 @@ class InstagramRouteUnitTest {
 
         for (InstagramException.Kind kind : List.of(InstagramException.Kind.UNCERTAIN, InstagramException.Kind.INVALID_KEY)) {
             meta.containers.clear();
+            meta.published.clear();
             meta.createCalls = 0;
-            meta.createFailure = n -> new InstagramException(kind, "fallo " + kind);
+            // Solo falla el primer intento: si se repitiera sin sonido, el segundo saldría bien y se publicaría
+            meta.createFailure = n -> n == 1 ? new InstagramException(kind, "fallo " + kind) : null;
             assertThat(publish(reelWithSound("Tema"))).as(kind.toString()).isEqualTo(failed("fallo " + kind));
+            assertThat(meta.createCalls).as(kind.toString()).isEqualTo(1);
             assertThat(meta.containers).isEmpty();
+            assertThat(meta.published).isEmpty();
         }
     }
 

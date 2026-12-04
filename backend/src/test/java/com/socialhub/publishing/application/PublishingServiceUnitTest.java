@@ -364,7 +364,13 @@ class PublishingServiceUnitTest {
     @Test
     void reschedulingAScheduledOneStopsItChangesTheDateAndStartsItAgainInThatOrder() {
         Publication p = put("p1", PublicationStatus.SCHEDULED, Platform.INSTAGRAM, Duration.ofDays(3));
-        LocalDate day = p.getScheduledOn().plusDays(1);
+        LocalDate oldDay = p.getScheduledOn();
+        LocalTime oldTime = p.getScheduledTime();
+        LocalDate day = oldDay.plusDays(1);
+        // La vía busca por la hora vieja al parar y por la nueva al arrancar: se anota la hora que lleva la publicación en cada llamada
+        List<String> seen = new ArrayList<>();
+        org.mockito.Mockito.doAnswer(i -> seen.add("stop " + p.getScheduledOn() + " " + p.getScheduledTime())).when(engine).stop(p, "Raúl ha cambiado la fecha");
+        org.mockito.Mockito.doAnswer(i -> seen.add("start " + p.getScheduledOn() + " " + p.getScheduledTime())).when(engine).start(p);
 
         service.reschedule("p1", day, LocalTime.of(20, 0));
 
@@ -372,6 +378,7 @@ class PublishingServiceUnitTest {
         order.verify(engine).requireNotScheduledInPubler("p1");
         order.verify(engine).stop(p, "Raúl ha cambiado la fecha");
         order.verify(engine).start(p);
+        assertThat(seen).containsExactly("stop " + oldDay + " " + oldTime, "start " + day + " 20:00");
         assertThat(saved("p1").getScheduledOn()).isEqualTo(day);
         assertThat(saved("p1").getScheduledTime()).isEqualTo(LocalTime.of(20, 0));
         assertThat(saved("p1").getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
@@ -393,11 +400,14 @@ class PublishingServiceUnitTest {
     void reschedulingRespectsTheMarginOfThePlatformAndChecksBeforeStoppingAnything() {
         // TikTok: 90 minutos de margen; la nueva hora queda a una hora de ahora
         Publication p = put("p1", PublicationStatus.SCHEDULED, Platform.TIKTOK, Duration.ofDays(3));
+        LocalDate before = p.getScheduledOn();
+        LocalTime beforeTime = p.getScheduledTime();
         var soon = NOW.plus(Duration.ofMinutes(60)).atZone(MADRID);
         assertThatThrownBy(() -> service.reschedule("p1", LocalDate.from(soon), LocalTime.from(soon))).isInstanceOf(DomainException.class);
         verify(engine, never()).stop(any(), anyString());
         verify(engine, never()).start(any());
-        assertThat(p.getScheduledOn()).isEqualTo(saved("p1").getScheduledOn());
+        assertThat(p.getScheduledOn()).isEqualTo(before);
+        assertThat(p.getScheduledTime()).isEqualTo(beforeTime);
         // En Instagram (30 minutos) esa misma hora sí vale
         Publication ig = put("p2", PublicationStatus.SCHEDULED, Platform.INSTAGRAM, Duration.ofDays(3));
         service.reschedule("p2", LocalDate.from(soon), LocalTime.from(soon));
@@ -539,12 +549,22 @@ class PublishingServiceUnitTest {
         String dots = folder + "/../" + outside.getFileName() + "/secreto.mp4";
         // Para que «..» llegue a la carpeta de fuera, las dos deben colgar del mismo padre
         if (folder.getParent().equals(outside.getParent())) {
-            assertThatThrownBy(() -> service.attachManually("p1", dots)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.attachManually("p1", dots)).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageStartingWith("El archivo está fuera de las carpetas de la promoción");
         }
-        Path link = Files.createSymbolicLink(folder.resolve("enlace.mp4"), secret);
-        assertThatThrownBy(() -> service.attachManually("p1", link.toString())).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageStartingWith("El archivo está fuera de las carpetas de la promoción");
         assertThat(files.files("p1")).isEmpty();
+        Path link = null;
+        try {
+            link = Files.createSymbolicLink(folder.resolve("enlace.mp4"), secret);
+        } catch (UnsupportedOperationException | java.nio.file.FileSystemException e) {
+            // Windows sin permiso para crear enlaces: se prueba solo el resto
+        }
+        if (link != null) {
+            Path created = link;
+            assertThatThrownBy(() -> service.attachManually("p1", created.toString())).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageStartingWith("El archivo está fuera de las carpetas de la promoción");
+            assertThat(files.files("p1")).isEmpty();
+        }
     }
 
     @Test
@@ -624,7 +644,6 @@ class PublishingServiceUnitTest {
         service.attachGeneratedPieces("promo", "p1", List.of(), new SoundChoice("network", "Otro"));
         assertThat(saved("p1").getSound()).isEqualTo(PublicationSound.of("litoques_track", "Tema"));
         assertThat(publications.saves).isEqualTo(1);
-        assertThat(p).isSameAs(saved("p1"));
     }
 
     @Test
@@ -755,7 +774,7 @@ class PublishingServiceUnitTest {
         assertThat(saved("p1").getCaption()).isEqualTo("Texto");
         assertThat(publications.saves).isZero();
         assertThat(events).isEmpty();
-        assertThat(other).isSameAs(saved("p2"));
+        assertThat(other.getCaption()).isEqualTo("Texto");
         assertThatThrownBy(() -> service.applyTexts("promo", List.of(new Texts("nada", "A", "#a")), false)).isInstanceOf(NotFoundException.class);
     }
 
