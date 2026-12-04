@@ -2,12 +2,14 @@ package com.socialhub.settings.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
+import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.settings.PublishSettings;
 import com.socialhub.settings.domain.SettingStore;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -21,7 +23,9 @@ class PublishSettingsServiceTest {
         @Override public Optional<String> get(String key) { return Optional.ofNullable(data.get(key)); }
         @Override public void put(String key, String value) { data.put(key, value); }
     };
-    private final PublishSettingsService service = new PublishSettingsService(store, mock(ApplicationEventPublisher.class));
+    private final List<Object> events = new ArrayList<>();
+    private final ApplicationEventPublisher publisher = events::add;
+    private final PublishSettingsService service = new PublishSettingsService(store, publisher);
 
     @Test
     void withNothingSavedTheGeneralMarginIsThirtyMinutesAndTikTokEightHours() {
@@ -80,5 +84,14 @@ class PublishSettingsServiceTest {
         data.put(SettingStore.TIKTOK_MARGIN_MINUTES, "3");
         assertThat(service.view().minMarginMinutes()).isEqualTo(30);
         assertThat(service.view().tiktokMinMarginMinutes()).isEqualTo(480);
+    }
+
+    @Test
+    void savingTellsTheScreenOnceAndARejectionTellsNothing() {
+        service.update(45, 600);
+        assertThat(events).containsExactly(new FactoryChanged("settings", null));
+
+        assertThatThrownBy(() -> service.update(4, 600)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(events).hasSize(1);
     }
 }

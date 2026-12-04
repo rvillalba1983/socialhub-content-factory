@@ -22,7 +22,7 @@
   - Las preguntas, el diseño y la revisión con Raúl no se delegan.
 - **Ramas y PR:**
   - Una rama y una PR por bloque. Commit y push tras cada paso que funcione.
-  - El merge lo hace Claude (la sesión principal, nunca un subagente), siempre pidiéndole permiso a Raúl antes de cada uno y solo con la CI en verde. Nunca force push.
+  - El merge lo hace Claude (la sesión principal, nunca un subagente), sin pedir permiso cada vez (decisión 123, Raúl), pero solo con la CI en verde y verificando que el SHA de cabeza es el que se mergea. Si la CI falla o hay cualquier duda, no se mergea y se pregunta. Nunca force push.
 - **Antes de entregar una PR:** tiene que pasar en GitHub. Las pruebas del backend van solas en Windows en cada PR (el frontal, el mapa y los diagramas, en Linux, que es más barato); macOS solo cuando haya una versión utilizable. Pregunta antes de añadir cualquier librería.
 - **Herramientas y secretos:** solo herramientas gratuitas; nada de pago sin autorización expresa. No se suben secretos.
 - **Cuentas y publicación:**
