@@ -725,6 +725,7 @@ class PublishingServiceUnitTest {
         assertThat(restored.getHashtags()).isEqualTo("#a");
         verify(quality, org.mockito.Mockito.times(2)).invalidateAcceptances("p1");
         assertThat(publications.saves).isEqualTo(2);
+        assertThat(events).containsExactly(changed("p1"), changed("p1"));
     }
 
     @Test
