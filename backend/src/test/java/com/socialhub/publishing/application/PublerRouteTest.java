@@ -500,4 +500,226 @@ class PublerRouteTest {
         var named = new com.socialhub.publishing.domain.PublicationSound(com.socialhub.publishing.domain.PublicationSound.Mode.NETWORK, "Púa");
         assertThat(PublerScheduleHandler.networkSound(named, "TikTok")).contains("Falta elegir el sonido «Púa» en TikTok");
     }
+
+    // ------------------------------------------------------------------ La vía y el encargo: huecos de PIT
+
+    /** Una publicación a esta distancia de NOW (en hora de Madrid, al minuto). */
+    private Publication in(String id, java.time.Duration distance, PublicationStatus status) {
+        return in(NOW, id, distance, status);
+    }
+
+    private Publication in(Instant base, String id, java.time.Duration distance, PublicationStatus status) {
+        var local = base.plus(distance).atZone(MADRID).withSecond(0).withNano(0);
+        var p = Publication.builder().id(id).promotionId("promo-litoques").platform(Platform.INSTAGRAM).type("Reel").title("Título " + id)
+                .scheduledOn(local.toLocalDate()).scheduledTime(local.toLocalTime()).status(status).caption("Texto")
+                .confirmation(status == PublicationStatus.PUBLISHED ? "Vista" : null).build();
+        when(queries.find(id)).thenReturn(Optional.of(p));
+        return p;
+    }
+
+    @Test
+    void publerIsAlwaysConfiguredBecauseTheAccountIsCheckedPerPublication() {
+        assertThat(route().configured()).isTrue();
+    }
+
+    @Test
+    void withAMarginOfExactlyEightHoursTheFailureTalksAboutTheEightHoursNotAboutTheMargin() {
+        var p = in("p1", java.time.Duration.ofHours(2), PublicationStatus.SCHEDULED);
+        when(settings.minMarginFor("INSTAGRAM")).thenReturn(java.time.Duration.ofHours(8));
+
+        var outcome = (PublishRoute.Outcome.Failed) route().schedule(p, job(p), NOW);
+        assertThat(outcome.reason()).startsWith("quedan menos de 8 h");
+
+        when(settings.minMarginFor("INSTAGRAM")).thenReturn(java.time.Duration.ofHours(9));
+        var longer = (PublishRoute.Outcome.Failed) route().schedule(p, job(p), NOW);
+        assertThat(longer.reason()).startsWith("queda menos del margen mínimo de publicación (540 minutos)");
+    }
+
+    @Test
+    void theOrderOnlyGoesForAPublicationOfThePromotionAndWithASingleInput() {
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        var handler = handler();
+
+        handler.validateOrder("promo-litoques", List.of("p1"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> handler.validateOrder("otra", List.of("p1")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("El encargo lleva una publicación de la promoción");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> handler.validateOrder("promo-litoques", List.of("nada")))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> handler.validateOrder("promo-litoques", List.of("p1", "p1")))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> handler.validateOrder("promo-litoques", List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(p.getId()).isEqualTo("p1");
+    }
+
+    @Test
+    void whatClaudeSeesOfAPublicationIsOnlyWhatIsWrittenOnTheNetworkWithItsFiles() {
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        when(files.files("p1")).thenReturn(List.of(
+                new com.socialhub.publishing.domain.PublicationFile("G:/a.png", com.socialhub.publishing.domain.PublicationFile.Origin.values()[0], NOW, null, null),
+                new com.socialhub.publishing.domain.PublicationFile("G:/b.png", com.socialhub.publishing.domain.PublicationFile.Origin.values()[0], NOW, null, null)));
+
+        var view = PublerScheduleHandler.scheduleView(p, files);
+
+        assertThat(view).containsOnly(Map.entry("id", "p1"), Map.entry("platform", "INSTAGRAM"), Map.entry("type", "Reel"), Map.entry("caption", "Texto"),
+                Map.entry("scheduled_at", p.scheduledAt().toString()),
+                Map.entry("timezone", "Europe/Madrid"), Map.entry("files", List.of("G:/a.png", "G:/b.png")));
+    }
+
+    @Test
+    void theScheduleViewLeavesOutTheCaptionAndTheHashtagsThatAreNotThere() {
+        var bare = Publication.builder().id("b1").promotionId("promo-litoques").platform(Platform.TIKTOK).type("Reel").title("T")
+                .scheduledOn(DAY).scheduledTime(LocalTime.of(19, 0)).status(PublicationStatus.APPROVED).build();
+        when(files.files("b1")).thenReturn(List.of());
+
+        var view = PublerScheduleHandler.scheduleView(bare, files);
+
+        assertThat(view).doesNotContainKeys("caption", "hashtags").containsEntry("files", List.of());
+        // Con hashtags y sin texto, se ve solo lo que hay
+        var tagged = Publication.builder().id("b2").promotionId("promo-litoques").platform(Platform.TIKTOK).type("Reel").title("T")
+                .scheduledOn(DAY).scheduledTime(LocalTime.of(19, 0)).status(PublicationStatus.APPROVED).hashtags("#a").build();
+        when(files.files("b2")).thenReturn(List.of());
+        assertThat(PublerScheduleHandler.scheduleView(tagged, files)).containsEntry("hashtags", "#a").doesNotContainKey("caption");
+    }
+
+    @Test
+    void thePublicationAsDataForAnOrderAddsTheTimeTheZoneAndTheFilesWithoutTheInternalNote() {
+        var p = Publication.builder().id("n1").promotionId("promo-litoques").platform(Platform.INSTAGRAM).type("Reel").title("T")
+                .scheduledOn(DAY).scheduledTime(LocalTime.of(19, 0)).status(PublicationStatus.APPROVED).note("para mí").build();
+        when(files.files("n1")).thenReturn(List.of(
+                new com.socialhub.publishing.domain.PublicationFile("G:/a.png", com.socialhub.publishing.domain.PublicationFile.Origin.values()[0], NOW, null, null)));
+
+        var data = PublerScheduleHandler.publication(p, files);
+
+        assertThat(data).doesNotContainKey("note").containsEntry("id", "n1").containsEntry("scheduled_at", p.scheduledAt().toString())
+                .containsEntry("timezone", "Europe/Madrid").containsEntry("files", List.of("G:/a.png"));
+    }
+
+    @Test
+    void theInputsNameTheAccountAndTheMarginOrTellClaudeNotToScheduleWithoutAnAccount() {
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        when(files.files("p1")).thenReturn(List.of());
+        when(accounts.account("litoques", Platform.INSTAGRAM)).thenReturn(Optional.of("Litoques"));
+        var job = aiJob(p, "litoques");
+
+        var withAccount = handler().inputs(job);
+
+        assertThat(withAccount).containsEntry("publer_account", "Litoques").containsEntry("min_publish_margin_minutes", 30L);
+        assertThat((List<?>) withAccount.get("how")).hasSize(6).anyMatch(h -> h.toString().startsWith("Abre Publer"))
+                .anyMatch(h -> h.toString().contains("en la cuenta «Litoques» de Publer"))
+                .anyMatch(h -> h.toString().contains("al menos 30 minutos"));
+
+        when(accounts.account("litoques", Platform.INSTAGRAM)).thenReturn(Optional.empty());
+        var withoutAccount = handler().inputs(job);
+        assertThat(withoutAccount).doesNotContainKey("min_publish_margin_minutes");
+        assertThat(withoutAccount.get("publer_account")).isNull();
+        assertThat((List<?>) withoutAccount.get("how")).hasSize(1)
+                .first().asString().startsWith("La marca no tiene indicada su cuenta de Publer para INSTAGRAM");
+    }
+
+    @Test
+    void anOrderIsObsoleteIfThePublicationIsGoneCancelledOrItsJobIsAnotherOrClosed() {
+        var handler = handler();
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        var job = aiJob(p, "litoques");
+        when(engine.job("p1")).thenReturn(Optional.empty());
+
+        // Con margen, sin trabajo y con la publicación viva: sigue valiendo
+        assertThat(handler.obsolete(job)).isFalse();
+        // Ya no existe
+        when(queries.find("p1")).thenReturn(Optional.empty());
+        assertThat(handler.obsolete(job)).isTrue();
+        // Cancelada
+        in("p1", java.time.Duration.ofDays(2), PublicationStatus.CANCELLED);
+        assertThat(handler.obsolete(job)).isTrue();
+        in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        // Su trabajo vigente tiene otro encargo o ya no está en marcha
+        PublishJob.Status open = PublishJob.Status.WORKING;
+        when(engine.job("p1")).thenReturn(Optional.of(publishJob("p1", open, "t-1")));
+        assertThat(handler.obsolete(job)).isFalse();
+        when(engine.job("p1")).thenReturn(Optional.of(publishJob("p1", open, "otro")));
+        assertThat(handler.obsolete(job)).isTrue();
+        when(engine.job("p1")).thenReturn(Optional.of(publishJob("p1", PublishJob.Status.FAILED, "t-1")));
+        assertThat(handler.obsolete(job)).isTrue();
+        when(engine.job("p1")).thenReturn(Optional.of(publishJob("p1", PublishJob.Status.PUBLISHED, "t-1")));
+        assertThat(handler.obsolete(job)).isTrue();
+    }
+
+    private PublishJob publishJob(String publicationId, PublishJob.Status status, String taskId) {
+        return new PublishJob(publicationId, status, 0, "Publer", taskId, List.of(), null, null, null, 1, null, null, null, null, List.of(), NOW, NOW, 0);
+    }
+
+    @Test
+    void anOrderIsObsoleteFromTheMomentTheMarginIsNoLongerLeft() {
+        // Un reloj redondo y lejos de un cambio de hora: a 30 minutos justos del margen no puede haber segundos de sobra
+        Instant round = Instant.parse("2026-12-01T10:00:00Z");
+        var handler = new PublerScheduleHandler(queries, files, engine, accounts, settings, Clock.fixed(round, ZoneId.of("UTC")));
+        when(engine.job("p1")).thenReturn(Optional.empty());
+        // Margen de 30 minutos: a 31 minutos de la hora todavía vale; a 30 justos ya no
+        var comfortable = in(round, "p1", java.time.Duration.ofMinutes(31), PublicationStatus.SCHEDULED);
+        assertThat(handler.obsolete(aiJob(comfortable, "litoques"))).isFalse();
+        var exact = in(round, "p1", java.time.Duration.ofMinutes(30), PublicationStatus.SCHEDULED);
+        assertThat(exact.scheduledAt()).isEqualTo(round.plus(java.time.Duration.ofMinutes(30)));
+        assertThat(handler.obsolete(aiJob(exact, "litoques"))).isTrue();
+        var late = in(round, "p1", java.time.Duration.ofMinutes(-5), PublicationStatus.SCHEDULED);
+        assertThat(handler.obsolete(aiJob(late, "litoques"))).isTrue();
+    }
+
+    private static tools.jackson.databind.JsonNode json(String text) { return JsonMapper.builder().build().readTree(text); }
+
+    @Test
+    void theResultOfClaudeMustSayItWasScheduledWithAnIsoTimeCloseToTheRequestedOne() {
+        var handler = handler();
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        var job = aiJob(p, "litoques");
+        when(engine.scheduled(anyString(), anyString(), any(), any())).thenReturn("Programada en Publer");
+        String at = p.scheduledAt().toString();
+        var empty = json("{}");
+        var assertThatThrown = (java.util.function.Function<String, Throwable>) text ->
+                org.assertj.core.api.Assertions.catchThrowable(() -> handler.apply(job, json(text), empty));
+
+        assertThat(assertThatThrown.apply("{\"scheduled\":false,\"scheduled_for\":\"" + at + "\"}")).hasMessageContaining("Falta «outputs.scheduled: true»");
+        assertThat(assertThatThrown.apply("{\"scheduled\":true}")).hasMessageContaining("Falta «outputs.scheduled_for»");
+        assertThat(assertThatThrown.apply("{\"scheduled\":true,\"scheduled_for\":\"   \"}")).hasMessageContaining("Falta «outputs.scheduled_for»");
+        assertThat(assertThatThrown.apply("{\"scheduled\":true,\"scheduled_for\":\"mañana\"}")).hasMessageContaining("no es una fecha ISO 8601 con zona: mañana");
+        // Un minuto justo de diferencia, por delante o por detrás, vale; un segundo más, no
+        for (long seconds : new long[] {60, -60, 0}) {
+            assertThat(handler.apply(job, json("{\"scheduled\":true,\"scheduled_for\":\"" + p.scheduledAt().plusSeconds(seconds) + "\"}"), empty))
+                    .isEqualTo("Programada en Publer");
+        }
+        for (long seconds : new long[] {61, -61}) {
+            assertThat(assertThatThrown.apply("{\"scheduled\":true,\"scheduled_for\":\"" + p.scheduledAt().plusSeconds(seconds) + "\"}"))
+                    .hasMessageContaining("Quedó programada a otra hora");
+        }
+        // La publicación ya no existe
+        when(queries.find("p1")).thenReturn(Optional.empty());
+        assertThat(assertThatThrown.apply("{\"scheduled\":true,\"scheduled_for\":\"" + at + "\"}")).hasMessage("Ya no existe la publicación p1");
+    }
+
+    @Test
+    void thePublerIdAndTheUrlGoToTheEngineOnlyIfTheyAreWritten() {
+        var handler = handler();
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        var job = aiJob(p, "litoques");
+        when(engine.scheduled(anyString(), anyString(), any(), any())).thenReturn("hecho");
+        String at = p.scheduledAt().toString();
+
+        handler.apply(job, json("{\"scheduled\":true,\"scheduled_for\":\"" + at + "\",\"publer_id\":\"abc\",\"url\":\"https://x/1\"}"), json("{}"));
+        verify(engine).scheduled("p1", "t-1", "abc", "https://x/1");
+
+        handler.apply(job, json("{\"scheduled\":true,\"scheduled_for\":\"" + at + "\",\"publer_id\":\" \",\"url\":\"\"}"), json("{}"));
+        verify(engine).scheduled("p1", "t-1", null, null);
+    }
+
+    @Test
+    void ifTheFailureOrTheCancellationReachesTheOrderTheEngineIsTold() {
+        var handler = handler();
+        var p = in("p1", java.time.Duration.ofDays(2), PublicationStatus.SCHEDULED);
+        var job = aiJob(p, "litoques");
+
+        handler.onFailed(job, "Chrome no responde");
+        verify(engine).routeFailed("p1", "t-1", "Chrome no responde");
+        handler.onCancelled(job, "ya no hace falta");
+        verify(engine).taskCancelled("p1", "t-1", "ya no hace falta");
+    }
 }

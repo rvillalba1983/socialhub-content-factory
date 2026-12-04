@@ -224,4 +224,125 @@ class WeeklyProposalsHandlerTest {
                 JSON.createObjectNode());
         assertThat(text).contains("1 propuesta").contains("1 descartada").contains("fuera de la semana");
     }
+
+    // ------------------------------------------------------------------ Ventana, datos de entrada y notas
+
+    @Test
+    void theThirdInputStartsTheWindowOnlyIfItIsADayInsideTheWeekAfterTheMonday() {
+        var handler = monday();
+        LocalDate monday = LocalDate.of(2026, 11, 9);
+        // Con tres datos y el tercero dentro de la semana (martes a domingo), la ventana empieza ahí
+        assertThat(handler.windowStart(job(List.of("2026-11-09", "2026-11-18", "2026-11-12"), madrid(8, 20, 42)))).isEqualTo(LocalDate.of(2026, 11, 12));
+        assertThat(handler.windowStart(job(List.of("2026-11-09", "2026-11-18", "2026-11-15"), madrid(8, 20, 42)))).isEqualTo(LocalDate.of(2026, 11, 15));
+        // El propio lunes, la semana anterior, la siguiente o algo que no es una fecha: el lunes
+        for (String third : List.of("2026-11-09", "2026-11-08", "2026-11-16", "nada")) {
+            assertThat(handler.windowStart(job(List.of("2026-11-09", "2026-11-18", third), madrid(8, 20, 42)))).as(third).isEqualTo(monday);
+        }
+        // Con menos de tres datos, también
+        assertThat(handler.windowStart(job(List.of("2026-11-09", "2026-11-12"), madrid(8, 20, 42)))).isEqualTo(monday);
+    }
+
+    @Test
+    void theInputsOfTheOrderCarryTheWindowThePlannedOnesAndWhatIsPlannedOutsideOnlyIfThereIsAny() {
+        PublishingQueriesService queries = mock(PublishingQueriesService.class);
+        ExternalCalendarService external = mock(ExternalCalendarService.class);
+        var handler = new WeeklyProposalsHandler(promotions, queries, service,
+                com.socialhub.settings.FixedMargin.of(com.socialhub.settings.FixedMargin.SIX_HOURS), Clock.fixed(madrid(9, 10, 0), MADRID), external, JSON);
+        List<java.util.Map<String, Object>> planned = List.of(java.util.Map.of("id", "p1"));
+        when(queries.forAi("lit-1", LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15))).thenReturn(planned);
+        when(external.forAi("lit-1", LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15))).thenReturn(List.of());
+
+        var without = handler.inputs(week9());
+        assertThat(without).containsEntry("already_planned", planned).doesNotContainKey("planned_outside_socialhub");
+        assertThat(without.get("expected_outputs").toString()).contains("máximo " + WeeklyProposalsHandler.MAX);
+
+        List<java.util.Map<String, Object>> outside = List.of(java.util.Map.of("text", "fuera"));
+        when(external.forAi("lit-1", LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15))).thenReturn(outside);
+        assertThat(handler.inputs(week9())).containsEntry("planned_outside_socialhub", outside);
+    }
+
+    @Test
+    void exactlyTheMaximumNumberOfProposalsIsAccepted() {
+        var handler = monday();
+        String[] items = new String[WeeklyProposalsHandler.MAX];
+        java.util.Arrays.fill(items, p("2026-11-10", "19:00", "INSTAGRAM"));
+
+        assertThat(handler.apply(week9(), proposals(items), JSON.createObjectNode())).startsWith(WeeklyProposalsHandler.MAX + " propuestas");
+    }
+
+    @Test
+    void aTitleOfTwoHundredCharactersIsValidAndOneOfTwoHundredAndOneIsNot() {
+        var handler = monday();
+        String ok = "a".repeat(200);
+        String long201 = "a".repeat(201);
+
+        assertThat(handler.apply(week9(), proposals(withTitle(ok)), JSON.createObjectNode())).startsWith("1 propuesta para revisar");
+        assertThatThrownBy(() -> handler.apply(week9(), proposals(withTitle(long201)), JSON.createObjectNode()))
+                .hasMessageContaining("1 con fecha, hora, red, tipo o título no válidos");
+    }
+
+    private static String withTitle(String title) {
+        return "{\"scheduled_on\":\"2026-11-10\",\"scheduled_time\":\"19:00\",\"platform\":\"INSTAGRAM\",\"type\":\"Reel\",\"title\":\"" + title + "\"}";
+    }
+
+    private static String withNote(String type, String idea, String why) {
+        StringBuilder sb = new StringBuilder("{\"scheduled_on\":\"2026-11-10\",\"scheduled_time\":\"19:00\",\"platform\":\"INSTAGRAM\",\"type\":\"")
+                .append(type).append("\",\"title\":\"T\"");
+        if (idea != null) sb.append(",\"idea\":\"").append(idea).append("\"");
+        if (why != null) sb.append(",\"why\":\"").append(why).append("\"");
+        return sb.append("}").toString();
+    }
+
+    private java.util.List<com.socialhub.publishing.domain.Publication.Details> created(String item) {
+        org.mockito.Mockito.clearInvocations(service);
+        var handler = monday();
+        handler.apply(week9(), proposals(item), JSON.createObjectNode());
+        var captor = org.mockito.ArgumentCaptor.forClass(com.socialhub.publishing.domain.Publication.Details.class);
+        verify(service, times(1)).create(eq("lit-1"), captor.capture(), eq(PublicationStatus.PROPOSAL));
+        return captor.getAllValues();
+    }
+
+    @Test
+    void theNoteOfAProposalJoinsTheIdeaAndTheReasonAndStaysEmptyWithoutThem() {
+        assertThat(created(withNote("Reel", "Un poema", "Es el cierre")).getFirst().note()).isEqualTo("Idea: Un poema · Por qué: Es el cierre");
+    }
+
+    @Test
+    void theNoteWithOnlyTheIdeaOrOnlyTheReasonHasNoSeparator() {
+        assertThat(created(withNote("Reel", "Un poema", null)).getFirst().note()).isEqualTo("Idea: Un poema");
+    }
+
+    @Test
+    void theNoteWithOnlyTheReason() {
+        assertThat(created(withNote("Reel", null, "Es el cierre")).getFirst().note()).isEqualTo("Por qué: Es el cierre");
+    }
+
+    @Test
+    void withoutIdeaNorReasonThereIsNoNote() {
+        assertThat(created(withNote("Reel", null, null)).getFirst().note()).isNull();
+        assertThat(created(withNote("Reel", "   ", "  ")).getFirst().note()).isNull();
+    }
+
+    @Test
+    void aVeryLongTypeAndANoteAreCutToTheirLimits() {
+        var details = created(withNote("T".repeat(60), "i".repeat(3000), null)).getFirst();
+
+        assertThat(details.type()).hasSize(40);
+        assertThat(details.note()).hasSize(2000).startsWith("Idea: iii");
+    }
+
+    @Test
+    void theSummaryOfClaudeIsAddedToTheResultOnlyIfItHasOne() {
+        var handler = monday();
+        String items = p("2026-11-10", "19:00", "INSTAGRAM");
+
+        assertThat(handler.apply(week9(), JSON.readTree("{\"proposals\":[" + items + "],\"summary\":\"  Una semana tranquila \"}"), JSON.createObjectNode()))
+                .isEqualTo("1 propuesta para revisar en Publicaciones · Una semana tranquila");
+        assertThat(handler.apply(week9(), JSON.readTree("{\"proposals\":[" + items + "],\"summary\":\"   \"}"), JSON.createObjectNode()))
+                .isEqualTo("1 propuesta para revisar en Publicaciones");
+        assertThat(handler.apply(week9(), JSON.readTree("{\"proposals\":[" + items + "],\"summary\":5}"), JSON.createObjectNode()))
+                .isEqualTo("1 propuesta para revisar en Publicaciones");
+        assertThat(handler.apply(week9(), JSON.readTree("{\"proposals\":[" + items + "," + p("2026-11-02", "19:00", "INSTAGRAM") + "],\"summary\":\"Resumen\"}"),
+                JSON.createObjectNode())).isEqualTo("1 propuesta para revisar en Publicaciones · 1 descartada: 1 fuera de la semana · Resumen");
+    }
 }
