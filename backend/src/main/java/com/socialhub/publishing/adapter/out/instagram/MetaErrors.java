@@ -1,5 +1,7 @@
 package com.socialhub.publishing.adapter.out.instagram;
 
+import com.socialhub.publishing.adapter.out.http.ApiHttp.NoReply;
+import com.socialhub.publishing.domain.InstagramException;
 import java.util.Map;
 
 /**
@@ -7,6 +9,11 @@ import java.util.Map;
  * registro; a Raúl se le enseña esto.
  */
 final class MetaErrors {
+
+    /** Sin respuesta de Meta no se sabe si procesó la llamada. */
+    static final NoReply NO_REPLY = new NoReply(
+            e -> new InstagramException(InstagramException.Kind.UNCERTAIN, "No se pudo conectar con Meta: " + e.getMessage()),
+            () -> new InstagramException(InstagramException.Kind.UNCERTAIN, "Llamada a Meta interrumpida"));
 
     private static final Map<Integer, String> BY_SUBCODE = Map.ofEntries(
             Map.entry(33, "Meta no encuentra esa cuenta o la clave no tiene acceso a ella"),

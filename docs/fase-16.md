@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (4 dic 2026): **plan escrito, pendiente de confirmar por Raúl. Sin código todavía.** Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (4 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120.** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -14,7 +14,7 @@ Dónde están los mutantes que faltan (estado.md y `fase-15.md`): sobre todo `pu
 
 ## Qué significa «cerca del 100 %»
 
-- Se mide por clase, antes y después de cada PR, con `-Dpit.targetClasses` (una clase por ejecución, `/tmp/pit_clase.sh`); la CI da el global por módulo en la pasada semanal.
+- Se mide por clase, antes y después de cada PR, con `-Dpit.targetClasses` (una clase por ejecución; el comando está en `como-trabajar.md`); la CI da el global por módulo en la pasada semanal.
 - El objetivo de cada clase es matar todos los mutantes que se pueden matar. Los **mutantes equivalentes** (los que no cambian el comportamiento) se anotan con su motivo en la tabla del bloque y no cuentan: el porcentaje de la clase es matados entre (total menos equivalentes anotados).
 - No se baja nunca el porcentaje de un módulo: si una PR toca una clase, el antes y el después de esa clase y del módulo van en la tabla.
 - Sin umbral: `PIT_UMBRAL` sigue vacío (decisión 98). Si algún día Raúl quiere fijarlo, es una decisión aparte.
@@ -37,6 +37,30 @@ Orden: 1 primero, porque los gateways viven en `publishing` y no conviene escrib
 - **1:** pruebas nuevas de los tres gateways en verde antes y después de extraer lo común (no cambia ninguna); `ModularityTest` y `ArchitectureProbesTest` en verde; PIT de las tres clases sube; el contrato OpenAPI no cambia.
 - **2 a 5:** cada PR trae su tabla antes/después por clase (matados, sobreviven, sin cobertura, equivalentes anotados); el porcentaje de las clases tocadas sube y el del módulo no baja; la batería completa en verde en la CI.
 - **6:** pasada completa de PIT (CI) con el resultado por módulo comparado con el punto de partida.
+
+## Bloque 1 · Lo hallado
+
+Rama `fase-16-gateways` (PR #120). Medido con PIT por clase (decisiones 122 y 126), perfil `pit-unitarias`, en local. Matados / sobreviven / sin cobertura:
+
+| Clase | Antes (`main`, `11306db`) | Con las pruebas nuevas, sin tocar el código | Después (lo común extraído) |
+|---|---|---|---|
+| `HttpInstagramGateway` | 31 / 7 / 15 de 53 (58 %) | 52 / 1 / 0 de 53 (98 %) | 40 / 0 / 0 de 40 (**100 %**) |
+| `HttpMetaOAuthGateway` | 0 / 0 / 41 (0 %) | 41 / 0 / 0 (100 %) | 26 / 0 / 0 (100 %) |
+| `HttpPubloraGateway` | 0 / 0 / 49 (0 %) | 49 / 0 / 0 (100 %) | 35 / 0 / 0 (100 %) |
+| `MetaErrors` | 0 / 6 / 6 (0 %) | — | 12 / 0 / 0 (100 %) |
+| `ApiHttp` (nueva) | — | — | 13 / 0 / 0 (100 %) |
+
+Módulo `publishing` entero (misma medición, `main` frente a la rama): de **1672 matados de 2838 (59 %)**, con 146 vivos y 1020 sin cobertura, a **1766 de 2809 (63 %)**, con 134 vivos y 909 sin cobertura. En los dos, 11 de los matados lo son por tiempo agotado. Tras la revisión se mató un mutante más de `HttpInstagramGateway` (medido por clase): 1767 de 2809.
+
+- **Revisión (Opus):** ningún cambio de comportamiento. Un mutante de `HttpInstagramGateway.check` que se había dado por equivalente no lo era (cambiaba lo que va al registro): ahora lo mata una prueba que además comprueba que la clave no se escribe.
+- **Sin vigilar por pruebas:** los tiempos de espera (30 s por llamada, 15 y 10 minutos las subidas). No cambian; se comprobó leyendo el código.
+- **Pruebas nuevas, todas JUnit sin Spring (162):** `HttpInstagramGatewayTest` (64), `HttpMetaOAuthGatewayTest` (34), `HttpPubloraGatewayTest` (40) y `MetaErrorsTest` (24). Apoyo común: `LocalHttpServer` (servidor de mentira en 127.0.0.1, con el `HttpServer` de Java) y `RecordedCalls` (lo que queda en «Operaciones externas»). Las dos pruebas anteriores de Instagram no cambian.
+- **Qué fijan:** cada petición (método, ruta, cabeceras y cuerpo; la clave nunca en la dirección ni hacia la dirección de subida de Publora) y la lectura de la respuesta. En Instagram, un 401 o el código 190 es «clave no válida», un 5xx «no se sabe» y el resto «rechazada». En el inicio de sesión de Meta se clasifica por el texto, en un orden fijo, y nunca sale «clave no válida». Publora no clasifica: todo es `PubloraException`. Instagram y Meta no siguen redirecciones; Publora sí.
+- **Lo extraído:** `publishing.adapter.out.http.ApiHttp`: enviar y leer la respuesta como JSON (con lo que lanza cada cliente si no llega), el texto de un campo, formularios, codificación y barra final. `MetaErrors.NO_REPLY` es lo que comparten los dos clientes de Meta. Cada gateway conserva su `check()`, sus mensajes, sus tiempos de subida y su política de redirecciones. Las pruebas escritas antes pasan sin tocarlas.
+- **`GithubReleases` y `HttpLinkProbe` quedan fuera (decisión 130):** el primero está en otro módulo (`updates`), usa el proxy del sistema y 8 s, y lee el JSON de forma estricta (una respuesta ilegible es un error, no un objeto vacío); el segundo no lee JSON, sigue las redirecciones a mano con sus controles de seguridad y convierte cualquier fallo en un estado. Solo compartirían el envío, y habría que cambiar su comportamiento o complicar la clase común.
+- **Visto y no cambiado:** si Meta no devuelve el identificador de un contenedor, el mensaje dice «de el contenedor» (debería ser «del contenedor»). Se deja porque este bloque no cambia lo que se ve; pendiente de que Raúl diga si se corrige.
+- **Visto en la revisión y no cambiado (ya pasaba en `main`):** si se interrumpe la subida de un archivo a Publora (por ejemplo, al cerrar SocialHub), el borrado del borrador se intenta con el hilo aún interrumpido, no llega a salir y el borrador se queda en Publora. Una prueba fija este comportamiento; pendiente de que Raúl diga si se corrige.
+- **Sin cambios de comportamiento ni de contrato OpenAPI; sin librerías nuevas.**
 
 ## Qué no entra
 

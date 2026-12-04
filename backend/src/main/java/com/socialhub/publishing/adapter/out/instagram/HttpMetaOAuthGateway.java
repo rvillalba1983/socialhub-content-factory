@@ -1,30 +1,29 @@
 package com.socialhub.publishing.adapter.out.instagram;
 
+import static com.socialhub.publishing.adapter.out.http.ApiHttp.TIMEOUT;
+import static com.socialhub.publishing.adapter.out.http.ApiHttp.form;
+import static com.socialhub.publishing.adapter.out.http.ApiHttp.text;
+import static com.socialhub.publishing.adapter.out.http.ApiHttp.withoutTrailingSlash;
+
 import com.socialhub.platform.observability.ExternalCalls;
+import com.socialhub.publishing.adapter.out.http.ApiHttp;
+import com.socialhub.publishing.adapter.out.http.ApiHttp.Reply;
 import com.socialhub.publishing.domain.InstagramException;
 import com.socialhub.publishing.domain.MetaOAuthGateway;
 import com.socialhub.publishing.domain.MetaPageAccount;
 import com.socialhub.publishing.domain.MetaToken;
-import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Inicio de sesión de Meta con el {@link HttpClient} de Java, sin librerías nuevas. El App Secret y las claves viajan
@@ -36,21 +35,19 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(HttpMetaOAuthGateway.class);
     private static final String SYSTEM = HttpInstagramGateway.SYSTEM;
-    private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final int MAX_PAGES = 10;
 
     private final String graphUrl;
     private final String dialogUrl;
     private final String version;
     private final ExternalCalls calls;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final ApiHttp api = new ApiHttp(HttpClient.Redirect.NEVER);
 
     HttpMetaOAuthGateway(@Value("${socialhub.instagram.graph-url:https://graph.facebook.com}") String graphUrl,
                          @Value("${socialhub.instagram.dialog-url:https://www.facebook.com}") String dialogUrl,
                          @Value("${socialhub.instagram.version:v23.0}") String version, ExternalCalls calls) {
-        this.graphUrl = trim(graphUrl);
-        this.dialogUrl = trim(dialogUrl);
+        this.graphUrl = withoutTrailingSlash(graphUrl);
+        this.dialogUrl = withoutTrailingSlash(dialogUrl);
         this.version = version;
         this.calls = calls;
     }
@@ -131,17 +128,9 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
     }
 
     private JsonNode send(HttpRequest request) {
-        try {
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            JsonNode body = parse(response.body());
-            check(response.statusCode(), body);
-            return body;
-        } catch (IOException e) {
-            throw new InstagramException(InstagramException.Kind.UNCERTAIN, "No se pudo conectar con Meta: " + e.getMessage());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new InstagramException(InstagramException.Kind.UNCERTAIN, "Llamada a Meta interrumpida");
-        }
+        Reply reply = api.send(request, MetaErrors.NO_REPLY);
+        check(reply.status(), reply.body());
+        return reply.body();
     }
 
     private static void check(int code, JsonNode body) {
@@ -170,27 +159,4 @@ class HttpMetaOAuthGateway implements MetaOAuthGateway {
         }
         throw new InstagramException(code / 100 == 5 ? InstagramException.Kind.UNCERTAIN : InstagramException.Kind.REJECTED, message);
     }
-
-    private JsonNode parse(@Nullable String body) {
-        if (body == null || body.isBlank()) return json.createObjectNode();
-        try {
-            return json.readTree(body);
-        } catch (JacksonException e) {
-            return json.createObjectNode();
-        }
-    }
-
-    private static @Nullable String text(JsonNode node) {
-        if (node == null || node.isNull() || node.isMissingNode()) return null;
-        String s = node.asString("");
-        return s.isBlank() ? null : s;
-    }
-
-    private static String form(Map<String, String> fields) {
-        return fields.entrySet().stream().map(e -> enc(e.getKey()) + "=" + enc(e.getValue())).collect(Collectors.joining("&"));
-    }
-
-    private static String trim(String url) { return url.endsWith("/") ? url.substring(0, url.length() - 1) : url; }
-
-    private static String enc(String part) { return URLEncoder.encode(part, StandardCharsets.UTF_8); }
 }
