@@ -29,11 +29,11 @@ Las fases 0 a 12 están hechas y en `main`:
 
 ## Fase 16 · Calidad II
 
-**Dónde estamos:** bloque 1 hecho (rama `fase-16-gateways`, PR #120): lo que compartían `HttpInstagramGateway`, `HttpMetaOAuthGateway` y `HttpPubloraGateway` está en `publishing.adapter.out.http.ApiHttp`, con 160 pruebas unitarias nuevas escritas antes de tocar el código. PIT de los tres: de 58 %, 0 % y 0 % a 98 % (100 % sin 1 equivalente), 100 % y 100 %; `publishing`, del 59 % al 63 %. Sin cambios de comportamiento ni de contrato.
+**Dónde estamos:** bloque 1 hecho (rama `fase-16-gateways`, PR #120): lo que compartían `HttpInstagramGateway`, `HttpMetaOAuthGateway` y `HttpPubloraGateway` está en `publishing.adapter.out.http.ApiHttp`, con 162 pruebas unitarias nuevas (las que fijan el comportamiento, escritas antes de tocar el código). PIT de los tres: de 58 %, 0 % y 0 % a 100 % los tres; `publishing`, del 59 % al 63 %. Sin cambios de comportamiento ni de contrato.
 
 **Cómo retomar:** conversación nueva, **bloque 2** (`publishing`, varias PR): empezar por la lista de mutantes vivos y sin cobertura por clase. Leer `docs/fase-16.md` y las decisiones 122 y 126 a 130. Para medir un módulo: `-Dpit.targetClasses='com.socialhub.publishing.*'` (unos 8 minutos en la nube).
 
-**Pendiente de Raúl:** nada bloquea. Un detalle visto en el bloque 1: el mensaje «Meta no devolvió el identificador de el contenedor» debería decir «del contenedor»; no se ha cambiado.
+**Pendiente de Raúl:** nada bloquea. Dos cosas vistas en el bloque 1 y no cambiadas: el mensaje «Meta no devolvió el identificador de el contenedor» debería decir «del contenedor», y si se interrumpe una subida a Publora el borrador se queda allí sin borrar.
 
 ## Fase 15 · Calidad
 
