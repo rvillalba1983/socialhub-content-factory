@@ -22,7 +22,7 @@ const PATHS: Record<IconName, string> = {
 };
 
 /** Iconos de las estaciones del anillo. */
-export const STATION_ICON: Record<string, string> = {
+const STATION_ICON: Record<string, string> = {
   inv: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
   est: '<circle cx="8" cy="8" r="6"/><path d="M10.6 5.4L9.1 9.1 5.4 10.6 6.9 6.9z"/>',
   gen: '<path d="M8 2l1.4 4.6L14 8l-4.6 1.4L8 14l-1.4-4.6L2 8l4.6-1.4z"/>',

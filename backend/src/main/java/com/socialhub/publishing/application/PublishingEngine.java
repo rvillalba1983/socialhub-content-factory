@@ -537,7 +537,7 @@ class PublishingEngine {
             job.retryAt(next, now);
             return;
         }
-        String leeme = writeManual(p, job, now, null);
+        String leeme = writeManual(p, job, null);
         job.manual(leeme, now);
         // Si la API oficial falló, su motivo sigue a la vista junto al LEEME
         String official = p.getFlag() != null && p.getFlag().startsWith(OFFICIAL_FLAG) ? " · " + p.getFlag() : "";
@@ -790,7 +790,7 @@ class PublishingEngine {
      */
     private void failedAtTime(PublishJob job, Publication p, String reason, Instant now) {
         cleanup(p);
-        String leeme = writeManual(p, job, now, reason);
+        String leeme = writeManual(p, job, reason);
         String text = reason + ". La hora ya pasó: publícala tú cuanto antes o cámbiale la fecha (LEEME: " + leeme + ")";
         job.failed(text, now);
         if (p.getStatus() == PublicationStatus.SCHEDULED) p.moveTo(PublicationStatus.PUBLISHING);
@@ -808,7 +808,7 @@ class PublishingEngine {
     }
 
     /** LEEME para publicarla a mano, en la carpeta de aprobados, de generados o la primera que haya. */
-    private String writeManual(Publication p, PublishJob job, Instant now, @Nullable String lateReason) {
+    private String writeManual(Publication p, PublishJob job, @Nullable String lateReason) {
         var folders = promotions.folderMap(p.getPromotionId());
         String folder = folders.getOrDefault("APPROVED", folders.getOrDefault("GENERATED",
                 folders.values().stream().findFirst().orElse(null)));

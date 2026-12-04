@@ -8,8 +8,8 @@ export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** Parte de la vista que se ve (sin el panel lateral). */
 export interface Area { w: number; h: number }
 
-export const MAX_SCALE = 3.5;
-export const HARD_MIN_SCALE = 0.08;
+const MAX_SCALE = 3.5;
+const HARD_MIN_SCALE = 0.08;
 
 export const validBox = (b: Box | null | undefined): b is Box =>
   !!b && Number.isFinite(b.x0 + b.y0 + b.x1 + b.y1) && b.x1 - b.x0 > 0 && b.y1 - b.y0 > 0;

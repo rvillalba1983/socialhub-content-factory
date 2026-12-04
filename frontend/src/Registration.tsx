@@ -25,14 +25,14 @@ const PROMOTION_STATUS: [PromotionInput['status'], string][] = [
 ];
 
 /** Cuánto tiempo se sigue recolocando la tarjeta destino mientras la ficha termina de cargar. */
-export const SCROLL_FOLLOW_MS = 6000;
+const SCROLL_FOLLOW_MS = 6000;
 
 /**
  * Baja hasta la tarjeta `[data-card=…]` y, mientras el contenido de la ficha crece al cargar (identidad, memoria
  * editorial…), vuelve a colocarla arriba cada vez que el contenedor cambia de tamaño. Deja de seguirla en cuanto
  * la persona se desplaza por su cuenta (rueda, tacto, teclado o ratón) o pasado un tiempo corto.
  */
-export function useScrollToCard(card?: string) {
+function useScrollToCard(card?: string) {
   useEffect(() => {
     if (!card) return;
     const find = () => document.querySelector(`[data-card="${card}"]`) as HTMLElement | null;

@@ -237,7 +237,7 @@ class PublicationMetrics implements AiTypeHandler {
         }
         read.forEach(metrics::save);
         for (String id : asked) {
-            if (!seen.contains(id)) failed(id, job.taskId(), "Claude no devolvió sus métricas", now);
+            if (!seen.contains(id)) failed(id, job.taskId(), "Claude no devolvió sus métricas");
         }
         read.forEach(m -> events.publishEvent(new FactoryChanged("publication", m.publicationId())));
         String summary = outputs.path("summary").isString() ? outputs.path("summary").asString().strip() : "";
@@ -247,11 +247,10 @@ class PublicationMetrics implements AiTypeHandler {
 
     @Override
     public void onFailed(AiJob job, String reason) {
-        Instant now = clock.instant();
-        job.inputs().forEach(id -> failed(id, job.taskId(), reason, now));
+        job.inputs().forEach(id -> failed(id, job.taskId(), reason));
     }
 
-    private void failed(String id, String taskId, String reason, Instant now) {
+    private void failed(String id, String taskId, String reason) {
         metrics.find(id).filter(m -> taskId.equals(m.taskId()) && m.status() == MetricsStatus.REQUESTED).ifPresent(m ->
                 metrics.save(new MetricsEntry(id, MetricsStatus.FAILED, taskId, m.attempts(), m.requestedAt(), null, null, null, null,
                         null, null, null, reason.length() > 500 ? reason.substring(0, 500) : reason)));

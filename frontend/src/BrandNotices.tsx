@@ -16,12 +16,12 @@ export type BrandNotice = {
 /** Evento con el que un aviso pide a la tarjeta de identidad que abra «Importar desde .txt». */
 export const IDENTITY_IMPORT_EVENT = 'socialhub:identity-import';
 
-export function goToCard(card: string) {
+function goToCard(card: string) {
   document.querySelector(`[data-card="${card}"]`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
 }
 
 /** Calcula los avisos de la marca. Lo que no se puede leer (error de red) no genera aviso: no se inventa. */
-export async function loadBrandNotices(brandId: string): Promise<BrandNotice[]> {
+async function loadBrandNotices(brandId: string): Promise<BrandNotice[]> {
   const settled = await Promise.allSettled([
     api.brandIdentity(brandId), api.brandFolders(brandId), api.brandPublerAccounts(brandId), api.instagram(),
     api.brandInstagramAccount(brandId), api.brandPublicShare(brandId),

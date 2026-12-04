@@ -125,7 +125,6 @@ final class QualityChecker {
             issues.put("FILES_MISSING", "No tiene archivos asociados.");
             return issues;
         }
-        int images = 0;
         int videos = 0;
         for (String file : files) {
             Path path;
@@ -142,7 +141,6 @@ final class QualityChecker {
             String ext = extension(path);
             boolean image = IMAGES.contains(ext);
             boolean video = VIDEOS.contains(ext);
-            if (image) images++;
             if (video) videos++;
             String format = formatProblem(p.getPlatform(), kind, ext, image, video);
             if (format != null) issues.put("FILE_FORMAT:" + file, format + ": " + path.getFileName());
