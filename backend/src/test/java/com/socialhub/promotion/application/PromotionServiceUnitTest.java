@@ -2,7 +2,6 @@ package com.socialhub.promotion.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -43,6 +42,7 @@ import org.springframework.context.ApplicationEventPublisher;
 /**
  * El alta y la edición de marcas y promociones, sus carpetas, la identidad y las decisiones editoriales. Sin Spring ni
  * base de datos: réplicas en memoria de los puertos, que guardan lo que se les da igual que los adaptadores de verdad.
+ * Las consultas son las de verdad (`PromotionQueriesService`) sobre esas réplicas; solo el modo (demo o real) es un simulacro.
  */
 class PromotionServiceUnitTest {
 
@@ -181,23 +181,12 @@ class PromotionServiceUnitTest {
     private final Share share = new Share();
     private final List<Object> events = new ArrayList<>();
     private final AppModeHolder mode = mock(AppModeHolder.class);
-    private final PromotionQueries queries = mock(PromotionQueries.class);
+    private final PromotionQueries queries = new PromotionQueriesService(repo, folders, identities, decisions);
     private final ApplicationEventPublisher publisher = events::add;
     private final PromotionService service = new PromotionService(repo, mode, publisher, folders, queries, identities, decisions,
             Clock.fixed(NOW, ZoneOffset.UTC), maker, share);
 
-    PromotionServiceUnitTest() {
-        // Las consultas leen lo que haya guardado en el momento de preguntar: así se comprueba el orden
-        when(queries.brandFolders(anyString())).thenAnswer(i -> assignments(folders.brandFolders(i.getArgument(0)), FolderAssignment.Origin.BRAND));
-        when(queries.folders(anyString())).thenAnswer(i -> assignments(folders.promotionFolders(i.getArgument(0)), FolderAssignment.Origin.PROMOTION));
-        when(queries.identity(anyString())).thenAnswer(i -> identities.identity(i.getArgument(0)).orElse(BrandIdentity.EMPTY));
-    }
-
     // ------------------------------------------------------------------ Apoyo
-
-    private static List<FolderAssignment> assignments(Map<FolderRole, String> map, FolderAssignment.Origin origin) {
-        return map.entrySet().stream().map(e -> new FolderAssignment(e.getKey(), e.getValue(), origin)).toList();
-    }
 
     private static String abs(String name) { return BASE.resolve(name).toString(); }
 
@@ -481,13 +470,17 @@ class PromotionServiceUnitTest {
     }
 
     @Test
-    void thePromotionExceptionsAreReplacedAndTheOnesInForceAreReturned() {
+    void thePromotionExceptionsAreReplacedAndTheOnesInForceAreReturnedOverTheBrandOnes() {
+        brand("b", false);
         promotion("p1", "PLANNED", TODAY, TODAY);
+        folders.brand.put("b", new EnumMap<>(Map.of(FolderRole.MATERIAL, abs("marca/material"), FolderRole.DRAFTS, abs("marca/borradores"))));
+        folders.promotion.put("p1", new EnumMap<>(Map.of(FolderRole.REPORTS, abs("vieja"))));
 
         List<FolderAssignment> result = service.replacePromotionFolders("p1", Map.of(FolderRole.DRAFTS, " " + abs("propia") + " "));
 
         assertThat(folders.promotion.get("p1")).containsOnly(Map.entry(FolderRole.DRAFTS, abs("propia")));
-        assertThat(result).containsExactly(new FolderAssignment(FolderRole.DRAFTS, abs("propia"), FolderAssignment.Origin.PROMOTION));
+        assertThat(result).containsExactly(new FolderAssignment(FolderRole.MATERIAL, abs("marca/material"), FolderAssignment.Origin.BRAND),
+                new FolderAssignment(FolderRole.DRAFTS, abs("propia"), FolderAssignment.Origin.PROMOTION));
         assertThat(events).containsExactly(new FactoryChanged("promotion", "p1"));
     }
 
