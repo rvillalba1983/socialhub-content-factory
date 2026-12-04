@@ -563,15 +563,15 @@ class ProductionServiceUnitTest {
     void blockedOrdersAreOnlyTheOnesWaitingForAFolderAndComeByArrival() {
         putAi("late", TaskStatus.BLOCKED, b -> b.waitingFor("G:/uno").history(List.of(at(NOW))));
         putAi("early", TaskStatus.BLOCKED, b -> b.waitingFor("G:/dos").history(List.of(at(EARLIER))));
-        putAi("tie", TaskStatus.BLOCKED, b -> b.waitingFor("G:/tres").history(List.of(at(NOW))));
+        putAi("a-tie", TaskStatus.BLOCKED, b -> b.waitingFor("G:/tres").history(List.of(at(NOW))));
         putAi("dependencies", TaskStatus.BLOCKED, b -> b.dependsOn(Set.of("x")));
         put("plain", TaskStatus.BLOCKED, b -> b.waitingFor("G:/cuatro"));
         putAi("queued", TaskStatus.QUEUED);
 
         List<BlockedAi> blocked = service.blockedAiTasks();
 
-        assertThat(blocked).extracting(b -> b.task().id()).containsExactly("early", "late", "tie");
-        assertThat(blocked).extracting(BlockedAi::waitingFor).containsExactly("G:/dos", "G:/uno", "G:/tres");
+        assertThat(blocked).extracting(b -> b.task().id()).containsExactly("early", "a-tie", "late");
+        assertThat(blocked).extracting(BlockedAi::waitingFor).containsExactly("G:/dos", "G:/tres", "G:/uno");
     }
 
     @Test
