@@ -350,7 +350,8 @@ class PublishingQueriesServiceUnitTest {
         PublicationFilter filter = new PublicationFilter("promo", Set.of(), null, null, null, null);
         publications.page = new PublicationPage(List.of(p), 5, 10, 11);
         publications.counts = Map.of("promo", 3L);
-        publications.history.put("a", List.of());
+        Publication.StatusChange change = new Publication.StatusChange(NOW, PublicationStatus.DRAFT, PublicationStatus.APPROVED, "Raúl", null);
+        publications.history.put("a", List.of(change));
 
         PublishingQueriesService service = service();
 
@@ -361,7 +362,7 @@ class PublishingQueriesServiceUnitTest {
         assertThat(publications.countAsked).containsExactly(PublicationStatus.PROPOSAL);
         assertThat(service.find("a")).contains(p);
         assertThat(service.find("nada")).isEmpty();
-        assertThat(service.statusHistory("a")).isEmpty();
+        assertThat(service.statusHistory("a")).containsExactly(change);
         assertThatThrownBy(() -> service.statusHistory("nada")).isInstanceOf(NotFoundException.class).hasMessage("No existe la publicación nada");
     }
 
