@@ -1,6 +1,6 @@
 # SocialHub · estado actual (para retomar)
 
-Última actualización: 4 dic 2026 (fase 15 cerrada: PR #103 a #114 en `main`; el cierre es la PR de la documentación). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
+Última actualización: 4 dic 2026, tarde (plan de la fase 16 escrito, sin código; decisiones 126 a 128). Antes, 4 dic 2026 (fase 15 cerrada: PR #103 a #114 en `main`; el cierre es la PR de la documentación). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
 
 **Orden de trabajo (Raúl, 22 nov):** pruebas de la fase 12 (en curso) → fase 13 entera, con la lista de pendientes como bloque 8 → prueba de cero. **No hay fase 14** (se fusionó en la 13 el 22 nov, ~23:00).
 
@@ -25,12 +25,13 @@ Las fases 0 a 12 están hechas y en `main`:
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
+| 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **Plan escrito (4 dic), sin código.** Seis bloques: gateways, `publishing`, `pieces` y `ai`, módulos bajos, módulos altos y cierre. Sin umbral de PIT, pero cada PR sube el porcentaje de las clases que toca (decisión 126) |
 
 ## Fase 15 · Calidad
 
 **Dónde estamos:** fase 15 cerrada. Bloques 1 (medición, PR #104), 2 (arquitectura, #105 y #106), 3 (pruebas, #107 a #112), 4 (código, #113, `0bc0a62`) y 5 (actualizaciones, #114, `36483fc`) en `main`; el 6 (cierre) es la PR de esta documentación. Base de PIT el 3 dic (con 4 pruebas de `pieces` excluidas): 7057 mutantes, 2183 matados (31 %); pasada completa del 4 dic con `main` a punto de cerrar: 7055 mutantes, 3595 matados, 714 sobreviven y 2745 sin cobertura (**51 %**). Por módulo: `production` 90 %, `updates` 72 %, `factory` 69 %, `brandkit` 64 %, `publishing` 59 %, `settings` 49 %, `ai` 47 %, `pieces` 42 %; los que quedan en 0 a 36 % (`armory`, `demo`, `operations`, `backup`, `platform`, `drive`, `launcher`, `promotion`, `tools`) son adaptadores, arranque y demostración.
 
-**Cómo retomar:** no queda nada abierto en la fase 15. Si se quiere seguir subiendo PIT, el sitio con más mutantes sin cobertura es `publishing` (1025; sobre todo adaptadores) y `ai` (`AiResultReader`, 103); cada PR mide antes y después por clase (decisión 122). Leer `docs/fase-15.md` («Cierre») y las decisiones 106 a 125.
+**Cómo retomar:** la fase 15 está cerrada; el siguiente trabajo de calidad es la **fase 16** (`docs/fase-16.md`, bloque 1: unificar los gateways HTTP). Si se quiere seguir subiendo PIT, el sitio con más mutantes sin cobertura es `publishing` (1025; sobre todo adaptadores) y `ai` (`AiResultReader`, 103); cada PR mide antes y después por clase (decisión 122). Leer `docs/fase-15.md` («Cierre») y las decisiones 106 a 125.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
@@ -41,7 +42,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
 - Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
-**Pendiente de Raúl:** nada bloquea. Para decidir cuando quieras: imponer o no el umbral del 75 % de PIT (hoy 51 %, decisión 98); si hay que unificar los gateways HTTP duplicados (decisión 124); y 18 clases de `application` que implementan puertos raíz (nota del bloque 2). Dependabot empezará a abrir PR semanales de versiones: cada una pasa por la CI y el mismo proceso.
+**Pendiente de Raúl:** nada bloquea. Decidido el 4 dic: sin umbral de PIT pero con mejora en cada tarea hasta cerca del 100 % (126) y gateways HTTP unificados (127); el plan está en `docs/fase-16.md` (se trabaja en una conversación nueva, una fase por conversación). Sigue sin decidir: las 18 clases de `application` que implementan puertos raíz (nota del bloque 2 de la fase 15). Dependabot empezará a abrir PR semanales de versiones: cada una pasa por la CI y el mismo proceso.
 
 ## Fase 12: cerrada en código
 

@@ -29,5 +29,6 @@
   - No crees cuentas, no inicies sesión por Raúl y no envíes correos ni mensajes; solo borradores.
   - Nunca publiques al instante: respeta el «Margen mínimo de publicación» (por defecto 30 minutos, ajustable entre 5 minutos y 24 horas; nunca baja de 5 minutos).
 - **Pirámide de pruebas (decisión 112, Raúl):** muchas pruebas unitarias, pocas de integración y muy pocas e2e. La lógica de negocio nueva lleva **primero prueba unitaria sin Spring** (JUnit puro, con réplicas en memoria de los puertos secundarios); las pruebas con Spring o PostgreSQL solo para persistencia, cableado y contrato. Si una clase no se deja probar así, es una señal de diseño: se parte antes. PIT mide solo las unitarias: una prueba pesada nueva debe ir en `excludedTestClasses` del perfil `pit-unitarias` (la prueba `PitUnitProfileGuardTest` lo vigila).
+- **Mejora de PIT en cada tarea (decisión 126, Raúl):** no hay umbral, pero cada PR sube el porcentaje de PIT de las clases que toca (se anota antes y después en el documento de la fase) hasta llegar cerca del 100 %; los mutantes equivalentes se anotan, no se persiguen.
 - **Comprobar:** no marques nada como hecho sin probarlo. No simules publicaciones.
 - **Tareas programadas:** no toques las que ya existen sin el OK de Raúl.
