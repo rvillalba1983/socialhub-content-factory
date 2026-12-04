@@ -33,7 +33,7 @@ Las fases 0 a 12 están hechas y en `main`:
 
 **Cómo retomar:** conversación nueva, **bloque 2** (`publishing`, varias PR): primero, corregir los dos fallos vistos en el bloque 1: el borrador que queda en Publora al interrumpir una subida (en un cambio aparte y con su prueba, decisión 131) y el mensaje «de el contenedor» (decisión 132); después, la lista de mutantes vivos y sin cobertura por clase. Leer `docs/fase-16.md` y las decisiones 122 y 126 a 132. Para medir un módulo: `-Dpit.targetClasses='com.socialhub.publishing.*'` (unos 8 minutos en la nube).
 
-**Pendiente de Raúl:** nada del bloque 1. Queda la pregunta abierta del bloque 4 (`fase-16.md`).
+**Pendiente de Raúl:** nada bloquea ni queda nada del bloque 1. Sin decidir: las preguntas abiertas de `fase-16.md` (qué hacer en el bloque 4 con el código que solo se prueba con Spring, y el nombre de la fase) y las 18 clases de `application` que implementan puertos raíz.
 
 ## Fase 15 · Calidad
 
