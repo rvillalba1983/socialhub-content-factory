@@ -1,6 +1,6 @@
 // Tipos de la API (generados desde contracts/openapi.yaml) y utilidades de presentación.
 import type {
-  ArmoryItem, Factory, FolderRole, Promotion, PublicationStatus, RejectionReason, StatusLevel, Task, TaskStatus, TaskStepState,
+  Factory, FolderRole, Promotion, PublicationStatus, RejectionReason, StatusLevel, Task, TaskStatus,
 } from './api/types';
 
 export type * from './api/types';
@@ -92,10 +92,6 @@ export const FOLDER_ROLES: [FolderRole, string, string][] = [
   ['ORDERS', 'Encargos', 'spec.json y encargos que vigila SocialHub'],
 ];
 
-export const ARMORY_KIND: Record<ArmoryItem['kind'], string> = {
-  AGENT: 'Agentes', TOOL: 'Herramientas locales', SERVICE: 'Servicios', DEVICE: 'Dispositivos',
-};
-
 export type IconName = 'check' | 'run' | 'clock' | 'lock' | 'alert' | 'dash' | 'x' | 'local' | 'ai' | 'human' | 'browser'
   | 'plug' | 'back' | 'close' | 'search' | 'minus' | 'plus' | 'fit';
 
@@ -123,8 +119,6 @@ export const PROMOTION_STATUS: Record<Promotion['status'], { label: string; s: S
   PLANNED: { label: 'Planificada', s: 'IDLE' }, ACTIVE: { label: 'Activa', s: 'OK' },
   PAUSED: { label: 'En pausa', s: 'WAITING' }, FINISHED: { label: 'Terminada', s: 'COMPLETED' },
 };
-
-export const isDone = (s: TaskStepState) => s === 'DONE';
 
 const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -163,7 +157,7 @@ export const dateTime = (iso: string) =>
 export const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Vías de publicación, con el nombre que guarda el backend (PublishRoute.Id): API oficial, Publer y Publora. */
-export const PUBLISH_ROUTES: string[] = ['API oficial', 'Publer', 'Publora'];
+const PUBLISH_ROUTES: string[] = ['API oficial', 'Publer', 'Publora'];
 
 /**
  * Vías válidas para cada red: la API oficial solo existe para Instagram (en TikTok el motor la salta) y Publora no se

@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Icon, StationIcon } from './icons';
 import {
-  PROMOTION_STATUS, PUBLICATION_STATUS, STATUS, alertTone, byPriority, isoDay, parseDay, shortDate, hhmm, statusClass,
+  PROMOTION_STATUS, STATUS, alertTone, byPriority, parseDay, shortDate, hhmm, statusClass,
   type Alert, type Brand, type Promotion, type PublicationStatus, type Snapshot, type Station, type Task, type TaskCommandType, type TaskStatus,
 } from './model';
 import { AgentChip, BrandTag, Dot, Pill, StepState, prefersReducedMotion, stepClass } from './ui';
 
 // Geometría del anillo (coordenadas del lienzo)
-export const TR = { x0: 300, x1: 2260, y0: 620, y1: 1250, r: 150 };
+const TR = { x0: 300, x1: 2260, y0: 620, y1: 1250, r: 150 };
 const SX = [650, 1070, 1490, 1910];
 /** Alto del centro: su borde inferior queda 15 por encima de los nodos de la fila de abajo (radio 40 sobre y1); las tarjetas se anclan abajo y crecen hacia arriba. */
 const HUB_H = TR.y1 - 55 - (TR.y0 + 85);
-export const WORLD = { w: 2780, h: 1700 };
+const WORLD = { w: 2780, h: 1700 };
 
 const pos = (i: number) => {
   const row = i < 4 ? 0 : 1;
@@ -53,7 +53,7 @@ export interface WorldProps {
 }
 
 /** Vista de una estación: si alguna tarea tiene error o la estación está bloqueada, pide atención. */
-export function stationVisual(s: Station) {
+function stationVisual(s: Station) {
   const alert = s.counts.failed > 0 ? 'err' : s.status === 'BLOCKED' ? 'block' : null;
   return { alert, running: s.counts.running > 0 && !s.paused } as const;
 }
@@ -280,7 +280,7 @@ export function openAlert(a: Alert, go: {
   else go.onStation(a.target_id);
 }
 
-export function AttentionCard({ data, onStation, onTask, onArmory, onPublication, onAlertAction }: {
+function AttentionCard({ data, onStation, onTask, onArmory, onPublication, onAlertAction }: {
   data: Snapshot; onStation: (id: string) => void; onTask: (id: string) => void; onArmory?: (id: string) => void;
   onPublication?: (id: string) => void; onAlertAction?: (action: NonNullable<Alert['action']>) => void;
 }) {
@@ -414,5 +414,3 @@ function TaskRow({ t, brand, selected, onOpen, onAction }: {
   );
 }
 
-export const publicationState = (code: PublicationStatus) => PUBLICATION_STATUS[code];
-export const todayIso = (data: Snapshot) => isoDay(parseDay(data.now.slice(0, 10)));

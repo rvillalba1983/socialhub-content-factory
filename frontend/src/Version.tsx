@@ -4,7 +4,7 @@ import type { AppVersion, UpdateStatus } from './api/types';
 import { AutostartSwitch } from './AutostartSwitch';
 
 /** Fecha y hora de compilación en la zona del PC («15 nov 2026, 11:30»). */
-export function buildDate(iso: string): string {
+function buildDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

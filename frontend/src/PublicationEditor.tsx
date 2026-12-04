@@ -475,7 +475,7 @@ function MetricsPanel({ publication }: { publication: Publication }) {
 }
 
 /** Una frase de «qué hacer» para cada comprobación, a partir de la clave estable del aviso. */
-export function whatToDo(key: string, source: string): string {
+function whatToDo(key: string, source: string): string {
   const kind = key.split(':')[0];
   switch (kind) {
     case 'TEXT_MISSING': return 'escribe el texto arriba, o pídeselo a Claude con «Pedir textos a Claude».';

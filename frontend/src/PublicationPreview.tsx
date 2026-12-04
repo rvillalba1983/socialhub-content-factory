@@ -3,7 +3,7 @@ import { api } from './api';
 import type { Publication, PublicationFile, PublishJob } from './model';
 
 /** Cómo se enseña cada tipo: carrusel (varias imágenes con flechas) o pieza suelta; vertical 9:16 o 4:5. */
-export function previewShape(platform: Publication['platform'], type: string): { carousel: boolean; ratio: '9 / 16' | '4 / 5' } {
+function previewShape(platform: Publication['platform'], type: string): { carousel: boolean; ratio: '9 / 16' | '4 / 5' } {
   const t = type.toLowerCase();
   const carousel = t.includes('carrusel') || t.includes('carousel');
   const vertical = platform === 'TIKTOK' || t.includes('historia') || t.includes('story') || t.includes('reel') || t.includes('clip') || t.includes('vídeo') || t.includes('video');
@@ -13,7 +13,7 @@ export function previewShape(platform: Publication['platform'], type: string): {
 const networkName = (p: Publication['platform']) => (p === 'TIKTOK' ? 'TikTok' : 'Instagram');
 
 /** Por qué no hay nada que enseñar, según lo que hay. */
-export function emptyReason(files: PublicationFile[], status: Publication['status']): string {
+function emptyReason(files: PublicationFile[], status: Publication['status']): string {
   if (files.length === 0) {
     return status === 'IDEA' || status === 'PROPOSAL' || status === 'IN_PRODUCTION'
       ? 'Claude todavía no ha generado las piezas de esta publicación. Cuando las deje en la carpeta de generados, saldrán aquí.'

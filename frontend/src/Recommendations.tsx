@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Publication, Recommendation, RecommendationTarget } from './api/schema';
 
 /** Un destino de navegación solo es válido si trae los datos que necesita su pantalla. */
-export function canOpen(t?: RecommendationTarget): t is RecommendationTarget {
+function canOpen(t?: RecommendationTarget): t is RecommendationTarget {
   if (!t) return false;
   if (t.screen === 'BRAND_FOLDERS' || t.screen === 'BRAND_IDENTITY' || t.screen === 'PUBLORA' || t.screen === 'PUBLER' || t.screen === 'NEW_PROMOTION' || t.screen === 'BRAND_DATA' || t.screen === 'BRAND_KIT') return !!t.brand_id;
   if (t.screen === 'PROPOSALS' || t.screen === 'PUBLICATIONS') return !!t.promotion_id;
@@ -36,7 +36,7 @@ export function withoutBrandNotices(items: Recommendation[], brandId: string | n
 }
 
 /** Cuántas recomendaciones se ven sin desplegar. */
-export const VISIBLE = 3;
+const VISIBLE = 3;
 
 /** «Qué hacer ahora»: 3 a la vista y «Ver N más» para el resto. Sin recomendaciones no se pinta nada. */
 

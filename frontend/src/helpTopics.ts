@@ -5,7 +5,7 @@
  * pueden abrir sin ella (ver `verified`). Aquí nunca va ningún valor real: ni claves ni identificadores.
  */
 export type HelpLink = { label: string; url: string };
-export type HelpStep = string | { text: string; link: HelpLink };
+type HelpStep = string | { text: string; link: HelpLink };
 
 export type HelpTopic = {
   /** Dato tal como lo llama la interfaz. */

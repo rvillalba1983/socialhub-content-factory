@@ -8,7 +8,7 @@ import type { BrandIdentity } from './model';
 type Kind = { kind: 'text'; max: number } | { kind: 'list'; maxItems: number; max: number };
 type Field = { key: keyof BrandIdentity; label: string; spec: Kind };
 
-export const IDENTITY_FIELDS: Field[] = [
+const IDENTITY_FIELDS: Field[] = [
   { key: 'tone', label: 'Tono', spec: { kind: 'text', max: 2000 } },
   { key: 'audience', label: 'Público', spec: { kind: 'text', max: 2000 } },
   { key: 'forbidden_topics', label: 'Temas que no se tocan', spec: { kind: 'list', maxItems: 50, max: 200 } },

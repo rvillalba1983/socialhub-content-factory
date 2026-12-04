@@ -74,7 +74,7 @@ export function StationPanel({ s, index, tasks, brandOf, onClose, onTask, onPaus
 const reasonTitle = (t: Task) => (t.status === 'BLOCKED' ? 'Por qué está bloqueada' : t.status === 'IDLE' ? 'Situación' : 'Motivo de la espera');
 
 /** La pregunta de Claude a Raúl: la tarjeta enseña la pregunta, las respuestas propuestas y una caja para contestar. */
-export function ClaudeQuestion({ t, onAnswer }: { t: Task; onAnswer: (answer: string) => Promise<void> }) {
+function ClaudeQuestion({ t, onAnswer }: { t: Task; onAnswer: (answer: string) => Promise<void> }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
