@@ -68,7 +68,7 @@ Se pierde al reiniciar el contenedor; `scripts/entorno/preparar.sh` lo deja list
 - `/opt/jdk/mvnu`: Maven como usuario `claude`, con el proxy de la sesión. Las pruebas que arrancan PostgreSQL no pueden ir como root. Antes de compilar: `chown -R claude .`.
 - `/opt/jdk/npmp`: npm con el proxy de la sesión.
 - **Pruebas del backend:** `bash scripts/entorno/pruebas.sh 'ClaseTest,OtraTest'`. Imprime el resumen; el registro completo queda en `/tmp/socialhub-pruebas.txt`.
-- **Mutación (PIT), en local:** `cd backend && /opt/jdk/mvnu -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage -Dpit.targetClasses='com.socialhub.production.domain.Task*'` y el informe en `backend/target/pit-reports/index.html`. Resumen por módulo: `python3 .github/scripts/resumen-mutacion.py backend/target/pit-reports/mutations.xml`. Si el entorno va justo de memoria, un minion puede morir (otros procesos en la máquina).
+- **Mutación (PIT), en local:** `cd backend && /opt/jdk/mvnu -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage -Dpit.targetClasses='com.socialhub.production.domain.Task*'` y el informe en `backend/target/pit-reports/index.html`. Resumen por módulo: `python3 .github/scripts/resumen-mutacion.py backend/target/pit-reports/mutations.xml`. Si el entorno va justo de memoria, un minion puede morir (otros procesos en la máquina). En cada PR del bloque de pruebas se mide así, clase a clase, antes y después (decisión 122); una clase por ejecución da el número más limpio, y no se ejecutan pruebas a la vez que PIT.
 - **Frontal:** en `frontend/`, `npm test` y `npm run build`. Nunca `npx tsc -b`, que deja `.js` dentro de `src/`.
 - **Tipos de la API:** `cd frontend/tools/openapi && /opt/jdk/npmp run generate`.
 - **Arranque real:**

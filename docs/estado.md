@@ -1,6 +1,6 @@
 # SocialHub · estado actual (para retomar)
 
-Última actualización: 3 dic 2026 (fase 15: bloque 1 hecho y en `main`, PR #104; bloque 2a hecho y en `main`, PR #105; bloque 2b hecho y en `main`, PR #106; bloque 2 cerrado, bloque 3 siguiente). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
+Última actualización: 4 dic 2026 (fase 15 cerrada: PR #103 a #114 en `main`; el cierre es la PR de la documentación). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
 
 **Orden de trabajo (Raúl, 22 nov):** pruebas de la fase 12 (en curso) → fase 13 entera, con la lista de pendientes como bloque 8 → prueba de cero. **No hay fase 14** (se fusionó en la 13 el 22 nov, ~23:00).
 
@@ -24,13 +24,13 @@ Las fases 0 a 12 están hechas y en `main`:
 | 12 · Todo lo pendiente | `fase-12.md` | ✅ Código hecho y en `main` (PR #36 a #78). Pruebas de uso en curso; falta la «prueba de cero» con Raúl |
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
-| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **En curso.** Bloque 1 (medición fiable) hecho y en `main` (PR #104, 3 dic). Bloque 2a (arquitectura, tipos anidados de puertos secundarios) hecho y en `main` (PR #105, 3 dic, `ce36260`). 2b (fugas) hecho y en `main` (PR #106, 3 dic, `4279978`). **Bloque 2 cerrado** |
+| 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
 
 ## Fase 15 · Calidad
 
-**Dónde estamos:** bloque 1 (medición fiable) cerrado y en `main` (PR #104, mergeada el 3 dic, commit `1127bee`, CI en verde con 23 comprobaciones, tras la revisión del `revisor` y con permiso de Raúl). Medición base de PIT: 7057 mutantes, 2183 matados (31 %); la lógica de publicación, producción y promoción casi no tiene unitarias puras. Bloque 2 (arquitectura) cerrado y en `main`: 2a PR #105 y 2b PR #106 (3 dic). Bloque 3 (calidad de las pruebas) cerrado y en `main` (PR #107 a #112, 3 y 4 dic). Bloque 4 (calidad del código) cerrado y en `main` (PR #113, `0bc0a62`). Bloque 5 (actualizaciones) en curso.
+**Dónde estamos:** fase 15 cerrada. Bloques 1 (medición, PR #104), 2 (arquitectura, #105 y #106), 3 (pruebas, #107 a #112), 4 (código, #113, `0bc0a62`) y 5 (actualizaciones, #114, `36483fc`) en `main`; el 6 (cierre) es la PR de esta documentación. Base de PIT el 3 dic (con 4 pruebas de `pieces` excluidas): 7057 mutantes, 2183 matados (31 %); pasada completa del 4 dic con `main` a punto de cerrar: 7055 mutantes, 3595 matados, 714 sobreviven y 2745 sin cobertura (**51 %**). Por módulo: `production` 90 %, `updates` 72 %, `factory` 69 %, `brandkit` 64 %, `publishing` 59 %, `settings` 49 %, `ai` 47 %, `pieces` 42 %; los que quedan en 0 a 36 % (`armory`, `demo`, `operations`, `backup`, `platform`, `drive`, `launcher`, `promotion`, `tools`) son adaptadores, arranque y demostración.
 
-**Cómo retomar:** bloque 3 (rama `fase-15-pruebas-*` desde `main`): medir cada PR con PIT por clase, antes y después (decisión 122). 3a (estados: `Task`, `Publication`, `PublicationOutcome`) hecho en la rama `fase-15-pruebas-estados` (PR #107): PIT de 55 / 62 / 63 % a 100 / 100 / 100 %, sin tocar código de producción. 3a mergeada con `d4b1fe7`. 3b-1 (`PublishJob` y `PublishingEngine`) hecho (PR #108, merge `b04a8fd`): PIT del motor de 19 % a 99 % y de `PublishJob` a 100 %. 3b-2 (`PubloraRoute`, `PublishingService`, `InstagramRoute`) hecho (PR #109, merge `45b8652`): PIT a 100 / 100 / 99 %, sin tocar código de producción. 3c (`TaskEngine`, `ProductionService`, `AiAutoOrders`) hecho (PR #110, merge `55106c6`): PIT a 100 / 100 / 96 % (los 4 mutantes que quedan son equivalentes), sin tocar código de producción. 3d (márgenes, que viven en `PublishSettingsService`, y `PromotionService`) hecho (PR #111, merge `289f91f`): PIT a 100 % y 98 %. 3e (las clases que deciden con el margen: `PublerRoute`, `PublerScheduleHandler`, `WeeklyProposalsHandler`, `PublishingQueriesService`, `PublicationInsights`) hecho (PR #112, merge `a2ccc32`): PIT a 100 / 100 / 96 / 100 / 98 %, sin tocar código de producción; con eso termina el bloque 3. Siguiente: bloque 5 (actualizaciones), rama `fase-15-actualizaciones`. Después, el bloque 6 (cierre). Leer `docs/fase-15.md` y las decisiones 106 a 125.
+**Cómo retomar:** no queda nada abierto en la fase 15. Si se quiere seguir subiendo PIT, el sitio con más mutantes sin cobertura es `publishing` (1025; sobre todo adaptadores) y `ai` (`AiResultReader`, 103); cada PR mide antes y después por clase (decisión 122). Leer `docs/fase-15.md` («Cierre») y las decisiones 106 a 125.
 
 **Reglas nuevas:**
 - PIT solo mide pruebas unitarias sin Spring (decisión 111); una prueba pesada nueva va en `excludedTestClasses` y `PitUnitProfileGuardTest` lo vigila.
@@ -41,7 +41,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
 - Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
-**Pendiente de Raúl:** nada abierto en la fase 15 (el 3 dic eligió cómo medir PIT en el bloque 3, decisión 122).
+**Pendiente de Raúl:** nada bloquea. Para decidir cuando quieras: imponer o no el umbral del 75 % de PIT (hoy 51 %, decisión 98); si hay que unificar los gateways HTTP duplicados (decisión 124); y 18 clases de `application` que implementan puertos raíz (nota del bloque 2). Dependabot empezará a abrir PR semanales de versiones: cada una pasa por la CI y el mismo proceso.
 
 ## Fase 12: cerrada en código
 
@@ -71,7 +71,7 @@ El 22 nov se probó SocialHub 1.2.61 con El DeLito y «Primera»: «Prueba 1» (
 2. **Cerrar la fase 13** (bloque 6, esta PR): estado, manual y copias al proyecto de Claude.
 3. ~~Actualizar y reactivar las tareas programadas~~ **Hecho el 2 dic** (ver arriba). Queda vigilar la primera pasada de cada una (20:30 la nube, 20:50 el PC).
 4. **Prueba de cero, con Raúl** (una sola, con todo): desinstalar; carpetas de Drive nuevas; configurar con Chrome; comprobar si las skills están disponibles en las tareas programadas y medir los tokens de un kit y de un spec; publicaciones reales de prueba en Instagram y TikTok respetando el margen.
-5. **Después de cerrar la 13 (decisión 77):** revisión de arquitectura (ArchUnit y Spring Modulith en todos los módulos, con los tipos anidados del nº 16), PIT con el umbral del 75 % (nº 12) y actualización de dependencias y versiones.
+5. ~~**Después de cerrar la 13 (decisión 77):** revisión de arquitectura, PIT y actualización de dependencias~~ **Hecho en la fase 15** (3 y 4 dic). Queda a decidir por Raúl el umbral del 75 % de PIT.
 6. **Aparcado:** el `.dmg` de macOS falla en la prueba de arranque (la app arranca pero no responde; pasó por última vez el 22 nov) y no se ha probado en un Mac real (nº 20). Registros del 1 dic (2 dic): la app llega a «Tomcat started» en 18,6 s, igual que el 22 nov (18,2 s), y atiende una sola petición a los 7 s; después no registra nada en 7 min, ni siquiera las tareas que el 22 nov salieron a los 16 s (Drive, FFmpeg, copia). La prueba esconde el error de `curl` (`2>/dev/null`), así que no se sabe si la petición se colgó, falló o se agotó el tiempo. Para saberlo hace falta una ejecución en macOS (cuesta ×10 minutos) que muestre el código HTTP de `curl` y un volcado de hilos al fallar; se pide permiso a Raúl antes de lanzarla; «Publicar con Chrome»; TikTok por API oficial, OpenCode, Whisper, presupuestos y varias instalaciones, descartados (decisiones 94 a 96, 98).
 
 ## Pendientes anotados el 2 dic 2026 (a petición de Raúl, tras el recorrido de pruebas de la versión 1.2.66)
@@ -85,7 +85,7 @@ Recorrido de solo lectura por la SocialHub instalada (1.2.66, commit `28f5e0b`):
    - «Qué hacer ahora»: tarjetas muy apretadas con la ventana estrecha (800×600); a 1366×768 se ven bien.
    - Este `estado.md`: la fila de la fase 13 todavía dice que falta reactivar «Publicar con Chrome», y las dos viñetas de «Situación de las cuentas y tareas» sobre las tareas están repetidas.
    - Proyecto de Claude: `claude/decisiones.md` está desactualizado (faltan las decisiones 102 a 105); copiarlo entero.
-4. **Después de cerrar la fase 13 (decisión 77):** revisión de arquitectura (ArchUnit y Spring Modulith, tipos anidados nº 16), PIT con el umbral del 75 % (nº 12), versiones de las acciones de GitHub sin comprobar y PostgreSQL 19 (necesita `pg_upgrade` y decisión de Raúl).
+4. ~~**Después de cerrar la fase 13 (decisión 77):** revisión de arquitectura, versiones de las acciones de GitHub~~ **Hecho en la fase 15** (arquitectura, PIT por clase y versiones de las acciones). Siguen abiertos: el umbral del 75 % de PIT (nº 12, decisión de Raúl) y PostgreSQL 19 (necesita `pg_upgrade` y decisión de Raúl).
 5. **Aparcado, con el OK de Raúl antes de empezar:** ejecución en macOS para diagnosticar el `.dmg` (cuesta ×10 minutos) y borrado automático de los artefactos antiguos del mapa en `mapa-codigo.yml`.
 6. **Hecho el 2 dic:** tema oscuro siempre (decisión 105, PR #101); llegará a Chrome con el siguiente instalador (no se ha generado: Raúl dijo «da igual»).
 
