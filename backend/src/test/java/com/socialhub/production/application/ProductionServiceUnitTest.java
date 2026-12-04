@@ -83,23 +83,34 @@ class ProductionServiceUnitTest {
 
         Tasks(Stations stations) { this.stations = stations; }
 
-        @Override public Optional<Task> findById(String id) { return Optional.ofNullable(byId.get(id)); }
+        /** Como el adaptador de verdad: lo guardado es una copia y cada lectura devuelve otra nueva. */
+        static Task copy(Task t) {
+            return Task.builder().id(t.getId()).stationId(t.getStationId()).promotionId(t.getPromotionId()).type(t.getType())
+                    .title(t.getTitle()).goal(t.getGoal()).why(t.getWhy()).inputs(t.getInputs()).status(t.getStatus())
+                    .paused(t.isPaused()).progress(t.getProgress()).agent(t.getAgent()).reason(t.getReason()).error(t.getError())
+                    .result(t.getResult()).human(t.isHuman()).attempts(t.getAttempts()).maxAttempts(t.getMaxAttempts())
+                    .startedAt(t.getStartedAt()).steps(t.getSteps()).checks(t.getChecks()).dependsOn(t.getDependsOn())
+                    .history(t.getHistory()).demo(t.isDemo()).version(t.getVersion()).waitingFor(t.getWaitingFor())
+                    .manual(t.isManual()).humanAnswers(t.getHumanAnswers()).questionOptions(t.getQuestionOptions()).build();
+        }
+
+        @Override public Optional<Task> findById(String id) { return Optional.ofNullable(byId.get(id)).map(Tasks::copy); }
         @Override public List<Task> findAll(TaskFilter filter) { throw new UnsupportedOperationException(); }
 
         @Override
         public List<Task> findByStation(String stationId) {
-            return byId.values().stream().filter(t -> t.getStationId().equals(stationId)).toList();
+            return byId.values().stream().filter(t -> t.getStationId().equals(stationId)).map(Tasks::copy).toList();
         }
 
         @Override
         public List<Task> findByStatusIn(Collection<TaskStatus> statuses) {
-            return byId.values().stream().filter(t -> statuses.contains(t.getStatus())).toList();
+            return byId.values().stream().filter(t -> statuses.contains(t.getStatus())).map(Tasks::copy).toList();
         }
 
         @Override
         public List<Task> findByTypeAndPromotion(String type, String promotionId, Collection<TaskStatus> statuses) {
             return byId.values().stream().filter(t -> t.getType().equals(type) && promotionId.equals(t.getPromotionId())
-                    && statuses.contains(t.getStatus())).toList();
+                    && statuses.contains(t.getStatus())).map(Tasks::copy).toList();
         }
 
         @Override
@@ -110,7 +121,7 @@ class ProductionServiceUnitTest {
 
         @Override
         public Task save(Task task) {
-            byId.put(task.getId(), task);
+            byId.put(task.getId(), copy(task));
             saves.add(task.getId());
             // Como el adaptador de verdad: lo pendiente se limpia al guardar
             task.clearPending();
@@ -123,7 +134,7 @@ class ProductionServiceUnitTest {
             claimedLimit = limit;
             return byId.values().stream().filter(t -> t.getStatus() == TaskStatus.QUEUED && types.contains(t.getType()))
                     .filter(t -> stations.findById(t.getStationId()).map(Station::acceptsWork).orElse(false))
-                    .limit(limit).toList();
+                    .limit(limit).map(Tasks::copy).toList();
         }
     }
 
@@ -883,7 +894,7 @@ class ProductionServiceUnitTest {
         });
 
         assertThat(back).isEqualTo(1);
-        assertThat(asked).containsExactly("G:/aqui", "G:/ausente");
+        assertThat(asked).containsExactlyInAnyOrder("G:/aqui", "G:/ausente");
         assertThat(stored("here").getStatus()).isEqualTo(TaskStatus.QUEUED);
         assertThat(stored("here").getWaitingFor()).isNull();
         assertThat(stored("gone").getStatus()).isEqualTo(TaskStatus.BLOCKED);

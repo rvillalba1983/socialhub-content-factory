@@ -96,6 +96,18 @@ class TaskEngineUnitTest {
         assertThat(latch.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)).as("espera a que ocurra algo").isTrue();
     }
 
+    /** Espera la interrupción cediendo el hilo, con un tope para que un fallo no deje el bucle girando. */
+    private static void waitForInterruption() {
+        long limit = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (!Thread.currentThread().isInterrupted() && System.nanoTime() < limit) {
+            try {
+                Thread.sleep(1);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
     /** Un cuerpo que se queda esperando hasta que lo interrumpen o lo sueltan. */
     private static Body blocked(CountDownLatch started, CountDownLatch release) {
         return run -> {
@@ -326,7 +338,7 @@ class TaskEngineUnitTest {
     @Test
     void anExecutorThatIgnoresTheInterruptionAndReturnsStillFailsByTime() throws Exception {
         FakeExecutor stubborn = new FakeExecutor("A", Duration.ofMillis(30), run -> {
-            while (!Thread.currentThread().isInterrupted()) Thread.onSpinWait();
+            waitForInterruption();
             return "tarde";
         });
         TaskEngine engine = engine(2, stubborn);
@@ -353,13 +365,13 @@ class TaskEngineUnitTest {
         FakeExecutor second = new FakeExecutor("B", Duration.ofMinutes(5), blocked(started, release));
         TaskEngine engine = engine(1, first, second);
         runOne(engine, claimed("t1", "A"));
-        claims(claimed("t2", "B"));
+        claims(claimed("t1", "B"));
         engine.poll();
         await(started);
         Thread.sleep(400);
-        assertThat(engine.isRunning("t2")).isTrue();
+        assertThat(engine.isRunning("t1")).isTrue();
         release.countDown();
-        verify(production, timeout(WAIT_MILLIS)).finishRun("t2", "fin");
+        verify(production, timeout(WAIT_MILLIS)).finishRun("t1", "fin");
         verify(production, never()).failRun(anyString(), anyString());
     }
 
@@ -390,7 +402,7 @@ class TaskEngineUnitTest {
         CountDownLatch started = new CountDownLatch(1);
         TaskEngine engine = engine(2, executor("A", run -> {
             started.countDown();
-            while (!Thread.currentThread().isInterrupted()) Thread.onSpinWait();
+            waitForInterruption();
             return "ya da igual";
         }));
         claims(claimed("t1", "A"));

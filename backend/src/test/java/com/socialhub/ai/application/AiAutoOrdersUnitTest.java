@@ -748,7 +748,7 @@ class AiAutoOrdersUnitTest {
     void ifCreatingAWeeklyOrderFailsNothingIsRegisteredAndTheErrorGoesUp() {
         now("2026-12-10T10:00");
         AiAutoOrders engine = engine();
-        when(orders.submitInternal(anyString(), any(), anyString(), anyString(), anyList())).thenThrow(new IllegalStateException("sin cola"));
+        doThrow(new IllegalStateException("sin cola")).when(orders).submitInternal(anyString(), any(), anyString(), anyString(), anyList());
 
         assertThatThrownBy(() -> engine.requestNextWeekProposals("p1", day("2026-12-14"))).isInstanceOf(IllegalStateException.class)
                 .hasMessage("sin cola");
