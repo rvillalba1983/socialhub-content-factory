@@ -16,21 +16,13 @@ updates:
       maven:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /frontend
+    directories:
+      - /frontend
+      - /frontend/tools/openapi
+      - /e2e
+      - /scripts/mapa-codigo
     schedule:
       interval: weekly
     groups:
-      frontal:
+      npm:
         patterns: ["*"]
-  - package-ecosystem: npm
-    directory: /frontend/tools/openapi
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /e2e
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /scripts/mapa-codigo
-    schedule:
-      interval: weekly
