@@ -3,6 +3,9 @@ package com.socialhub.publishing.adapter.out.instagram;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.socialhub.publishing.adapter.out.LocalHttpServer;
 import com.socialhub.publishing.adapter.out.LocalHttpServer.Reply;
 import com.socialhub.publishing.adapter.out.LocalHttpServer.Request;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
 /** Lo que {@link HttpInstagramGateway} pide a Meta y cómo entiende lo que contesta, contra un servidor local. */
 class HttpInstagramGatewayTest {
@@ -224,6 +228,27 @@ class HttpInstagramGatewayTest {
         String expected = message.equals("BAD_KEY") ? BAD_KEY : message.equals("PERMISSIONS") ? PERMISSIONS : message;
         assertFailure(() -> gateway.me("k"), kind, expected);
         assertThat(recorded.calls()).containsExactly("Instagram | me | null | error");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            {"error":{"error_user_msg":"para la persona","message":"técnico","code":100}} | para la persona
+            {"error":{"message":"técnico","code":100}}                                   | técnico
+            """)
+    void theOriginalTextOfMetaOnlyGoesToTheLogAndWithoutTheKey(String body, String logged) {
+        Logger logger = (Logger) LoggerFactory.getLogger(HttpInstagramGateway.class);
+        ListAppender<ILoggingEvent> events = new ListAppender<>();
+        events.start();
+        logger.addAppender(events);
+        try {
+            meta.answer(Reply.of(400, body));
+            assertThat(failure(() -> gateway.me("CLAVE-SECRETA")).getMessage()).doesNotContain(logged);
+        } finally {
+            logger.detachAppender(events);
+        }
+        assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage)
+                .containsExactly("Meta respondió 400 (código 100, subcódigo 0): " + logged)
+                .noneMatch(line -> line.contains("CLAVE-SECRETA"));
     }
 
     @ParameterizedTest
