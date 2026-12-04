@@ -19,7 +19,7 @@ jobs:
         shell: powershell
         working-directory: scripts/windows/siempre-abierto
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Sintaxis (PowerShell 5.1, el de Windows)
         run: |
