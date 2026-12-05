@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (4 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120.** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (5 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) empezado con los dos arreglos autorizados (decisiones 131 y 132), rama `fase-16-publicacion-arreglos`.** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -58,9 +58,27 @@ Módulo `publishing` entero (misma medición, `main` frente a la rama): de **167
 - **Qué fijan:** cada petición (método, ruta, cabeceras y cuerpo; la clave nunca en la dirección ni hacia la dirección de subida de Publora) y la lectura de la respuesta. En Instagram, un 401 o el código 190 es «clave no válida», un 5xx «no se sabe» y el resto «rechazada». En el inicio de sesión de Meta se clasifica por el texto, en un orden fijo, y nunca sale «clave no válida». Publora no clasifica: todo es `PubloraException`. Instagram y Meta no siguen redirecciones; Publora sí.
 - **Lo extraído:** `publishing.adapter.out.http.ApiHttp`: enviar y leer la respuesta como JSON (con lo que lanza cada cliente si no llega), el texto de un campo, formularios, codificación y barra final. `MetaErrors.NO_REPLY` es lo que comparten los dos clientes de Meta. Cada gateway conserva su `check()`, sus mensajes, sus tiempos de subida y su política de redirecciones. Las pruebas escritas antes pasan sin tocarlas.
 - **`GithubReleases` y `HttpLinkProbe` quedan fuera (decisión 130):** el primero está en otro módulo (`updates`), usa el proxy del sistema y 8 s, y lee el JSON de forma estricta (una respuesta ilegible es un error, no un objeto vacío); el segundo no lee JSON, sigue las redirecciones a mano con sus controles de seguridad y convierte cualquier fallo en un estado. Solo compartirían el envío, y habría que cambiar su comportamiento o complicar la clase común.
-- **Visto y no cambiado:** si Meta no devuelve el identificador de un contenedor, el mensaje dice «de el contenedor» (debería ser «del contenedor»). Se dejó porque el bloque 1 no cambia lo que se ve. Raúl decidió el 4 dic corregirlo al empezar el bloque 2, con su prueba actualizada (decisión 132).
-- **Visto en la revisión y no cambiado (ya pasaba en `main`):** si se interrumpe la subida de un archivo a Publora (por ejemplo, al cerrar SocialHub), el borrado del borrador se intenta con el hilo aún interrumpido, no llega a salir y el borrador se queda en Publora. Una prueba fija este comportamiento. Raúl decidió el 4 dic corregirlo al empezar el bloque 2, en un cambio aparte y con su prueba (decisión 131).
+- **Visto y no cambiado (corregido en el bloque 2, decisión 132):** el mensaje «de el contenedor», que ahora dice «del contenedor».
+- **Visto en la revisión y no cambiado (corregido en el bloque 2, decisión 131):** si se interrumpe la subida de un archivo a Publora, el borrador se quedaba en Publora.
 - **Sin cambios de comportamiento ni de contrato OpenAPI; sin librerías nuevas.**
+
+## Bloque 2 · Lo hallado (primera PR: los dos arreglos)
+
+Rama `fase-16-publicacion-arreglos`. Dos cambios, cada uno en su commit y con su prueba:
+
+- **Decisión 131 · el borrador queda en Publora al interrumpir una subida.** Causa: `ApiHttp.send` vuelve a dejar el hilo interrumpido, y el borrado del borrador se intentaba con el hilo en ese estado; `HttpClient` no llega a enviar la petición y el borrador se quedaba en Publora. Arreglo: `HttpPubloraGateway.deleteDraft` quita la interrupción solo para el borrado y la restaura después, así que el hilo sale igual de interrumpido. La prueba `anInterruptedUploadKeepsTheThreadInterruptedAndDeletesTheDraft` pasa a exigir el borrado (antes fijaba el fallo y se vio fallar antes del cambio). **A vigilar:** si se cierra SocialHub durante una subida, el borrado ahora sí sale y puede esperar hasta 30 s (`ApiHttp.TIMEOUT`) antes de que el hilo termine.
+- **Decisión 132 · el mensaje «de el contenedor».** Ahora dice «Meta no devolvió el identificador del contenedor». La prueba `aContainerWithoutIdIsRejected` se actualiza (también se vio fallar antes del cambio). Es el único cambio de lo que se ve.
+
+Pruebas (local, Java 25): `HttpPubloraGatewayTest` 40 de 40 y `HttpInstagramGatewayTest` 64 de 64, junto con `HttpMetaOAuthGatewayTest` (34) y `MetaErrorsTest` (24), todas en verde. Sin cambios de comportamiento de la API ni del contrato OpenAPI.
+
+PIT por clase (perfil `pit-unitarias`, en local; matados / sobreviven / sin cobertura):
+
+| Clase | Antes (bloque 1, `main`) | Después (esta PR) |
+|---|---|---|
+| `HttpPubloraGateway` | 35 / 0 / 0 de 35 (100 %) | 38 / 0 / 0 de 38 (100 %) |
+| `HttpInstagramGateway` | 40 / 0 / 0 de 40 (100 %) | 40 / 0 / 0 de 40 (100 %) |
+
+Módulo `publishing`: 1767 de 2809 (62,9 %) antes. Después, 1770 de 2812 (62,9 %). Es una cuenta a partir de las dos tablas (los tres mutantes nuevos de `deleteDraft` están matados), no una medición nueva del módulo, que cuesta unos 8 minutos en la nube y se hará en la pasada del cierre. El porcentaje no baja.
 
 ## Qué no entra
 

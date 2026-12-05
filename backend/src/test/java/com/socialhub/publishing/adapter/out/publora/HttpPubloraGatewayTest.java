@@ -348,7 +348,7 @@ class HttpPubloraGatewayTest {
     }
 
     @Test
-    void anInterruptedUploadKeepsTheThreadInterruptedAndTheDraftStaysInPublora() throws IOException {
+    void anInterruptedUploadKeepsTheThreadInterruptedAndDeletesTheDraft() throws IOException {
         PubloraMedia photo = photo();
         Thread caller = Thread.currentThread();
         CountDownLatch done = new CountDownLatch(1);
@@ -363,9 +363,10 @@ class HttpPubloraGatewayTest {
         done.countDown();
         assertThat(interrupted).isTrue();
         assertThat(e.getMessage()).isEqualTo("Subida interrumpida");
-        // Comportamiento actual: con el hilo interrumpido el borrado del borrador falla antes de salir
-        assertThat(asked()).containsExactly("POST /create-post", "POST /get-upload-url", "PUT /subida/foto.jpg");
-        assertThat(recorded.calls()).endsWith("Publora | delete-post | g1 | error");
+        // El borrador se borra aunque el hilo llegue interrumpido: no se queda en Publora (decisión 131)
+        assertThat(asked()).containsExactly("POST /create-post", "POST /get-upload-url", "PUT /subida/foto.jpg",
+                "DELETE /delete-post/g1");
+        assertThat(recorded.calls()).endsWith("Publora | delete-post | g1");
     }
 
     private static void await(CountDownLatch latch) {

@@ -89,12 +89,23 @@ class HttpPubloraGateway implements PubloraGateway {
             calls.call(SYSTEM, "update-post", group, () -> send(key, "PUT", "/update-post/" + encode(group), schedule, null));
             return group;
         } catch (RuntimeException e) {
-            try {
-                delete(key, group);
-            } catch (RuntimeException cleanup) {
-                log.warn("Publora: no se pudo borrar el borrador {} tras el error: {}", group, cleanup.getMessage());
-            }
+            deleteDraft(key, group);
             throw e;
+        }
+    }
+
+    /**
+     * Borra el borrador tras un error al programarlo. Si el hilo llega interrumpido (por ejemplo, al cerrar SocialHub
+     * durante una subida), la interrupción se quita para que la llamada pueda salir y se vuelve a poner después.
+     */
+    private void deleteDraft(String key, String group) {
+        boolean interrupted = Thread.interrupted();
+        try {
+            delete(key, group);
+        } catch (RuntimeException cleanup) {
+            log.warn("Publora: no se pudo borrar el borrador {} tras el error: {}", group, cleanup.getMessage());
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
         }
     }
 

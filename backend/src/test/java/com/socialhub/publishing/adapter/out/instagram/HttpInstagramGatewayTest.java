@@ -190,7 +190,7 @@ class HttpInstagramGatewayTest {
     void aContainerWithoutIdIsRejected() {
         meta.answer(Reply.ok("{}"));
         assertFailure(() -> gateway.createContainer("k", "1784", Map.of()), Kind.REJECTED,
-                "Meta no devolvió el identificador de el contenedor");
+                "Meta no devolvió el identificador del contenedor");
     }
 
     @Test

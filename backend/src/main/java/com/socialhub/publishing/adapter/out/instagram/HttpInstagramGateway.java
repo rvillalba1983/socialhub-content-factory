@@ -90,7 +90,7 @@ class HttpInstagramGateway implements InstagramGateway {
     @Override
     public String createContainer(String key, String igUserId, Map<String, String> params) {
         JsonNode body = calls.call(SYSTEM, "media", igUserId, () -> post(key, "/" + encode(igUserId) + "/media", params));
-        return id(body, "el contenedor");
+        return id(body, "del contenedor");
     }
 
     @Override
@@ -267,7 +267,7 @@ class HttpInstagramGateway implements InstagramGateway {
 
     private static String id(JsonNode body, String what) {
         String id = text(body.path("id"));
-        if (id == null) throw new InstagramException(InstagramException.Kind.REJECTED, "Meta no devolvió el identificador de " + what);
+        if (id == null) throw new InstagramException(InstagramException.Kind.REJECTED, "Meta no devolvió el identificador " + what);
         return id;
     }
 }
