@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (5 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) empezado con los dos arreglos autorizados (decisiones 131 y 132), rama `fase-16-publicacion-arreglos`.** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (5 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122) y la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -79,6 +79,37 @@ PIT por clase (perfil `pit-unitarias`, en local; matados / sobreviven / sin cobe
 | `HttpInstagramGateway` | 40 / 0 / 0 de 40 (100 %) | 40 / 0 / 0 de 40 (100 %) |
 
 Módulo `publishing`: 1767 de 2809 (62,9 %) antes. Después, 1770 de 2812 (62,9 %). Es una cuenta a partir de las dos tablas (los tres mutantes nuevos de `deleteDraft` están matados), no una medición nueva del módulo, que cuesta unos 8 minutos en la nube y se hará en la pasada del cierre. El porcentaje no baja.
+
+## Bloque 2 · PR E (mutantes vivos de Drive, Publer y el motor)
+
+Rama `fase-16-publicacion-vivos`. Ningún cambio de código de producción: solo pruebas nuevas, escritas para mutantes vivos concretos. Las tres clases pasan en verde (`PublishingEngineRoutesTest` 50 pruebas, `PublerCancelTest` 16, `DriveFolderPublicMediaHostTest` 8).
+
+PIT por clase (perfil `pit-unitarias`, en local; el porcentaje cuenta solo los matados):
+
+| Clase | Antes: matados / sobreviven / sin cobertura / tiempo agotado | Después |
+|---|---|---|
+| `DriveFolderPublicMediaHost` | 22 / 4 / 3 / 0 de 29 (75,9 %) | 27 / 2 / 0 / 0 de 29 (93,1 %) |
+| `PublerCancelHandler` | 25 / 3 / 2 / 0 de 30 (83,3 %) | 29 / 1 / 0 / 0 de 30 (96,7 %) |
+| `PublishingEngine` | 368 / 3 / 1 / 7 de 379 (97,1 %) | 369 / 2 / 1 / 7 de 379 (97,4 %) |
+
+Pruebas nuevas:
+
+- `DriveFolderPublicMediaHostTest`: un PNG transparente se pinta de blanco al pasarlo a JPEG; la carpeta fija es el único sitio que se usa; un enlace sin tipo de contenido se describe como «(sin tipo)»; una comprobación interrumpida lo dice y mantiene la interrupción.
+- `PublerCancelTest`: un encargo de cancelación en Publer cubre una sola publicación de su promoción; una publicación ya publicada da su mensaje exacto.
+- `PublishingEngineRoutesTest`: un trabajo cerrado ignora el encargo cancelado que aún lleva su tarea; un trabajo retenido cuya hora llega vuelve a intentar su vía; una publicación oficial que falla a su hora acaba en error y lo dice.
+
+Mutantes que quedan, anotados como equivalentes (no se persiguen):
+
+- `DriveFolderPublicMediaHost`, `g.setColor(Color.WHITE)`: el color por defecto del `Graphics2D` de un `BufferedImage` RGB ya es blanco (comprobado con jshell), así que quitar la línea no cambia el JPEG.
+- `DriveFolderPublicMediaHost`, `g.dispose()`: sobre un `BufferedImage` en memoria, no cambia ni la imagen ni el fichero escrito.
+- `PublerCancelHandler`, `caption.length() > TEXT_START`: si el texto mide justo `TEXT_START`, `substring(0, TEXT_START)` devuelve el mismo texto; cambiar `>` por `>=` no altera el resultado.
+- `PublishingEngine`, `job.resume(now)` en el caso `HELD` de `step`: `advance` llama enseguida a `trying`, que pone los mismos campos. La vía retenida siempre aplica, porque la plataforma solo cambia con `Publication.edit`, que no se permite con la publicación programada.
+- `PublishingEngine`, `e.getMessage()` en `check`: el motivo de un `NotYet` no se lee en su rama, así que el texto elegido no cambia nada.
+- `PublishingEngine`, `moveTo(PUBLISHING)` dentro de `if (SCHEDULED)` en `failedAtTime`: rama inalcanzable. `endOfficial` solo se llama después de que `beginOfficial` haya pasado la publicación a «Publicando», y desde ese estado solo se pasa a «Publicada» o a «Error de publicación». Se puede quitar en una PR aparte si Raúl lo quiere; aquí no se toca.
+
+Módulo `publishing`: 1770 de 2812 (62,9 %) antes; después, 1780 de 2812 (63,3 %). Es la cuenta a partir de las tablas (+5, +4 y +1 matados; los tiempos agotados cuentan como matados, como en el bloque 1), no una medición nueva del módulo.
+
+Lo que queda del módulo, sin empezar y sin orden decidido: `QualityChecker` (35 abiertos: 28 vivos y 7 sin cobertura), `FileDocumentReader` (25 vivos), `HttpLinkProbe` (22 vivos y 17 sin cobertura), `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
 
 ## Qué no entra
 
