@@ -777,4 +777,22 @@ class PublishingEngineRoutesTest {
         assertThat(publer.calls).containsExactly("cleanup");
         assertThat(h.engine().job("p1")).isEqualTo(Optional.empty());
     }
+
+    // ------------------------------------------------------------------ Mutante vivo de taskCancelled
+
+    @Test
+    void aClosedJobIgnoresACancelledOrderThatStillCarriesItsTask() {
+        Route publer = h.route(PublishRouteId.PUBLER);
+        Route publora = h.route(PublishRouteId.PUBLORA);
+        h.scheduledIn(Duration.ofDays(3));
+        h.jobs.put(new PublishJob("p1", Status.PUBLISHED, 0, "Publer", "t-1", List.of(), null, null, null, 1, null, null, null, null,
+                List.of(), h.clock.instant(), h.clock.instant(), 0));
+
+        h.engine().taskCancelled("p1", "t-1", "cancelado tarde");
+
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.PUBLISHED);
+        assertThat(h.job("p1").getRoute()).isEqualTo("Publer");
+        assertThat(publer.calls).isEmpty();
+        assertThat(publora.calls).isEmpty();
+    }
 }

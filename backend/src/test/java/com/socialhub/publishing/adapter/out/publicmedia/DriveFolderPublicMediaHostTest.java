@@ -81,6 +81,64 @@ class DriveFolderPublicMediaHostTest {
         assertThat(host.problem(URI.create("http://127.0.0.1:1/x"))).isPresent();
     }
 
+    @Test
+    void aTransparentPngIsPaintedWhiteOnTheJpeg() throws Exception {
+        Files.createDirectory(orders.resolve("publico"));
+        String name = host.stage(orders.toString(), image("transparente.png", "png")).orElseThrow();
+        BufferedImage jpg = ImageIO.read(orders.resolve("publico").resolve(name).toFile());
+        int rgb = jpg.getRGB(20, 15);
+        assertThat((rgb >> 16) & 0xff).isGreaterThanOrEqualTo(240);
+        assertThat((rgb >> 8) & 0xff).isGreaterThanOrEqualTo(240);
+        assertThat(rgb & 0xff).isGreaterThanOrEqualTo(240);
+    }
+
+    @Test
+    void aFixedFolderIsTheOnlyPlaceUsed() throws Exception {
+        Path fixed = Files.createDirectory(orders.resolve("fijo"));
+        DriveFolderPublicMediaHost pinned = new DriveFolderPublicMediaHost(fixed.toString());
+        assertThat(pinned.available("cualquiera")).isTrue();
+        String name = pinned.stage("cualquiera", image("c.jpg", "jpg")).orElseThrow();
+        assertThat(fixed.resolve(name)).exists();
+        pinned.release("cualquiera", List.of(name));
+        assertThat(fixed.resolve(name)).doesNotExist();
+    }
+
+    @Test
+    void aLinkWithoutContentTypeSaysSo() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/sin-tipo", ex -> {
+            ex.sendResponseHeaders(200, 3);
+            ex.getResponseBody().write("abc".getBytes());
+            ex.close();
+        });
+        server.start();
+        try {
+            URI url = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/sin-tipo");
+            assertThat(host.problem(url)).get().asString().contains("(sin tipo)");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void anInterruptedCheckSaysSoAndKeepsTheInterruption() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/ok", ex -> reply(ex, 200, "image/jpeg"));
+        server.start();
+        try {
+            URI url = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/ok");
+            Thread.currentThread().interrupt();
+            try {
+                assertThat(host.problem(url)).get().asString().isEqualTo("comprobación del enlace interrumpida");
+                assertThat(Thread.currentThread().isInterrupted()).isTrue();
+            } finally {
+                Thread.interrupted();
+            }
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private static void reply(com.sun.net.httpserver.HttpExchange ex, int code, String type) throws IOException {
         ex.getResponseHeaders().add("Content-Type", type);
         ex.sendResponseHeaders(code, 3);
