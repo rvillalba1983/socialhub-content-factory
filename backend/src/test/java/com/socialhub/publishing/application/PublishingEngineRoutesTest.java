@@ -777,4 +777,52 @@ class PublishingEngineRoutesTest {
         assertThat(publer.calls).containsExactly("cleanup");
         assertThat(h.engine().job("p1")).isEqualTo(Optional.empty());
     }
+
+    // ------------------------------------------------------------------ Casos que faltaban (mutantes vivos)
+
+    @Test
+    void aClosedJobIgnoresACancelledOrderThatStillCarriesItsTask() {
+        Route publer = h.route(PublishRouteId.PUBLER);
+        Route publora = h.route(PublishRouteId.PUBLORA);
+        h.scheduledIn(Duration.ofDays(3));
+        h.jobs.put(new PublishJob("p1", Status.PUBLISHED, 0, "Publer", "t-1", List.of(), null, null, null, 1, null, null, null, null,
+                List.of(), h.clock.instant(), h.clock.instant(), 0));
+
+        h.engine().taskCancelled("p1", "t-1", "cancelado tarde");
+
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.PUBLISHED);
+        assertThat(h.job("p1").getRoute()).isEqualTo("Publer");
+        assertThat(publer.calls).isEmpty();
+        assertThat(publora.calls).isEmpty();
+    }
+
+    @Test
+    void aHeldJobWhoseTimeHasComeTriesItsRouteAgain() {
+        Route publer = h.route(PublishRouteId.PUBLER);
+        h.scheduledIn(Duration.ofDays(3));
+        h.jobs.put(new PublishJob("p1", Status.HELD, 0, "Publer", null, List.of(), null, null, h.clock.instant().minusSeconds(60), 1,
+                "Publer: sin cupo", null, null, null, List.of(), h.clock.instant(), h.clock.instant(), 0));
+
+        assertThat(h.engine().tick()).isEqualTo(1);
+
+        assertThat(publer.calls).containsExactly("schedule");
+        assertThat(h.job("p1").getStatus()).isEqualTo(Status.SCHEDULED);
+        assertThat(h.job("p1").getNextTryAt()).isNull();
+    }
+
+    @Test
+    void anOfficialPublicationThatFailsWhenItsTimeComesEndsInErrorAndSaysSo() {
+        Route official = h.route(PublishRouteId.OFFICIAL);
+        official.publishesAtTime = true;
+        official.publish = x -> new Outcome.Failed("Meta rechazó la imagen");
+        Publication publication = h.scheduledIn(Duration.ofHours(5));
+        h.engine().start(publication);
+        h.clock.set(publication.scheduledAt().plusSeconds(1));
+
+        h.engine().tick();
+
+        Publication after = h.publications.findById("p1").orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(PublicationStatus.PUBLISH_ERROR);
+        assertThat(after.getFlag()).contains("La hora ya pasó");
+    }
 }
