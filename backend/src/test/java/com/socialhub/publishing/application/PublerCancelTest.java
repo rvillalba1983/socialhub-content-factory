@@ -1,6 +1,7 @@
 package com.socialhub.publishing.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -202,6 +203,16 @@ class PublerCancelTest {
         assertThatThrownBy(() -> handler().validateOrder("promo", List.of("p1"))).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void anOrderCoversOnlyOnePublicationOfItsPromotion() {
+        publication("Texto");
+        // La publicación es de «promo»: el encargo vale para esa promoción...
+        assertThatCode(() -> handler().validateOrder("promo", List.of("p1"))).doesNotThrowAnyException();
+        // ...y no para otra, ni con más de una publicación
+        assertThatThrownBy(() -> handler().validateOrder("otra", List.of("p1"))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> handler().validateOrder("promo", List.of("p1", "p2"))).isInstanceOf(IllegalArgumentException.class);
+    }
+
     // ------------------------------------------------------------------ El resultado
 
     private String apply(String outputs) {
@@ -228,7 +239,8 @@ class PublerCancelTest {
     @Test
     void anAlreadyPublishedEntryIsNotDeletedAndKeepsTheWarningWithTheReason() {
         when(engine.removalFailed(eq("p1"), anyString())).thenReturn("No se pudo borrar en Publer: ya está publicada");
-        apply("{\"deleted\":false,\"found\":true,\"published\":true,\"summary\":\"salió\"}");
+        assertThat(apply("{\"deleted\":false,\"found\":true,\"published\":true,\"summary\":\"salió\"}"))
+                .isEqualTo("No se pudo borrar en Publer: ya está publicada");
         verify(engine).removalFailed(eq("p1"), org.mockito.ArgumentMatchers.contains("ya está publicada"));
         verify(engine, never()).removedInPubler(any());
     }
