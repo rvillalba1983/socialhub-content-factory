@@ -48,6 +48,22 @@ class HttpLinkProbeTest {
             try { Thread.sleep(9000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             ex.close();
         });
+        server.createContext("/hop", ex -> {
+            int left = Integer.parseInt(ex.getRequestURI().getPath().substring("/hop/".length()));
+            if (left == 0) {
+                ex.sendResponseHeaders(200, -1);
+            } else {
+                ex.getResponseHeaders().add("Location", "/hop/" + (left - 1));
+                ex.sendResponseHeaders(302, -1);
+            }
+            ex.close();
+        });
+        server.createContext("/code", ex -> {
+            int code = Integer.parseInt(ex.getRequestURI().getPath().substring("/code/".length()));
+            ex.getResponseHeaders().add("Location", "/ok");
+            ex.sendResponseHeaders(code, -1);
+            ex.close();
+        });
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
     }
@@ -108,6 +124,41 @@ class HttpLinkProbeTest {
         assertThat(strict.probe("https://[::1]/")).isEqualTo(LinkState.REFUSED);
         assertThat(strict.probe("ftp://example.com/")).isEqualTo(LinkState.REFUSED);
         assertThat(strict.probe("no es un enlace")).isEqualTo(LinkState.REFUSED);
+    }
+
+    @Test
+    void aRedirectChainOfFiveHopsIsFollowedButSixIsNotResponding() {
+        assertThat(probe.probe(base + "/hop/5")).isEqualTo(LinkState.OK);
+        assertThat(probe.probe(base + "/hop/6")).isEqualTo(LinkState.NOT_RESPONDING);
+    }
+
+    @Test
+    void onlyCodes300To399WithALocationAreRedirects() {
+        assertThat(probe.probe(base + "/code/300")).as("300").isEqualTo(LinkState.OK);
+        assertThat(probe.probe(base + "/code/399")).as("399").isEqualTo(LinkState.OK);
+        assertThat(probe.probe(base + "/code/400")).as("400 no es redirección").isEqualTo(LinkState.NOT_RESPONDING);
+    }
+
+    @Test
+    void anInterruptWhileWaitingIsNotRespondingAndTheThreadKeepsItsInterrupt() throws InterruptedException {
+        Thread self = Thread.currentThread();
+        Thread waker = new Thread(() -> {
+            try {
+                Thread.sleep(300);
+                self.interrupt();
+            } catch (InterruptedException ignored) {
+                // la prueba ya terminó
+            }
+        });
+        waker.start();
+        assertThat(probe.probe(base + "/slow")).isEqualTo(LinkState.NOT_RESPONDING);
+        assertThat(Thread.interrupted()).as("la interrupción sigue activa").isTrue();
+        waker.join();
+    }
+
+    @Test
+    void aHostNameThatDoesNotResolveIsRefused() {
+        assertThat(new HttpLinkProbe().probe("https://no-existe.invalid/")).isEqualTo(LinkState.REFUSED);
     }
 
     @Test
