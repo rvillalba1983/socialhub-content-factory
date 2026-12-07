@@ -130,7 +130,7 @@ Mutantes que quedan, anotados (no se persiguen):
 - `QualityChecker`, `videoProblem` y `ratioProblem`, `> 0,02` y `<= 0,02` cambiados a `>=` y `<`: cambian el resultado solo si la desviación respecto a 9:16 vale exactamente 0,02 en coma flotante. Se buscaron dimensiones enteras hasta 5000 píxeles y ninguna pareja da exactamente ese valor.
 - `QualityChecker`, `reader.dispose()` en `dimensions`: libera recursos nativos del lector de imágenes; el resultado no cambia.
 - `FileDocumentReader`, `System.nanoTime() > deadline` en PDF, Word y OpenDocument: solo cambia en el instante exacto del límite de tiempo. No hay reloj inyectable, así que no se puede probar de forma determinista.
-- `FileDocumentReader`, configuración del analizador XML de OpenDocument (líneas 214 a 223, salvo la 215): defensa en profundidad. Con `disallow-doctype-decl` (línea 215), que sí está cubierta por la prueba del DOCTYPE, el analizador rechaza cualquier DOCTYPE; sin DOCTYPE no hay entidades ni DTD externos que resolver, así que quitar estas líneas no cambia lo que se lee.
+- `FileDocumentReader`, configuración del analizador XML de OpenDocument (líneas 214, 216 a 221 y 223; la 215 y la 222 sí están matadas): defensa en profundidad. Con `disallow-doctype-decl` (línea 215), que sí está cubierta por la prueba del DOCTYPE, el analizador rechaza cualquier DOCTYPE; sin DOCTYPE no hay entidades ni DTD externos que resolver, así que quitar estas líneas no cambia lo que se lee.
 
 Módulo `publishing`: 1780 de 2812 (63,3 %) antes (cuenta de la PR E); después, 1826 de 2812 (64,9 %). Es la cuenta a partir de las tablas (+32 en `QualityChecker` y +14 en `FileDocumentReader`, con el tiempo agotado contado como detectado), no una medición nueva del módulo.
 
