@@ -41,7 +41,10 @@ class HttpLinkProbeAddressesTest {
     void theAddressesJustOutsideThoseRangesArePublic() throws UnknownHostException {
         assertThat(HttpLinkProbe.notPublic(v4(100, 63, 255, 255))).as("antes de 100.64").isFalse();
         assertThat(HttpLinkProbe.notPublic(v4(100, 128, 0, 0))).as("después de 100.127").isFalse();
-        assertThat(HttpLinkProbe.notPublic(v4(192, 1, 0, 1))).as("después de 192.0.x.x").isFalse();
+        assertThat(HttpLinkProbe.notPublic(v4(192, 1, 0, 1))).as("192.1.0.1, fuera del bloque 192.0").isFalse();
+        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 1, 1))).as("192.0.1.1, fuera de 192.0.0.0/24").isFalse();
+        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 78, 17))).as("wordpress.com, pública").isFalse();
+        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 80, 239))).as("gravatar.com, pública").isFalse();
         assertThat(HttpLinkProbe.notPublic(v4(198, 17, 255, 255))).as("antes de 198.18").isFalse();
         assertThat(HttpLinkProbe.notPublic(v4(198, 20, 0, 1))).as("después de 198.19").isFalse();
         assertThat(HttpLinkProbe.notPublic(v4(223, 255, 255, 255))).as("último antes de 224").isFalse();
@@ -64,6 +67,8 @@ class HttpLinkProbeAddressesTest {
         assertThat(HttpLinkProbe.notPublic(mapped(172, 31, 0, 1))).as("::ffff:172.31.0.1").isTrue();
         assertThat(HttpLinkProbe.notPublic(mapped(224, 0, 0, 1))).as("::ffff:224.0.0.1").isTrue();
         assertThat(HttpLinkProbe.notPublic(mapped(192, 168, 1, 1))).as("::ffff:192.168.1.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(192, 0, 0, 1))).as("::ffff:192.0.0.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(192, 0, 78, 17))).as("::ffff:192.0.78.17, pública").isFalse();
         assertThat(HttpLinkProbe.notPublic(mapped(100, 64, 0, 1))).as("::ffff:100.64.0.1").isTrue();
     }
 

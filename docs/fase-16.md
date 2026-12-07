@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`: `HttpLinkProbe`).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (`fase-16-publicacion-enlaces-192`: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -158,11 +158,31 @@ Hallazgos (no tocados, porque cambiarlos cambia el comportamiento; decide Raúl)
 
 1. El comentario de `notPublic` dice que `64:ff9b::/96` (NAT64) se trata como las IPv4 compatibles, y el código no lo hace: `64:ff9b::10.0.0.1` se clasifica como pública (comprobado en JShell). En una red con NAT64, esa dirección podría llegar a una IPv4 privada.
 2. Las IPv6 reservadas (`::/8`, por ejemplo `0100::1`) no se bloquean (comprobado en JShell).
-3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto. Eso incluye direcciones públicas reales: `wordpress.com` resuelve a 192.0.78.17 y `gravatar.com` a 192.0.80.239 (comprobado el 7 dic). Un enlace a esos sitios sale como «No comprobado … (SocialHub no comprueba direcciones privadas ni locales)» (`QualityService`, línea 121). Es un falso positivo en la calidad del texto. La prueba solo fija 192.0.0.1, que es una asignación de protocolo reservada.
+3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto. Eso incluye direcciones públicas reales: `wordpress.com` resuelve a 192.0.78.17 y `gravatar.com` a 192.0.80.239 (comprobado el 7 dic). Un enlace a esos sitios sale como «No comprobado … (SocialHub no comprueba direcciones privadas ni locales)» (`QualityService`, línea 121). Es un falso positivo en la calidad del texto. La prueba solo fija 192.0.0.1, que es una asignación de protocolo reservada. **Resuelto en la PR H (decisión 134):** el bloqueo se acota a `192.0.0.0/24`.
 
 Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1862 de 2812 (66,2 %). Es la cuenta a partir de las tablas (+36 en `HttpLinkProbe`), no una medición nueva del módulo.
 
 Lo que queda del módulo, sin empezar y sin orden decidido: `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
+
+## Bloque 2 · PR H (enlaces: el bloqueo de `192.0.x.x`)
+
+Rama `fase-16-publicacion-enlaces-192`. Cambio de comportamiento que Raúl aprobó (decisión 134): `192.0.x.x` deja de bloquearse entera y solo se bloquea `192.0.0.0/24`, el bloque de asignaciones de protocolo reservadas. Así `wordpress.com` (192.0.78.17) y `gravatar.com` (192.0.80.239) dejan de salir como «No comprobado». Cambio de código: `privateV4` recibe el tercer octeto, y sus dos llamadas (IPv4 e IPv4 mapeada en IPv6) lo pasan. Las pruebas se escribieron antes: dos de las seis pruebas de `HttpLinkProbeAddressesTest` fallaban con el código anterior, como se esperaba.
+
+Consecuencia: deja de bloquearse todo lo que va de `192.0.1.0` en adelante, incluido `192.0.2.0/24` (el rango de documentación de la RFC 5737). No se enruta en internet, pero una red interna podría usarlo; conviene tenerlo en cuenta.
+
+Pruebas nuevas en `HttpLinkProbeAddressesTest`: `192.0.1.1`, `192.0.78.17` y `192.0.80.239` (públicas, no bloqueadas) y, en forma mapeada, `192.0.0.1` (bloqueada) y `192.0.78.17` (no bloqueada). Pasan `HttpLinkProbeAddressesTest` (6), `HttpLinkProbeTest` (13) y `PitUnitProfileGuardTest` (4).
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de la PR G sobre la misma base, `44f87ca`):
+
+| Clase | Antes: matados / sobreviven / sin cobertura (de 90) | Después |
+|---|---|---|
+| `HttpLinkProbe` | 87 / 1 / 2 (96,7 %) | 93 / 1 / 2 (de 96; 96,9 %); sin los 3 equivalentes, 93 de 93 (100 %) |
+
+Los seis mutantes que añade el cambio (de 90 a 96) están todos matados. Los tres sin matar son los equivalentes ya anotados (líneas 85, 103 y 127).
+
+Módulo `publishing`: 1862 de 2812 (66,2 %) antes (cuenta de la PR G); después, 1868 de 2818 (66,3 %). Es la cuenta a partir de las tablas (+6 en `HttpLinkProbe`), no una medición nueva del módulo.
+
+Siguen sin decidir los hallazgos 1 (NAT64) y 2 (IPv6 reservadas `::/8`).
 
 ## Qué no entra
 
