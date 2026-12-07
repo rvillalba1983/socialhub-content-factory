@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`: `QualityChecker` y `FileDocumentReader`).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`: `HttpLinkProbe`).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -134,7 +134,35 @@ Mutantes que quedan, anotados (no se persiguen):
 
 Módulo `publishing`: 1780 de 2812 (63,3 %) antes (cuenta de la PR E); después, 1826 de 2812 (64,9 %). Es la cuenta a partir de las tablas (+32 en `QualityChecker` y +14 en `FileDocumentReader`, con el tiempo agotado contado como detectado), no una medición nueva del módulo.
 
-Lo que queda del módulo, sin empezar y sin orden decidido: `HttpLinkProbe` (22 vivos y 17 sin cobertura), `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
+## Bloque 2 · PR G (enlaces: `HttpLinkProbe`)
+
+Rama `fase-16-publicacion-enlaces`. Ningún cambio de código de producción: Raúl eligió la opción de no tocar producción (decisión 133). Solo pruebas nuevas: `HttpLinkProbeTest` pasa de 9 a 13 pruebas, y la nueva `HttpLinkProbeAddressesTest` tiene 6; todas en verde.
+
+PIT por clase (perfil `pit-unitarias`, en local):
+
+| Clase | Antes: matados / sobreviven / sin cobertura (de 90) | Después |
+|---|---|---|
+| `HttpLinkProbe` | 51 / 22 / 17 (56,7 %) | 87 / 1 / 2 (96,7 %); sin los 3 equivalentes, 87 de 87 (100 %) |
+
+Pruebas nuevas:
+
+- `HttpLinkProbeTest`: una cadena de cinco redirecciones se sigue y una de seis no; los códigos 300 y 399 con `Location` son redirecciones, y el 400 no lo es; una interrupción mientras se espera devuelve «no responde», deja activa la interrupción del hilo y corta la espera antes de 5 s; un nombre que no resuelve se rechaza. Este último usa un dominio `.invalid`: el resultado es el mismo sin red, pero el tiempo depende del DNS.
+- `HttpLinkProbeAddressesTest` (JUnit puro, sin red ni DNS: las direcciones se construyen con sus bytes): los rangos que el JDK no nombra (0.0.0.0/8, 100.64/10, 192.0.0.1, 198.18/15 y 240 a 255), sus vecinos públicos, las IPv6 en forma compatible (`::a.b.c.d`), la forma mapeada `::ffff:a.b.c.d` y una IPv6 normal que solo tiene `ffff` en medio. La forma mapeada se construye con `Inet6Address.getByAddress`, porque `InetAddress.getByAddress` la convierte en IPv4.
+
+Mutantes anotados (no se persiguen):
+
+- Equivalentes (3): `code < 300` (línea 85), porque el código 300 ya lo trata el ramo de redirección; `addresses.length == 0` (línea 103), porque, según el contrato de `getAllByName`, la llamada lanza `UnknownHostException` en vez de devolver una lista vacía; y el `return false` final de `notPublic` (línea 127), porque solo hay `Inet4Address` e `Inet6Address`.
+Las fronteras de `privateV4` (línea 131) y el octeto de la IPv4 mapeada (línea 122) sí se matan: con una `Inet6Address` en forma mapeada, la JDK no corta antes esos rangos. Con la primera versión de la PR, el mutante de `b[13]` sobrevivía, y se mata con `::ffff:192.168.1.1` y `::ffff:100.64.0.1`.
+
+Hallazgos (no tocados, porque cambiarlos cambia el comportamiento; decide Raúl):
+
+1. El comentario de `notPublic` dice que `64:ff9b::/96` (NAT64) se trata como las IPv4 compatibles, y el código no lo hace: `64:ff9b::10.0.0.1` se clasifica como pública (comprobado en JShell). En una red con NAT64, esa dirección podría llegar a una IPv4 privada.
+2. Las IPv6 reservadas (`::/8`, por ejemplo `0100::1`) no se bloquean (comprobado en JShell).
+3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto. Eso incluye direcciones públicas reales: `wordpress.com` resuelve a 192.0.78.17 y `gravatar.com` a 192.0.80.239 (comprobado el 7 dic). Un enlace a esos sitios sale como «No comprobado … (SocialHub no comprueba direcciones privadas ni locales)» (`QualityService`, línea 121). Es un falso positivo en la calidad del texto. La prueba solo fija 192.0.0.1, que es una asignación de protocolo reservada.
+
+Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1862 de 2812 (66,2 %). Es la cuenta a partir de las tablas (+36 en `HttpLinkProbe`), no una medición nueva del módulo.
+
+Lo que queda del módulo, sin empezar y sin orden decidido: `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
 
 ## Qué no entra
 
