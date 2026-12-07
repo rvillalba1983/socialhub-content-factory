@@ -177,7 +177,7 @@ class FileDocumentReaderTest {
 
     // ---------------------------------------------------------------- Límites exactos (mutantes vivos)
 
-    /** Un archivo de este tamaño sin escribir sus bytes (disperso): para probar los límites sin gastar disco. */
+    /** Un archivo de este tamaño sin escribir sus bytes, para probar los límites: en Linux y macOS ocupa casi nada (disperso); en Windows puede reservar el espacio. */
     private Path sized(String name, long bytes) throws Exception {
         Path file = dir.resolve(name);
         try (var raf = new java.io.RandomAccessFile(file.toFile(), "rw")) {

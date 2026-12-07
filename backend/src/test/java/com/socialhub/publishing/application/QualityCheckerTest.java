@@ -131,7 +131,7 @@ class QualityCheckerTest {
     private static final String GOOD_TEXT = "Un poema. Comenta DELITO y te mando el enlace";
     private static final String GOOD_TAGS = "#eldelito #poesia";
 
-    /** Un archivo de este tamaño sin escribir sus bytes (disperso): para probar los límites sin gastar disco. */
+    /** Un archivo de este tamaño sin escribir sus bytes, para probar los límites: en Linux y macOS ocupa casi nada (disperso); en Windows puede reservar el espacio. */
     private String sized(String name, long bytes) throws IOException {
         Path file = dir.resolve(name);
         try (var raf = new RandomAccessFile(file.toFile(), "rw")) {
@@ -160,7 +160,7 @@ class QualityCheckerTest {
     }
 
     @Test
-    void anInstagramPostAllowsThirtyDifferentHashtagsAndCountsCaseOnly() {
+    void anInstagramPostAllowsThirtyDifferentHashtagsAndIgnoresCase() {
         String thirty = IntStream.rangeClosed(1, 30).mapToObj(i -> "#t" + i).collect(Collectors.joining(" "));
         var none = new QualityRules(List.of(), "", "");
         assertThat(QualityChecker.check(pub(Platform.INSTAGRAM, "Publicación", GOOD_TEXT, thirty), List.of(), none, Map.of()))
@@ -189,7 +189,7 @@ class QualityCheckerTest {
         var issues = QualityChecker.check(insta, List.of(exact, over), IDENTITY, Map.of());
         assertThat(issues).doesNotContainKey("FILE_SIZE:" + exact);
         assertThat(issues.get("FILE_SIZE:" + over)).contains("pesa 9 MB").contains("el máximo es 8 MB");
-        // TikTok: fotos de hasta 20 MB y vídeos de hasta 4 GB
+        // TikTok: fotos de hasta 20 MB; un vídeo de 25 MB no se mide con el límite de la foto
         var tiktok = pub(Platform.TIKTOK, "Publicación", GOOD_TEXT, GOOD_TAGS);
         String photo9 = sized("foto-nueve.jpg", 9 * QualityChecker.MB);
         String photo21 = sized("foto-veintiuna.jpg", 21 * QualityChecker.MB);
