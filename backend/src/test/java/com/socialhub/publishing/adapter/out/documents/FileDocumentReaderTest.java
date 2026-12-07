@@ -1,12 +1,14 @@
 package com.socialhub.publishing.adapter.out.documents;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.socialhub.publishing.domain.DocumentReading;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -171,5 +173,112 @@ class FileDocumentReaderTest {
             doc.save(file.toFile());
         }
         return file;
+    }
+
+    // ---------------------------------------------------------------- Límites exactos (mutantes vivos)
+
+    /** Un archivo de este tamaño sin escribir sus bytes, para probar los límites: en Linux y macOS ocupa casi nada (disperso); en Windows puede reservar el espacio. */
+    private Path sized(String name, long bytes) throws Exception {
+        Path file = dir.resolve(name);
+        try (var raf = new java.io.RandomAccessFile(file.toFile(), "rw")) {
+            raf.setLength(bytes);
+        }
+        return file;
+    }
+
+    /** Un «tesseract» falso: un guion que consume su entrada estándar (si SocialHub no la cerrara, se quedaría esperando) y escribe el texto. */
+    private String fakeOcr(String text) throws Exception {
+        Path script = dir.resolve("ocr-" + text.length() + ".sh");
+        Files.writeString(script, "#!/bin/sh\ncat > /dev/null\nprintf '%s' '" + text + "'\n");
+        script.toFile().setExecutable(true);
+        return script.toString();
+    }
+
+    /** Un .odt cuyo content.xml tiene {@code count} párrafos. */
+    private Path odtWithParagraphs(String name, int count) throws Exception {
+        var body = new StringBuilder();
+        for (int i = 0; i < count; i++) body.append("<text:p>Verso ").append(i).append("</text:p>");
+        return odt(name, content(body.toString()));
+    }
+
+    /** Un .docx con {@code count} párrafos de texto distinto. */
+    private Path wordWithParagraphs(String name, int count) throws Exception {
+        Path file = dir.resolve(name);
+        try (XWPFDocument doc = new XWPFDocument()) {
+            for (int i = 0; i < count; i++) doc.createParagraph().createRun().setText("Verso " + i);
+            try (var out = Files.newOutputStream(file)) { doc.write(out); }
+        }
+        return file;
+    }
+
+    @Test
+    void aTextFileOfExactlyTheLimitIsRead() throws Exception {
+        Path exact = Files.write(dir.resolve("limite.txt"), new byte[(int) FileDocumentReader.MAX_TEXT_BYTES]);
+        assertThat(reader.read(exact).readable()).isTrue();
+    }
+
+    @Test
+    void theSizeLimitsOfTheBinaryFormatsCountTheLimitItselfAndOneByteMoreIsTooBig() throws Exception {
+        assertThat(reader.read(sized("limite.pdf", FileDocumentReader.MAX_PDF_BYTES)).reason()).doesNotContain("demasiado grande");
+        assertThat(reader.read(sized("limite.docx", FileDocumentReader.MAX_OFFICE_BYTES)).reason()).doesNotContain("demasiado grande");
+        assertThat(reader.read(sized("limite.odt", FileDocumentReader.MAX_OFFICE_BYTES)).reason()).doesNotContain("demasiado grande");
+        assertThat(new FileDocumentReader("programa-que-no-existe-tesseract")
+                .read(sized("limite.png", FileDocumentReader.MAX_IMAGE_BYTES)).reason()).doesNotContain("demasiado grande");
+        assertThat(reader.read(sized("mas.pdf", FileDocumentReader.MAX_PDF_BYTES + 1)).reason()).contains("PDF demasiado grande (más de 25 MB)");
+        assertThat(reader.read(sized("mas.docx", FileDocumentReader.MAX_OFFICE_BYTES + 1)).reason()).contains("Word demasiado grande");
+    }
+
+    @Test
+    void anOpenDocumentWhoseContentIsExactlyTheLimitIsRead() throws Exception {
+        // Lo que sobra del límite son espacios después del elemento raíz: XML válido y que no crea nodos de texto
+        String head = content("<text:p>Verso</text:p>");
+        String padded = head + " ".repeat((int) FileDocumentReader.MAX_ODT_CONTENT_BYTES - head.length());
+        DocumentReading r = reader.read(odt("limite-contenido.odt", padded));
+        assertThat(r.readable()).isTrue();
+        assertThat(r.parts()).containsExactly("Verso");
+        assertThat(reader.read(odt("mas-contenido.odt", padded + " ")).reason()).contains("demasiado grande al abrirlo");
+    }
+
+    @Test
+    void aWordDocumentWithTheLimitOfParagraphsIsReadAndOneMoreIsRefused() throws Exception {
+        // Con texto distinto en cada párrafo: los párrafos vacíos se comprimen tanto que POI los rechaza como bomba zip
+        assertThat(reader.read(wordWithParagraphs("limite.docx", FileDocumentReader.MAX_PARAGRAPHS)).readable()).isTrue();
+        assertThat(reader.read(wordWithParagraphs("mas.docx", FileDocumentReader.MAX_PARAGRAPHS + 1)).reason())
+                .contains("Word con más de 20000 párrafos");
+    }
+
+    @Test
+    void anOpenDocumentWithTheLimitOfParagraphsIsReadAndOneMoreIsRefused() throws Exception {
+        assertThat(reader.read(odtWithParagraphs("limite.odt", FileDocumentReader.MAX_PARAGRAPHS)).readable()).isTrue();
+        assertThat(reader.read(odtWithParagraphs("mas.odt", FileDocumentReader.MAX_PARAGRAPHS + 1)).reason())
+                .contains("documento con más de 20000 párrafos");
+    }
+
+    @Test
+    void aPdfWithTheLimitOfPagesIsTriedAndOnePageMoreIsRefused() throws Exception {
+        String[] limit = new String[FileDocumentReader.MAX_PAGES];
+        Arrays.fill(limit, "");
+        assertThat(reader.read(pdf("limite.pdf", limit)).reason()).doesNotContain("páginas").contains("escaneado");
+        String[] over = new String[FileDocumentReader.MAX_PAGES + 1];
+        Arrays.fill(over, "");
+        assertThat(reader.read(pdf("mas.pdf", over)).reason()).contains("más de 300 páginas");
+    }
+
+    @Test
+    void eachPdfPageIsReadAloneAndTwentyCharactersIsTheMinimum() throws Exception {
+        assertThat(reader.read(pdf("dos.pdf", "Primera pagina del libro", "Segunda pagina del libro")).parts())
+                .extracting(String::strip).containsExactly("Primera pagina del libro", "Segunda pagina del libro");
+        assertThat(reader.read(pdf("veinte.pdf", "a".repeat(20))).readable()).isTrue();
+        assertThat(reader.read(pdf("diecinueve.pdf", "a".repeat(19))).reason()).contains("escaneado");
+    }
+
+    @Test
+    void aTextFromOcrOfTwentyCharactersIsTheMinimumAndTheInputIsClosed() throws Exception {
+        assumeFalse(System.getProperty("os.name", "").startsWith("Windows"), "el OCR falso es un guion de shell");
+        Path image = Files.write(dir.resolve("ocr.png"), new byte[] {1});
+        assertThat(new FileDocumentReader(fakeOcr("abcdefghijklmnopqrs")).read(image).readable()).isFalse();
+        DocumentReading r = new FileDocumentReader(fakeOcr("abcdefghijklmnopqrst")).read(image);
+        assertThat(r.readable()).isTrue();
+        assertThat(r.parts()).containsExactly("abcdefghijklmnopqrst");
     }
 }

@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (6 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122) y la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`: `QualityChecker` y `FileDocumentReader`).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -109,7 +109,32 @@ Mutantes que quedan, anotados como equivalentes (no se persiguen):
 
 Módulo `publishing`: 1770 de 2812 (62,9 %) antes; después, 1780 de 2812 (63,3 %). Es la cuenta a partir de las tablas (+5, +4 y +1 matados; los tiempos agotados cuentan como matados, como en el bloque 1), no una medición nueva del módulo.
 
-Lo que queda del módulo, sin empezar y sin orden decidido: `QualityChecker` (35 abiertos: 28 vivos y 7 sin cobertura), `FileDocumentReader` (25 vivos), `HttpLinkProbe` (22 vivos y 17 sin cobertura), `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
+## Bloque 2 · PR F (comprobaciones de publicaciones y lectura de documentos)
+
+Rama `fase-16-publicacion-calidad`. Ningún cambio de código de producción: solo pruebas nuevas, escritas para los mutantes vivos de `QualityChecker` y `FileDocumentReader`. `QualityCheckerTest` pasa de 6 a 18 pruebas y `FileDocumentReaderTest` de 10 a 18, todas en verde.
+
+PIT por clase (perfil `pit-unitarias`, en local; el porcentaje cuenta como detectados los matados y los de tiempo agotado, como en la PR E):
+
+| Clase | Antes: matados / sobreviven / sin cobertura / tiempo agotado | Después |
+|---|---|---|
+| `QualityChecker` | 96 / 28 / 7 / 0 de 131 (73,3 %) | 128 / 3 / 0 / 0 de 131 (97,7 %) |
+| `FileDocumentReader` | 42 / 25 / 0 / 0 de 67 (62,7 %) | 55 / 11 / 0 / 1 de 67 (83,6 %) |
+
+Pruebas nuevas:
+
+- `QualityCheckerTest`: el límite de 2200 caracteres cuenta el texto, el separador y los hashtags, y se cumple exactamente; Instagram admite 30 hashtags distintos (sin distinguir mayúsculas) y TikTok no tiene ese límite; una línea en blanco en la llamada a la acción no es una formulación; los límites de tamaño por plataforma y tipo (foto de Instagram 8 MB, historia 100 MB, reel 300 MB, foto de TikTok 20 MB; un vídeo de 25 MB en TikTok no da aviso de tamaño); carrusel de 20 elementos en Instagram y de 35 en TikTok; un reel o un vídeo necesita un archivo de vídeo, pero su portada puede ser una imagen; formatos admitidos por plataforma; un archivo oculto «.jpg» sigue siendo un JPEG; las proporciones límite de Instagram (0,79 y 1,92); las historias tienen que ser verticales; las dimensiones ilegibles se dicen.
+- `FileDocumentReaderTest`: un texto de exactamente 5 MB se lee; los límites de tamaño incluyen el límite exacto, y un byte más se rechaza en PDF y en Word; un contenido de .odt de exactamente 50 MB se lee; 20 000 párrafos en Word y en OpenDocument se leen y uno más se rechaza; 300 páginas de PDF se intentan y 301 se rechazan; cada página de PDF se lee sola; el mínimo de texto es de 20 caracteres, tanto en PDF como en OCR. El OCR se prueba con un «tesseract» falso (un guion de shell que consume la entrada estándar y escribe el texto), que no corre en Windows: si SocialHub no cerrara la entrada del proceso, el guion se quedaría esperando y la prueba fallaría por tiempo agotado. Los párrafos de Word llevan texto distinto: con párrafos vacíos, POI los rechaza como bomba zip.
+
+Mutantes que quedan, anotados (no se persiguen):
+
+- `QualityChecker`, `videoProblem` y `ratioProblem`, `> 0,02` y `<= 0,02` cambiados a `>=` y `<`: cambian el resultado solo si la desviación respecto a 9:16 vale exactamente 0,02 en coma flotante. Eso no puede pasar: cerca de ese valor la proporción está entre 0,5 y 1, donde es un múltiplo de 2^-53; 9/16 también lo es, así que la diferencia es un múltiplo de 2^-53 menor que 1, y se representa exacta. El 0,02 de coma flotante es un número impar de 2^-58, luego no es múltiplo de 2^-53, y la diferencia nunca vale exactamente 0,02, sean cuales sean las dimensiones.
+- `QualityChecker`, `reader.dispose()` en `dimensions`: libera recursos nativos del lector de imágenes; el resultado no cambia.
+- `FileDocumentReader`, `System.nanoTime() > deadline` en PDF, Word y OpenDocument: solo cambia en el instante exacto del límite de tiempo. No hay reloj inyectable, así que no se puede probar de forma determinista.
+- `FileDocumentReader`, configuración del analizador XML de OpenDocument (líneas 214, 216 a 221 y 223; la 215 sí está matada, y la 222 no tiene mutantes): defensa en profundidad. Con `disallow-doctype-decl` (línea 215), que sí está cubierta por la prueba del DOCTYPE, el analizador rechaza cualquier DOCTYPE; sin DOCTYPE no hay entidades ni DTD externos que resolver, así que quitar estas líneas no cambia lo que se lee.
+
+Módulo `publishing`: 1780 de 2812 (63,3 %) antes (cuenta de la PR E); después, 1826 de 2812 (64,9 %). Es la cuenta a partir de las tablas (+32 en `QualityChecker` y +14 en `FileDocumentReader`, con el tiempo agotado contado como detectado), no una medición nueva del módulo.
+
+Lo que queda del módulo, sin empezar y sin orden decidido: `HttpLinkProbe` (22 vivos y 17 sin cobertura), `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
 
 ## Qué no entra
 
