@@ -151,8 +151,18 @@ class HttpLinkProbeTest {
             }
         });
         waker.start();
-        assertThat(probe.probe(base + "/slow")).isEqualTo(LinkState.NOT_RESPONDING);
-        assertThat(Thread.interrupted()).as("la interrupción sigue activa").isTrue();
+        LinkState state;
+        boolean kept;
+        long start = System.nanoTime();
+        try {
+            state = probe.probe(base + "/slow");
+        } finally {
+            kept = Thread.interrupted();
+        }
+        long seconds = (System.nanoTime() - start) / 1_000_000_000;
+        assertThat(state).isEqualTo(LinkState.NOT_RESPONDING);
+        assertThat(kept).as("la interrupción sigue activa").isTrue();
+        assertThat(seconds).as("la interrupción corta la espera; sin ella cada intento agotaría sus 6 s").isLessThan(5);
         waker.join();
     }
 

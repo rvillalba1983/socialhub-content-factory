@@ -30,8 +30,7 @@ class HttpLinkProbeAddressesTest {
         assertThat(HttpLinkProbe.notPublic(v4(0, 1, 2, 3))).as("0.0.0.0/8").isTrue();
         assertThat(HttpLinkProbe.notPublic(v4(100, 64, 0, 1))).as("100.64/10 desde el principio").isTrue();
         assertThat(HttpLinkProbe.notPublic(v4(100, 127, 255, 255))).as("100.64/10 hasta el final").isTrue();
-        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 0, 1))).as("192.0.x.x").isTrue();
-        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 255, 255))).as("192.0.x.x hasta el final").isTrue();
+        assertThat(HttpLinkProbe.notPublic(v4(192, 0, 0, 1))).as("192.0.0.1, asignación de protocolo").isTrue();
         assertThat(HttpLinkProbe.notPublic(v4(198, 18, 0, 1))).as("198.18/15 desde el principio").isTrue();
         assertThat(HttpLinkProbe.notPublic(v4(198, 19, 255, 255))).as("198.18/15 hasta el final").isTrue();
         assertThat(HttpLinkProbe.notPublic(v4(240, 0, 0, 1))).as("240/4").isTrue();
@@ -61,6 +60,11 @@ class HttpLinkProbeAddressesTest {
         assertThat(privateMapped).isInstanceOf(Inet6Address.class);
         assertThat(HttpLinkProbe.notPublic(privateMapped)).as("::ffff:10.0.0.1").isTrue();
         assertThat(HttpLinkProbe.notPublic(mapped(8, 8, 8, 8))).as("::ffff:8.8.8.8").isFalse();
+        assertThat(HttpLinkProbe.notPublic(mapped(172, 16, 0, 1))).as("::ffff:172.16.0.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(172, 31, 0, 1))).as("::ffff:172.31.0.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(224, 0, 0, 1))).as("::ffff:224.0.0.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(192, 168, 1, 1))).as("::ffff:192.168.1.1").isTrue();
+        assertThat(HttpLinkProbe.notPublic(mapped(100, 64, 0, 1))).as("::ffff:100.64.0.1").isTrue();
     }
 
     @Test
@@ -73,8 +77,8 @@ class HttpLinkProbeAddressesTest {
 
     @Test
     void anIPv6AddressThatOnlyLooksMappedIsNotJudgedByItsLastFourBytes() throws UnknownHostException {
-        byte[] raw = {0x20, 0x01, 0x0d, (byte) 0xb8, 0, 0, 0, 0, 0, 0, (byte) 0xff, (byte) 0xff, (byte) 192, (byte) 168, 1, 1};
-        assertThat(HttpLinkProbe.notPublic(InetAddress.getByAddress(raw))).as("2001:db8::ffff:192.168.1.1").isFalse();
+        byte[] raw = {0x26, 0x06, 0x47, 0x00, 0, 0, 0, 0, 0, 0, (byte) 0xff, (byte) 0xff, (byte) 192, (byte) 168, 1, 1};
+        assertThat(HttpLinkProbe.notPublic(InetAddress.getByAddress(raw))).as("2606:4700::ffff:192.168.1.1").isFalse();
     }
 
     /** Forma ::ffff:a.b.c.d como Inet6Address. InetAddress.getByAddress la convertiría en Inet4Address, así que se crea así. */

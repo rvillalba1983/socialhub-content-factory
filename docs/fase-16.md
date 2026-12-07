@@ -142,25 +142,25 @@ PIT por clase (perfil `pit-unitarias`, en local):
 
 | Clase | Antes: matados / sobreviven / sin cobertura (de 90) | Después |
 |---|---|---|
-| `HttpLinkProbe` | 51 / 22 / 17 (56,7 %) | 83 / 5 / 2 (92,2 %); sin los 6 equivalentes, 83 de 84 (98,8 %) |
+| `HttpLinkProbe` | 51 / 22 / 17 (56,7 %) | 87 / 1 / 2 (96,7 %); sin los 3 equivalentes, 87 de 87 (100 %) |
 
 Pruebas nuevas:
 
-- `HttpLinkProbeTest`: una cadena de cinco redirecciones se sigue y una de seis no; los códigos 300 y 399 con `Location` son redirecciones, y el 400 no lo es; una interrupción mientras se espera devuelve «no responde» y deja activa la interrupción del hilo; un nombre que no resuelve se rechaza. Este último usa un dominio `.invalid`: el resultado es el mismo sin red, pero el tiempo depende del DNS.
-- `HttpLinkProbeAddressesTest` (JUnit puro, sin red ni DNS: las direcciones se construyen con sus bytes): los rangos que el JDK no nombra (0.0.0.0/8, 100.64/10, 192.0.x.x, 198.18/15 y 240 a 255), sus vecinos públicos, las IPv6 en forma compatible (`::a.b.c.d`), la forma mapeada `::ffff:a.b.c.d` y una IPv6 normal que solo tiene `ffff` en medio. La forma mapeada se construye con `Inet6Address.getByAddress`, porque `InetAddress.getByAddress` la convierte en IPv4.
+- `HttpLinkProbeTest`: una cadena de cinco redirecciones se sigue y una de seis no; los códigos 300 y 399 con `Location` son redirecciones, y el 400 no lo es; una interrupción mientras se espera devuelve «no responde», deja activa la interrupción del hilo y corta la espera antes de 5 s; un nombre que no resuelve se rechaza. Este último usa un dominio `.invalid`: el resultado es el mismo sin red, pero el tiempo depende del DNS.
+- `HttpLinkProbeAddressesTest` (JUnit puro, sin red ni DNS: las direcciones se construyen con sus bytes): los rangos que el JDK no nombra (0.0.0.0/8, 100.64/10, 192.0.0.1, 198.18/15 y 240 a 255), sus vecinos públicos, las IPv6 en forma compatible (`::a.b.c.d`), la forma mapeada `::ffff:a.b.c.d` y una IPv6 normal que solo tiene `ffff` en medio. La forma mapeada se construye con `Inet6Address.getByAddress`, porque `InetAddress.getByAddress` la convierte en IPv4.
 
 Mutantes anotados (no se persiguen):
 
-- Equivalentes (6): `code < 300` (línea 85), porque el código 300 ya lo trata el ramo de redirección; `addresses.length == 0` (línea 103), porque `getAllByName` lanza `UnknownHostException` en vez de devolver una lista vacía; el `return false` final de `notPublic` (línea 127), porque solo hay `Inet4Address` e `Inet6Address`; y tres límites de `privateV4` (línea 131): `second >= 16` y `second <= 31` de 172.16/12, y `first >= 224`. Esas direcciones ya las corta `isSiteLocalAddress` o `isMulticastAddress` en la línea 113.
-- Criterio no decidido (1): `(b[10] & 0xff) == 0xff` (línea 122) cambiado a `|`. Solo cambia el resultado con IPv6 de la forma `::00ff:a.b.c.d`, que no es ni mapeada ni compatible. Qué hacer con ellas depende de las IPv6 reservadas (hallazgo 2); fijar su resultado en una prueba documentaría un criterio que no está decidido.
+- Equivalentes (3): `code < 300` (línea 85), porque el código 300 ya lo trata el ramo de redirección; `addresses.length == 0` (línea 103), porque, según el contrato de `getAllByName`, la llamada lanza `UnknownHostException` en vez de devolver una lista vacía; y el `return false` final de `notPublic` (línea 127), porque solo hay `Inet4Address` e `Inet6Address`.
+Las fronteras de `privateV4` (línea 131) y el octeto de la IPv4 mapeada (línea 122) sí se matan: con una `Inet6Address` en forma mapeada, la JDK no corta antes esos rangos. Con la primera versión de la PR, el mutante de `b[13]` sobrevivía, y se mata con `::ffff:192.168.1.1` y `::ffff:100.64.0.1`.
 
 Hallazgos (no tocados, porque cambiarlos cambia el comportamiento; decide Raúl):
 
 1. El comentario de `notPublic` dice que `64:ff9b::/96` (NAT64) se trata como las IPv4 compatibles, y el código no lo hace: `64:ff9b::10.0.0.1` se clasifica como pública (comprobado en JShell). En una red con NAT64, esa dirección podría llegar a una IPv4 privada.
 2. Las IPv6 reservadas (`::/8`, por ejemplo `0100::1`) no se bloquean (comprobado en JShell).
-3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto; es más amplio que el `192.0.0.0/24` reservado. Es más estricto, así que no lo cambio.
+3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto. Eso incluye direcciones públicas reales: `wordpress.com` resuelve a 192.0.78.17 y `gravatar.com` a 192.0.80.239 (comprobado el 7 dic). Un enlace a esos sitios sale como «No comprobado … (SocialHub no comprueba direcciones privadas ni locales)» (`QualityService`, línea 121). Es un falso positivo en la calidad del texto. La prueba solo fija 192.0.0.1, que es una asignación de protocolo reservada.
 
-Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1858 de 2812 (66,1 %). Es la cuenta a partir de las tablas (+32 en `HttpLinkProbe`), no una medición nueva del módulo.
+Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1862 de 2812 (66,2 %). Es la cuenta a partir de las tablas (+36 en `HttpLinkProbe`), no una medición nueva del módulo.
 
 Lo que queda del módulo, sin empezar y sin orden decidido: `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
 
