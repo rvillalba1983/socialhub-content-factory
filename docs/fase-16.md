@@ -312,6 +312,6 @@ Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por
 
 ## Preguntas abiertas
 
-- **Textos repetidos en un encargo de textos (bloque 2, PR N):** si Claude devuelve dos veces el mismo `id` en `outputs.publications`, `CaptionsHandler` manda los dos textos a `applyTexts` (gana el último), el resumen cuenta dos textos guardados y se publican dos eventos. Rechazarlo con un mensaje, o quedarse con el primero, cambia el comportamiento: es una decisión de Raúl. No se cambia en esta fase sin su OK.
+- **Textos repetidos en un encargo de textos (bloque 2, PR N):** si Claude devuelve dos veces el mismo `id` en `outputs.publications`, `CaptionsHandler` manda los dos textos a `applyTexts` (gana el último) y las citas de los dos elementos se juntan. Si la publicación no tiene texto de Raúl, el resumen cuenta dos textos guardados y se publican dos eventos; si lo tiene, cuenta los no aplicados o los sustituidos. Rechazarlo con un mensaje, o quedarse con el primero, cambia el comportamiento: es una decisión de Raúl. No se cambia en esta fase sin su OK.
 - **Código que solo se puede probar con Spring y PostgreSQL** (adaptadores de persistencia, arranque, demostración): PIT no lo mide (decisión 111), así que no puede llegar al 100 % con pruebas unitarias puras. ¿Se excluye de la medición, como ya se hace con los `*MapperImpl`, o se deja contando como «sin cobertura»? Se pregunta a Raúl al empezar el bloque 4, con la lista de clases delante.
 - **Nombre de la fase:** «Calidad II» es provisional.
