@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`, en `main`), la PR O (#133: `LinkChecks`, en `main`) y la PR P (`fase-16-publicacion-ruta`: `PublishRoute`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), todas en `main`; y la PR Q (`fase-16-publicacion-avisos`: `QualityIssue`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -333,6 +333,21 @@ PIT por clase (perfil `pit-unitarias`, en local, con el conjunto unitario comple
 Sin mutantes equivalentes ni anotados en esta clase. Los dos que ya estaban muertos en `main` (líneas 47 y 104) siguen muertos; esta PR mata los dos que faltaban: `publishesAtTime` (línea 68, sobrevivía) y `unschedule` (línea 90, sin cobertura).
 
 Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1983 de 2828 (70,1 %), con la PR O ya en `main`, a 1985 de 2828 (70,2 %) con esta PR.
+
+## Bloque 2 · PR Q (avisos del control de calidad: `QualityIssue`)
+
+Rama `fase-16-publicacion-avisos`, desde `main` (`0d7c7bd`, con las PR O y P). Sin cambios de producción. `QualityIssueTest` (4 pruebas, JUnit puro, sin Spring) fija cuándo un aviso sigue abierto: uno bloqueante sin aceptar sí; uno informativo nunca (enlaces y textos repetidos); y un aviso aceptado deja de estar abierto y guarda el motivo y el momento. Fija también que el constructor de cinco argumentos crea un aviso bloqueante, y que `accepted` conserva clave, origen, texto y nivel.
+
+PIT por clase (perfil `pit-unitarias`, en local, con el conjunto unitario completo como pruebas; el «antes» es la medición de `main` con los 3 mutantes de la clase, todos sin cobertura):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 3 | 3 | 0 % |
+| Después (esta PR) | 3 | 0 | 0 | 3 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1985 de 2828 (70,2 %), con las PR O y P ya en `main`, a 1988 de 2828 (70,3 %) con esta PR.
 
 ## Qué no entra
 
