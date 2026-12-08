@@ -104,6 +104,7 @@ class LinkChecksTest {
         }, clock);
         CountDownLatch done = new CountDownLatch(1);
         slow.request("https://lento.es", done::countDown);
+        assertThat(waitUntil(() -> asked.get() == 1)).isTrue();
         slow.request("https://lento.es", () -> { });
         Thread.sleep(100);
         assertThat(asked.get()).isEqualTo(1);
@@ -142,6 +143,16 @@ class LinkChecksTest {
             CountDownLatch done = new CountDownLatch(1);
             checks.request("https://uno" + i + ".es", done::countDown);
             assertThat(done.await(2, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
+    void aFinishedLinkCanBeRequestedAgain() throws Exception {
+        for (int i = 1; i <= 2; i++) {
+            CountDownLatch done = new CountDownLatch(1);
+            checks.request("https://otra.es", done::countDown);
+            assertThat(done.await(2, TimeUnit.SECONDS)).isTrue();
+            assertThat(calls.get()).isEqualTo(i);
         }
     }
 
