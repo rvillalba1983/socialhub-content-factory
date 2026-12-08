@@ -97,6 +97,14 @@ class HttpLinkProbeAddressesTest {
     }
 
     @Test
+    void aNat64PrefixWithBitsSetPastTheNinetySixIsBlockedAsReserved() throws UnknownHostException {
+        // el byte 11 no es cero: la dirección ya no está en 64:ff9b::/96 y cae en ::/8, aunque la IPv4 sea pública
+        byte[] raw = nat64(8, 8, 8, 8).getAddress();
+        raw[11] = 1;
+        assertThat(HttpLinkProbe.notPublic(InetAddress.getByAddress(raw))).as("64:ff9b::1:8.8.8.8, fuera del /96").isTrue();
+    }
+
+    @Test
     void aNat64LocalUsePrefixIsBlockedAsReserved() throws UnknownHostException {
         // 64:ff9b:1::/48 (uso local, RFC 8215) no está en el /96 de NAT64 y cae en ::/8
         byte[] raw = nat64(8, 8, 8, 8).getAddress();

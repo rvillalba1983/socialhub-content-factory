@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (`fase-16-publicacion-enlaces-nat64`: NAT64 y `::/8`, decisión 135; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (`fase-16-publicacion-enlaces-nat64`: NAT64 y `::/8`, decisión 135; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -182,7 +182,7 @@ Los seis mutantes que añade el cambio (de 90 a 96) están todos matados. Los tr
 
 Módulo `publishing`: 1862 de 2812 (66,2 %) antes (cuenta de la PR G); después, 1868 de 2818 (66,3 %). Es la cuenta a partir de las tablas (+6 en `HttpLinkProbe`), no una medición nueva del módulo.
 
-Siguen sin decidir los hallazgos 1 (NAT64) y 2 (IPv6 reservadas `::/8`).
+En esta PR seguían sin decidir los hallazgos 1 (NAT64) y 2 (IPv6 reservadas `::/8`); se decidieron después en la decisión 135 (PR I).
 
 ## Bloque 2 · PR I (enlaces: NAT64 e IPv6 reservadas)
 
@@ -193,7 +193,7 @@ Consecuencias:
 - `64:ff9b:1::/48` (uso local de NAT64, RFC 8215) no está dentro del `/96` y cae en `::/8`, así que se bloquea.
 - Bloquear todo lo que no sea `2000::/3` (espacio IPv6 reservado fuera de `::/8`, como `0100::/8`) sería otra decisión. La prueba fija que `0100::1` sigue sin bloquearse.
 
-Pruebas: se escribieron antes del cambio, y la primera ejecución falló en las de NAT64 y de `::/8`. Pasan `HttpLinkProbeAddressesTest` (9, antes 6), `HttpLinkProbeTest` (13) y `PitUnitProfileGuardTest` (4). Pruebas nuevas: `64:ff9b::` con `10.0.0.1`, `192.168.1.1`, `100.64.0.1` y `192.0.0.1` (bloqueadas), y con `8.8.8.8` y `192.0.78.17` (no); `64:ff9b:1::8.8.8.8` (bloqueada); `00ff::1` (bloqueada), y `0100::1` y `2606::1` (no).
+Pruebas: se escribieron antes del cambio, y la primera ejecución falló en las de NAT64 y de `::/8`. Pasan `HttpLinkProbeAddressesTest` (10, antes 6), `HttpLinkProbeTest` (13) y `PitUnitProfileGuardTest` (4). Pruebas nuevas: `64:ff9b::` con `10.0.0.1`, `192.168.1.1`, `100.64.0.1` y `192.0.0.1` (bloqueadas), y con `8.8.8.8` y `192.0.78.17` (no); `64:ff9b:1::8.8.8.8` y `64:ff9b::1:8.8.8.8`, fuera del `/96` (bloqueadas); `00ff::1` (bloqueada), y `0100::1` y `2606::1` (no).
 
 PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de la PR H, con la misma base de código):
 
