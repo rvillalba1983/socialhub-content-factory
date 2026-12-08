@@ -86,6 +86,31 @@ class HttpLinkProbeAddressesTest {
         assertThat(HttpLinkProbe.notPublic(InetAddress.getByAddress(raw))).as("2606:4700::ffff:192.168.1.1").isFalse();
     }
 
+    @Test
+    void aNat64AddressIsJudgedByTheIPv4InsideIt() throws UnknownHostException {
+        assertThat(HttpLinkProbe.notPublic(nat64(10, 0, 0, 1))).as("64:ff9b::10.0.0.1, privada").isTrue();
+        assertThat(HttpLinkProbe.notPublic(nat64(192, 168, 1, 1))).as("64:ff9b::192.168.1.1, privada").isTrue();
+        assertThat(HttpLinkProbe.notPublic(nat64(100, 64, 0, 1))).as("64:ff9b::100.64.0.1, CGNAT").isTrue();
+        assertThat(HttpLinkProbe.notPublic(nat64(192, 0, 0, 1))).as("64:ff9b::192.0.0.1, asignación de protocolo").isTrue();
+        assertThat(HttpLinkProbe.notPublic(nat64(8, 8, 8, 8))).as("64:ff9b::8.8.8.8, pública").isFalse();
+        assertThat(HttpLinkProbe.notPublic(nat64(192, 0, 78, 17))).as("64:ff9b::192.0.78.17, pública").isFalse();
+    }
+
+    @Test
+    void aNat64LocalUsePrefixIsBlockedAsReserved() throws UnknownHostException {
+        // 64:ff9b:1::/48 (uso local, RFC 8215) no está en el /96 de NAT64 y cae en ::/8
+        byte[] raw = nat64(8, 8, 8, 8).getAddress();
+        raw[5] = 1;
+        assertThat(HttpLinkProbe.notPublic(InetAddress.getByAddress(raw))).as("64:ff9b:1::8.8.8.8").isTrue();
+    }
+
+    @Test
+    void theIPv6AddressesWithAZeroFirstByteAreNotPublic() throws UnknownHostException {
+        assertThat(HttpLinkProbe.notPublic(ipv6(0x00, 0xff, 1))).as("00ff::1, dentro de ::/8").isTrue();
+        assertThat(HttpLinkProbe.notPublic(ipv6(0x01, 0x00, 1))).as("0100::1, fuera de ::/8: sigue sin bloquearse").isFalse();
+        assertThat(HttpLinkProbe.notPublic(ipv6(0x26, 0x06, 1))).as("2606::1, fuera de ::/8").isFalse();
+    }
+
     /** Forma ::ffff:a.b.c.d como Inet6Address. InetAddress.getByAddress la convertiría en Inet4Address, así que se crea así. */
     private static InetAddress mapped(int a, int b, int c, int d) throws UnknownHostException {
         byte[] raw = new byte[16];
@@ -96,5 +121,27 @@ class HttpLinkProbeAddressesTest {
         raw[14] = (byte) c;
         raw[15] = (byte) d;
         return Inet6Address.getByAddress(null, raw, 0);
+    }
+
+    /** 64:ff9b::a.b.c.d, el prefijo NAT64 de la RFC 6052 (96 bits) con la IPv4 al final. */
+    private static InetAddress nat64(int a, int b, int c, int d) throws UnknownHostException {
+        byte[] raw = new byte[16];
+        raw[1] = 0x64;
+        raw[2] = (byte) 0xff;
+        raw[3] = (byte) 0x9b;
+        raw[12] = (byte) a;
+        raw[13] = (byte) b;
+        raw[14] = (byte) c;
+        raw[15] = (byte) d;
+        return InetAddress.getByAddress(raw);
+    }
+
+    /** Dieciséis bytes con el primero, el segundo y el último indicados; el resto a cero. */
+    private static InetAddress ipv6(int first, int second, int last) throws UnknownHostException {
+        byte[] raw = new byte[16];
+        raw[0] = (byte) first;
+        raw[1] = (byte) second;
+        raw[15] = (byte) last;
+        return InetAddress.getByAddress(raw);
     }
 }
