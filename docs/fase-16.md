@@ -268,20 +268,20 @@ Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por
 
 ## Bloque 2 · PR M (citas: `CitationChecks`)
 
-Rama `fase-16-publicacion-citas-comprobacion`, desde `main` (`728096c`, con la PR L). Sin cambios de producción. `CitationChecks` comprueba que cada cita aparece literalmente en un documento de las carpetas de la promoción. `CitationChecksTest` (17 pruebas, JUnit puro, sin Spring) usa carpetas temporales con archivos reales, una réplica en memoria de `DocumentReader` que cuenta las lecturas y Mockito para `PromotionQueries` (más de 40 métodos, de otro módulo; es el mismo caso que `AiAutoOrdersUnitTest`).
+Rama `fase-16-publicacion-citas-comprobacion`, desde `main` (`728096c`, con la PR L). Sin cambios de producción. `CitationChecks` comprueba que cada cita aparece literalmente en un documento de las carpetas de la promoción. `CitationChecksTest` (18 pruebas, JUnit puro, sin Spring) usa carpetas temporales con archivos reales, una réplica en memoria de `DocumentReader` que cuenta las lecturas y Mockito para `PromotionQueries` (más de 40 métodos, de otro módulo; es el mismo caso que `AiAutoOrdersUnitTest`).
 
-Fija el mensaje de cada resultado (verificada por página o por línea, verificada sin número de línea, sin verificar, no encontrada, fuera de las carpetas, inexistente y carpeta que no es un documento), las rutas absolutas, la salida de la carpeta con `..`, las carpetas que faltan o no son válidas, la clave (ignora los espacios, no el archivo), el truncado de la cita a 90 caracteres y la caché: un documento se lee una vez por comprobación, otra vez solo si cambian el tamaño o la fecha, y se guardan los 16 últimos.
+Fija el mensaje de cada resultado (verificada por página o por línea, verificada sin número de línea, sin verificar, no encontrada, fuera de las carpetas, inexistente y carpeta que no es un documento), las rutas absolutas, la salida de la carpeta con `..`, las carpetas que faltan o no son válidas, la clave (ignora los espacios, no el archivo), el truncado de la cita a 90 caracteres y la caché: un documento se lee una vez por comprobación, otra vez solo si cambian el tamaño o la fecha, y se guardan los 16 usados más recientemente (al llegar el 17.º se descarta el que lleva más tiempo sin usarse).
 
 PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición completa de `main` con los 28 mutantes de la clase, incluida la clase anónima de la caché, todos sin cobertura):
 
 | Medición | Matados | Sobreviven | Sin cobertura | Total | % |
 |---|---:|---:|---:|---:|---:|
-| Antes (base `728096c`, sin pruebas) | 0 | 0 | 28 | 28 | 0 % |
+| Antes (`main` con la PR J, sin pruebas) | 0 | 0 | 28 | 28 | 0 % |
 | Después (esta PR) | 27 | 1 | 0 | 28 | 96,4 % |
 
 Anotado, no se persigue: línea 131, `file.indexOf('\0') >= 0` cambiado por `> 0`. Es equivalente: un NUL en la posición 0 también acaba en «no existe», porque `Path.of` lanza `InvalidPathException` y el `catch` da la misma salida. Sin él, 27 de 27 (100 %).
 
-Corrección de la medición de `main`: en la tabla del bloque 2 el recuento de `CitationChecks` era 25 mutantes, porque el filtro dejaba fuera la clase anónima de la caché (`CitationChecks$1`, 3 mutantes). El total correcto es 28.
+Nota sobre la base: la medición de `main` cuenta 28 mutantes de `CitationChecks`, 25 de la clase y 3 de su clase anónima de la caché (`CitationChecks$1`). Un primer recuento solo miraba la clase principal. `CitationChecks.java` no ha cambiado desde la PR #122, así que la medición de `main` (con la PR J) sirve como base.
 
 Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1910 de 2828 (67,5 %), tras la PR L, a 1937 de 2828 (68,5 %).
 

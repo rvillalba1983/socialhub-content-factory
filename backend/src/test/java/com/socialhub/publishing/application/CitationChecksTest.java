@@ -136,6 +136,15 @@ class CitationChecksTest {
     }
 
     @Test
+    void aQuoteKeepsOneSpaceBetweenItsWords() throws IOException {
+        promotionFolder();
+
+        CitationChecks.Result r = checkOne(new Citation("  a \n  b  ", "no-existe.txt", null));
+
+        assertThat(r.message()).contains("«a b»");
+    }
+
+    @Test
     void theKeyIgnoresSpacingButNotTheFile() throws IOException {
         promotionFolder();
 
@@ -216,6 +225,8 @@ class CitationChecksTest {
 
         assertThat(checkOne(new Citation("dato", "ok.txt", null)).message())
                 .isEqualTo("Cita verificada en «ok.txt», línea 1.");
+        assertThat(checkOne(new Citation("dato", notAFolder.toString(), null)).message())
+                .startsWith("Cita sin verificar «dato»: «" + notAFolder + "» no está en las carpetas");
     }
 
     @Test
@@ -252,17 +263,22 @@ class CitationChecksTest {
     }
 
     @Test
-    void theCacheKeepsTheSixteenDocumentsReadLast() throws IOException {
+    void theCacheKeepsTheSixteenDocumentsUsedLastAndDropsTheLeastRecentlyUsed() throws IOException {
         Path root = promotionFolder();
         for (int i = 0; i < 17; i++) Files.writeString(root.resolve("f" + i + ".txt"), "x" + i);
 
-        for (int i = 0; i < 17; i++) checkOne(new Citation("x", "f" + i + ".txt", null));
-        assertThat(reader.reads).isEqualTo(17);
+        for (int i = 0; i < 16; i++) checkOne(new Citation("x", "f" + i + ".txt", null));
+        assertThat(reader.reads).isEqualTo(16);
 
-        for (int i = 1; i < 17; i++) checkOne(new Citation("x", "f" + i + ".txt", null));
+        // f0 se usa otra vez y pasa a ser el más reciente: al llegar f16 se descarta f1, no f0.
+        checkOne(new Citation("x", "f0.txt", null));
+        checkOne(new Citation("x", "f16.txt", null));
         assertThat(reader.reads).isEqualTo(17);
 
         checkOne(new Citation("x", "f0.txt", null));
+        assertThat(reader.reads).isEqualTo(17);
+
+        checkOne(new Citation("x", "f1.txt", null));
         assertThat(reader.reads).isEqualTo(18);
     }
 }
