@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (`fase-16-publicacion-citas-comprobacion`: `CitationChecks`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (`fase-16-publicacion-textos`: `CaptionsHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -284,6 +284,23 @@ Anotado, no se persigue: línea 131, `file.indexOf('\0') >= 0` cambiado por `> 0
 Nota sobre la base: la medición de `main` cuenta 28 mutantes de `CitationChecks`, 25 de la clase y 3 de su clase anónima de la caché (`CitationChecks$1`). Un primer recuento solo miraba la clase principal. `CitationChecks.java` no ha cambiado desde la PR #122, así que la medición de `main` (con la PR J) sirve como base.
 
 Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1910 de 2828 (67,5 %), tras la PR L, a 1937 de 2828 (68,5 %).
+
+## Bloque 2 · PR N (textos y hashtags: `CaptionsHandler`)
+
+Rama `fase-16-publicacion-textos`, desde `main` (`943fadd`, con la PR M). Sin cambios de producción. `CaptionsHandler` valida el encargo de textos (las publicaciones tienen que existir en la promoción y no estar programadas, publicándose ni publicadas), lee los textos y los hashtags de Claude (límites de 2.200 y 1.000 caracteres), guarda solo lo que se aplicó, declara las citas de esos textos y arma el resumen que ve Raúl. `CaptionsHandlerTest` (22 pruebas, JUnit puro, sin Spring) usa dobles de `PublishingQueriesService` y `PublishingService`, como `PublerRouteTest` y `PublerCancelTest`, y una réplica en memoria de `PublicationCitations`.
+
+Fija cada mensaje de error, los límites exactos (2.200 y 2.201 caracteres; 1.000 y 1.001 en los hashtags), el texto guardado sin espacios sobrantes, la comprobación de estado antes de guardar, las variantes singular y plural del resumen (guardados, sustituidos y no aplicados), y qué citas se declaran: solo las de los textos aplicados, sin repetir, y con lista vacía cuando el elemento no trae citas.
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición completa de `main` con los 38 mutantes de la clase, todos sin cobertura):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`, sin pruebas) | 0 | 0 | 38 | 38 | 0 % |
+| Después (esta PR) | 38 | 0 | 0 | 38 | 100 % |
+
+Sin mutantes equivalentes ni vivos en esta clase.
+
+Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1937 de 2828 (68,5 %), tras la PR M, a 1975 de 2828 (69,8 %).
 
 ## Qué no entra
 
