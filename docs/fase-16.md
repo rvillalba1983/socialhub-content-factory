@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (`fase-16-publicacion-textos`: `CaptionsHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`, en `main`) y la PR O (`fase-16-publicacion-enlaces-comprobacion`: `LinkChecks`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -301,6 +301,23 @@ PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición co
 Sin mutantes equivalentes ni vivos en esta clase.
 
 Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1937 de 2828 (68,5 %), tras la PR M, a 1975 de 2828 (69,8 %).
+
+## Bloque 2 · PR O (enlaces: `LinkChecks`)
+
+Rama `fase-16-publicacion-enlaces-comprobacion`, desde `main` (`1892086`, con la PR N). Sin cambios de producción. Solo se amplía `LinkChecksTest`, que pasa de 3 a 9 pruebas: JUnit puro, sin Spring, con una réplica en memoria de `LinkProbe` que se bloquea hasta que la prueba la libera, un reloj de prueba y contadores atómicos.
+
+Fija lo que las 3 pruebas originales no fijaban: que una respuesta sigue valiendo justo en su plazo (una hora si es correcta, cinco minutos si falla) y deja de valer 1 ms después; que la caché se vacía al llegar a 2.000 enlaces; que una petición repetida mientras el enlace se comprueba no vuelve a llamar a la sonda; que nunca hay más de cuatro comprobaciones a la vez (el semáforo); y que cada comprobación libera su hueco y avisa al terminar (seis peticiones seguidas con cuatro huecos). Las pruebas de concurrencia no dependen del orden de los hilos: las llamadas a la sonda se quedan bloqueadas hasta que la prueba las libera, y las esperas tienen un límite de 5 segundos.
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de `main` con las 3 pruebas originales, 12 mutantes de la clase):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`, con las 3 pruebas originales) | 4 | 7 | 1 | 12 | 33,3 % |
+| Después (esta PR) | 12 | 0 | 0 | 12 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1975 de 2828 (69,8 %), tras la PR N, a 1983 de 2828 (70,1 %).
 
 ## Qué no entra
 
