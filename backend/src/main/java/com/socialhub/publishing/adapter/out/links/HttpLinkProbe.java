@@ -114,12 +114,12 @@ class HttpLinkProbe implements LinkProbe {
             return true;
         }
         byte[] b = a.getAddress();
-        if (a instanceof Inet4Address) return privateV4(b[0] & 0xff, b[1] & 0xff);
+        if (a instanceof Inet4Address) return privateV4(b[0] & 0xff, b[1] & 0xff, b[2] & 0xff);
         if (a instanceof Inet6Address) {
             if ((b[0] & 0xfe) == 0xfc) return true; // fc00::/7, direcciones locales únicas
             boolean mapped = true; // ::ffff:a.b.c.d, una IPv4 con otra forma
             for (int i = 0; i < 10; i++) mapped &= b[i] == 0;
-            if (mapped && (b[10] & 0xff) == 0xff && (b[11] & 0xff) == 0xff) return privateV4(b[12] & 0xff, b[13] & 0xff);
+            if (mapped && (b[10] & 0xff) == 0xff && (b[11] & 0xff) == 0xff) return privateV4(b[12] & 0xff, b[13] & 0xff, b[14] & 0xff);
             boolean compat = true; // ::a.b.c.d y 64:ff9b::/96
             for (int i = 0; i < 12; i++) compat &= b[i] == 0;
             return compat;
@@ -127,10 +127,10 @@ class HttpLinkProbe implements LinkProbe {
         return false;
     }
 
-    private static boolean privateV4(int first, int second) {
+    private static boolean privateV4(int first, int second, int third) {
         return first == 0 || first == 10 || first == 127 || (first == 100 && second >= 64 && second <= 127)
                 || (first == 169 && second == 254) || (first == 172 && second >= 16 && second <= 31)
-                || (first == 192 && second == 168) || (first == 192 && second == 0) || (first == 198 && (second == 18 || second == 19))
+                || (first == 192 && second == 168) || (first == 192 && second == 0 && third == 0) || (first == 198 && (second == 18 || second == 19))
                 || first >= 224;
     }
 }
