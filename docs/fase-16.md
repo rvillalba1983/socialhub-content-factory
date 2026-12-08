@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (7 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (`fase-16-publicacion-enlaces-192`: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (`fase-16-publicacion-enlaces-nat64`: NAT64 y `::/8`, decisión 135; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -156,8 +156,8 @@ Las fronteras de `privateV4` (línea 131) y el octeto de la IPv4 mapeada (línea
 
 Hallazgos (no tocados, porque cambiarlos cambia el comportamiento; decide Raúl):
 
-1. El comentario de `notPublic` dice que `64:ff9b::/96` (NAT64) se trata como las IPv4 compatibles, y el código no lo hace: `64:ff9b::10.0.0.1` se clasifica como pública (comprobado en JShell). En una red con NAT64, esa dirección podría llegar a una IPv4 privada.
-2. Las IPv6 reservadas (`::/8`, por ejemplo `0100::1`) no se bloquean (comprobado en JShell).
+1. El comentario de `notPublic` dice que `64:ff9b::/96` (NAT64) se trata como las IPv4 compatibles, y el código no lo hace: `64:ff9b::10.0.0.1` se clasifica como pública (comprobado en JShell). En una red con NAT64, esa dirección podría llegar a una IPv4 privada. **Resuelto en la PR I (decisión 135):** NAT64 se juzga por la IPv4 que lleva dentro.
+2. Las IPv6 reservadas (`::/8`, por ejemplo `0100::1`) no se bloquean (comprobado en JShell). **Resuelto en la PR I (decisión 135):** se bloquea `::/8`. El ejemplo `0100::1` no está en `::/8`: ese rango sigue sin bloquearse.
 3. `192.0.x.x` se bloquea entera, porque el código comprueba solo el segundo octeto. Eso incluye direcciones públicas reales: `wordpress.com` resuelve a 192.0.78.17 y `gravatar.com` a 192.0.80.239 (comprobado el 7 dic). Un enlace a esos sitios sale como «No comprobado … (SocialHub no comprueba direcciones privadas ni locales)» (`QualityService`, línea 121). Es un falso positivo en la calidad del texto. La prueba solo fija 192.0.0.1, que es una asignación de protocolo reservada. **Resuelto en la PR H (decisión 134):** el bloqueo se acota a `192.0.0.0/24`.
 
 Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1862 de 2812 (66,2 %). Es la cuenta a partir de las tablas (+36 en `HttpLinkProbe`), no una medición nueva del módulo.
@@ -182,7 +182,33 @@ Los seis mutantes que añade el cambio (de 90 a 96) están todos matados. Los tr
 
 Módulo `publishing`: 1862 de 2812 (66,2 %) antes (cuenta de la PR G); después, 1868 de 2818 (66,3 %). Es la cuenta a partir de las tablas (+6 en `HttpLinkProbe`), no una medición nueva del módulo.
 
-Siguen sin decidir los hallazgos 1 (NAT64) y 2 (IPv6 reservadas `::/8`).
+En esta PR seguían sin decidir los hallazgos 1 (NAT64) y 2 (IPv6 reservadas `::/8`); se decidieron después en la decisión 135 (PR I).
+
+## Bloque 2 · PR I (enlaces: NAT64 e IPv6 reservadas)
+
+Rama `fase-16-publicacion-enlaces-nat64`, desde `main` (`9a3a51a`, con la PR H). Cambio de comportamiento que Raúl eligió (decisión 135): `64:ff9b::/96` (NAT64) se juzga por la IPv4 que lleva en los últimos 32 bits, como la forma mapeada (`64:ff9b::10.0.0.1` se bloquea y `64:ff9b::8.8.8.8` no). Todo `::/8` se bloquea: antes solo se bloqueaba la forma antigua `::a.b.c.d`, con los doce primeros bytes a cero.
+
+Consecuencias:
+
+- `64:ff9b:1::/48` (uso local de NAT64, RFC 8215) no está dentro del `/96` y cae en `::/8`, así que se bloquea.
+- Bloquear todo lo que no sea `2000::/3` (espacio IPv6 reservado fuera de `::/8`, como `0100::/8`) sería otra decisión. La prueba fija que `0100::1` sigue sin bloquearse.
+
+Pruebas: se escribieron antes del cambio, y la primera ejecución falló en las de NAT64 y de `::/8`. Pasan `HttpLinkProbeAddressesTest` (10, antes 6), `HttpLinkProbeTest` (13) y `PitUnitProfileGuardTest` (4). Pruebas nuevas: `64:ff9b::` con `10.0.0.1`, `192.168.1.1`, `100.64.0.1` y `192.0.0.1` (bloqueadas), y con `8.8.8.8` y `192.0.78.17` (no); `64:ff9b:1::8.8.8.8` y `64:ff9b::1:8.8.8.8`, fuera del `/96` (bloqueadas); `00ff::1` (bloqueada), y `0100::1` y `2606::1` (no).
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de la PR H, con la misma base de código):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (base `9a3a51a`, PR H) | 93 | 1 | 2 | 96 | 96,9 % |
+| Después (esta PR) | 106 | 1 | 2 | 109 | 97,2 % |
+
+Sin los 3 equivalentes, 106 de 106 (100 %). Los 13 mutantes que añade el cambio (de 96 a 109) están matados.
+
+Mutantes anotados (no se persiguen): los mismos tres equivalentes. `code < 300` (línea 85), `addresses.length == 0` (línea 103) y el `return false` final de `notPublic`, que ahora está en la línea 128 (antes 127, porque el código nuevo tiene una línea más).
+
+Un mutante vivo en la línea de NAT64 (el `&` del tercer octeto cambiado por `|`) se mató con `64:ff9b::192.0.0.1`: ninguna prueba leía ese octeto en NAT64.
+
+Módulo `publishing`: 1868 de 2818 (66,3 %) antes (cuenta de la PR H); después, 1881 de 2831 (66,4 %). Es la cuenta a partir de las tablas (+13 en `HttpLinkProbe`), no una medición nueva del módulo.
 
 ## Qué no entra
 

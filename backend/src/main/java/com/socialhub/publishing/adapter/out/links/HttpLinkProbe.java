@@ -120,9 +120,10 @@ class HttpLinkProbe implements LinkProbe {
             boolean mapped = true; // ::ffff:a.b.c.d, una IPv4 con otra forma
             for (int i = 0; i < 10; i++) mapped &= b[i] == 0;
             if (mapped && (b[10] & 0xff) == 0xff && (b[11] & 0xff) == 0xff) return privateV4(b[12] & 0xff, b[13] & 0xff, b[14] & 0xff);
-            boolean compat = true; // ::a.b.c.d y 64:ff9b::/96
-            for (int i = 0; i < 12; i++) compat &= b[i] == 0;
-            return compat;
+            boolean nat64 = b[0] == 0 && (b[1] & 0xff) == 0x64 && (b[2] & 0xff) == 0xff && (b[3] & 0xff) == 0x9b; // 64:ff9b::/96
+            for (int i = 4; i < 12; i++) nat64 &= b[i] == 0;
+            if (nat64) return privateV4(b[12] & 0xff, b[13] & 0xff, b[14] & 0xff); // NAT64: se juzga la IPv4 que lleva dentro
+            return b[0] == 0; // ::/8: la forma antigua ::a.b.c.d, :: y ::1, y el resto reservado
         }
         return false;
     }
