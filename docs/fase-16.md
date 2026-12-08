@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (`fase-16-publicacion-enlaces-nat64`: NAT64 y `::/8`, decisión 135; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (`fase-16-publicacion-secretos`: pruebas de `FileSecretStore`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -209,6 +209,28 @@ Mutantes anotados (no se persiguen): los mismos tres equivalentes. `code < 300` 
 Un mutante vivo en la línea de NAT64 (el `&` del tercer octeto cambiado por `|`) se mató con `64:ff9b::192.0.0.1`: ninguna prueba leía ese octeto en NAT64.
 
 Módulo `publishing`: 1868 de 2818 (66,3 %) antes (cuenta de la PR H); después, 1881 de 2831 (66,4 %). Es la cuenta a partir de las tablas (+13 en `HttpLinkProbe`), no una medición nueva del módulo.
+
+## Bloque 2 · PR J (secretos: `FileSecretStore`)
+
+Rama `fase-16-publicacion-secretos`, desde `main` (`8ffc3cb`, con la PR I). Sin cambios de producción: `FileSecretStore` no tenía pruebas (los 12 mutantes sin cubrir), así que `FileSecretStoreTest` fija su comportamiento actual: 13 pruebas, JUnit puro sobre un directorio temporal, sin Spring (`AppPaths` se construye directamente).
+
+Pruebas: nombres no válidos (vacío, mayúsculas, espacios, `../`, `/`) y el límite de 40 caracteres; lectura y escritura con recorte de espacios; claves que solo tienen espacios; reemplazo de una clave; restos de una escritura interrumpida (`.nombre.part`); borrado, también de una clave que no existe; error de lectura con UTF-8 no válido; error al guardar cuando la carpeta de datos es un archivo; permisos 700 en la carpeta y 600 en la clave (solo POSIX); y una escritura fallida no deja el archivo parcial legible por otros (solo POSIX).
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es `main` sin pruebas):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (base `8ffc3cb`, sin pruebas) | 0 | 0 | 12 | 12 | 0 % |
+| Después (esta PR) | 9 | 1 | 2 | 12 | 75 % |
+
+Mutantes anotados (no se persiguen):
+
+- Equivalente: `ownerOnly(file, false)` tras el `move` (línea 64). La línea 61 ya deja el parcial en 600 y el `rename` conserva el modo, así que la llamada final no cambia el estado.
+- Rama de Windows, la ACL (líneas 92 y 96): en Linux, `posix != null` siempre sale antes, y PIT corre en `ubuntu-latest` (`mutacion.yml`). La CI de Windows ejecuta esa rama con las pruebas de escritura, pero sin aserciones sobre la ACL; la prueba de permisos se salta fuera de POSIX.
+
+Sin el equivalente y las dos de Windows, 9 de 9 (100 %). El mutante de la línea 61 (los permisos del parcial antes de escribir el valor) se mató con la prueba de la escritura fallida.
+
+Módulo `publishing`: 1881 de 2831 (66,4 %) antes (cuenta de la PR I); después, 1890 de 2831 (66,8 %). Es la cuenta a partir de las tablas (+9 en `FileSecretStore`; el total no cambia), no una medición nueva del módulo.
 
 ## Qué no entra
 
