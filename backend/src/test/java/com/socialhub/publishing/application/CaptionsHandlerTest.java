@@ -219,6 +219,19 @@ class CaptionsHandlerTest {
     }
 
     @Test
+    void aManualJobAsksTheServiceToReplaceTheOwnTexts() {
+        aDraft("p1");
+        when(service.applyTexts(eq("promo"), anyList(), eq(true)))
+                .thenReturn(new PublishingCommands.TextsOutcome(List.of(), List.of()));
+        AiJob manual = new AiJob("t1", AiRequestType.CAPTIONS, "promo", "marca", "Textos", "objetivo", List.of("p1"),
+                Instant.parse("2026-12-08T10:00:00Z"), null, true);
+
+        handler.apply(manual, read(texts(null, "p1")), read("{}"));
+
+        verify(service).applyTexts(eq("promo"), anyList(), eq(true));
+    }
+
+    @Test
     void aSingleSavedTextSaysSoAndNothingMore() {
         String summary = applying(texts(null, "p1"), "{}", List.of("p1"), List.of(), List.of());
 

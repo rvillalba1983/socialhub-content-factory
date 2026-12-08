@@ -287,7 +287,7 @@ Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por
 
 ## Bloque 2 · PR N (textos y hashtags: `CaptionsHandler`)
 
-Rama `fase-16-publicacion-textos`, desde `main` (`943fadd`, con la PR M). Sin cambios de producción. `CaptionsHandler` valida el encargo de textos (las publicaciones tienen que existir en la promoción y no estar programadas, publicándose ni publicadas), lee los textos y los hashtags de Claude (límites de 2.200 y 1.000 caracteres), guarda solo lo que se aplicó, declara las citas de esos textos y arma el resumen que ve Raúl. `CaptionsHandlerTest` (22 pruebas, JUnit puro, sin Spring) usa dobles de `PublishingQueriesService` y `PublishingService`, como `PublerRouteTest` y `PublerCancelTest`, y una réplica en memoria de `PublicationCitations`.
+Rama `fase-16-publicacion-textos`, desde `main` (`943fadd`, con la PR M). Sin cambios de producción. `CaptionsHandler` valida el encargo de textos (las publicaciones tienen que existir en la promoción y no estar programadas, publicándose ni publicadas), lee los textos y los hashtags de Claude (límites de 2.200 y 1.000 caracteres), guarda solo lo que se aplicó, declara las citas de esos textos y arma el resumen que ve Raúl. `CaptionsHandlerTest` (23 pruebas, JUnit puro, sin Spring) usa dobles de `PublishingQueriesService` y `PublishingService`, como `PublerRouteTest` y `PublerCancelTest`, y una réplica en memoria de `PublicationCitations`.
 
 Fija cada mensaje de error, los límites exactos (2.200 y 2.201 caracteres; 1.000 y 1.001 en los hashtags), el texto guardado sin espacios sobrantes, la comprobación de estado antes de guardar, las variantes singular y plural del resumen (guardados, sustituidos y no aplicados), y qué citas se declaran: solo las de los textos aplicados, sin repetir, y con lista vacía cuando el elemento no trae citas.
 
@@ -312,5 +312,6 @@ Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por
 
 ## Preguntas abiertas
 
+- **Textos repetidos en un encargo de textos (bloque 2, PR N):** si Claude devuelve dos veces el mismo `id` en `outputs.publications`, `CaptionsHandler` manda los dos textos a `applyTexts` (gana el último), el resumen cuenta dos textos guardados y se publican dos eventos. Rechazarlo con un mensaje, o quedarse con el primero, cambia el comportamiento: es una decisión de Raúl. No se cambia en esta fase sin su OK.
 - **Código que solo se puede probar con Spring y PostgreSQL** (adaptadores de persistencia, arranque, demostración): PIT no lo mide (decisión 111), así que no puede llegar al 100 % con pruebas unitarias puras. ¿Se excluye de la medición, como ya se hace con los `*MapperImpl`, o se deja contando como «sin cobertura»? Se pregunta a Raúl al empezar el bloque 4, con la lista de clases delante.
 - **Nombre de la fase:** «Calidad II» es provisional.
