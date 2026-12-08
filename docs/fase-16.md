@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (`fase-16-publicacion-citas`: `PublicationCitations`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (`fase-16-publicacion-citas-servicio`: `CitationService`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -250,6 +250,21 @@ Módulo `publishing`: en esta PR no se ha vuelto a medir el módulo completo. La
 Corrección de cuentas: las tablas acumuladas de la fase daban 1890 de 2831 tras la PR J, pero la medición completa de `main` da 1887 de 2828. La diferencia son 3 mutantes; la medición completa es la de referencia desde esta PR.
 
 Nota de texto, fuera de esta PR: `PublicationCitations.parseOne` usa el mismo mensaje («Una cita es demasiado larga (texto de hasta 2000 caracteres)») para el texto, el documento y la ubicación. Si lo que se pasa del límite es el documento o la ubicación, el mensaje es engañoso para quien lo lee. Cambiarlo cambia lo que ve el usuario, así que queda pendiente de decidir con Raúl. Las pruebas de 501 y 201 no fijan el mensaje.
+
+## Bloque 2 · PR L (citas: `CitationService`)
+
+Rama `fase-16-publicacion-citas-servicio`, desde `main` (`db2f299`, con la PR K). Sin cambios de producción. `CitationService.declare` comprueba el tope de 20 citas, que la publicación existe (si no, `NotFoundException`), reemplaza sus citas y publica el `FactoryChanged`. `CitationServiceTest` (5 pruebas, JUnit puro, sin Spring) usa réplicas en memoria de `PublicationRepository`, de `CitationRepository` y del publicador de eventos, como el resto del módulo. Fija el tope exacto (20 se aceptan; 21 se rechazan sin guardar nada ni publicar), la publicación desconocida (no guarda ni publica), el reemplazo y el evento (uno por cada declaración, también con la lista vacía).
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» sale de la medición completa del módulo sobre `main`, con los 5 mutantes de la clase sin cobertura):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (base `db2f299`, sin pruebas) | 0 | 0 | 5 | 5 | 0 % |
+| Después (esta PR) | 5 | 0 | 0 | 5 | 100 % |
+
+Sin mutantes equivalentes en esta clase.
+
+Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 1905 de 2828 (67,4 %) a 1910 de 2828 (67,5 %), igual que en la PR K.
 
 ## Qué no entra
 
