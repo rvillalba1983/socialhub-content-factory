@@ -162,7 +162,7 @@ Hallazgos (no tocados, porque cambiarlos cambia el comportamiento; decide Raúl)
 
 Módulo `publishing`: 1826 de 2812 (64,9 %) antes (cuenta de la PR F); después, 1862 de 2812 (66,2 %). Es la cuenta a partir de las tablas (+36 en `HttpLinkProbe`), no una medición nueva del módulo.
 
-Lo que queda del módulo, sin empezar y sin orden decidido: `FileSecretStore` (12 sin cobertura), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
+Lo que queda del módulo, sin empezar y sin orden decidido: `FileSecretStore` (12 sin cobertura; hecho en la PR J), y los grupos de servicios de Instagram, de calidad y calendario, de textos y citas, y de métricas y cuentas.
 
 ## Bloque 2 · PR H (enlaces: el bloqueo de `192.0.x.x`)
 
@@ -214,7 +214,7 @@ Módulo `publishing`: 1868 de 2818 (66,3 %) antes (cuenta de la PR H); después,
 
 Rama `fase-16-publicacion-secretos`, desde `main` (`8ffc3cb`, con la PR I). Sin cambios de producción: `FileSecretStore` no tenía pruebas (los 12 mutantes sin cubrir), así que `FileSecretStoreTest` fija su comportamiento actual: 13 pruebas, JUnit puro sobre un directorio temporal, sin Spring (`AppPaths` se construye directamente).
 
-Pruebas: nombres no válidos (vacío, mayúsculas, espacios, `../`, `/`) y el límite de 40 caracteres; lectura y escritura con recorte de espacios; claves que solo tienen espacios; reemplazo de una clave; restos de una escritura interrumpida (`.nombre.part`); borrado, también de una clave que no existe; error de lectura con UTF-8 no válido; error al guardar cuando la carpeta de datos es un archivo; permisos 700 en la carpeta y 600 en la clave (solo POSIX); y una escritura fallida no deja el archivo parcial legible por otros (solo POSIX).
+Pruebas: nombres no válidos (vacío, mayúsculas, espacios, `../`, `/`) y el límite de 40 caracteres; lectura y escritura con recorte de espacios; claves que solo tienen espacios; reemplazo de una clave; restos de una escritura interrumpida (`.nombre.part`); borrado, también de una clave que no existe; error de lectura con UTF-8 no válido; error al guardar cuando la carpeta `secretos` es un archivo; permisos 700 en la carpeta y 600 en la clave (solo POSIX); y una escritura fallida no deja el archivo parcial legible por otros (solo POSIX).
 
 PIT por clase (perfil `pit-unitarias`, en local; el «antes» es `main` sin pruebas):
 
