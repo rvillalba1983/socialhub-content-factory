@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -186,6 +187,32 @@ class QualityReviewHandlerTest {
     }
 
     @Test
+    void twoTextsThatAreTheSameUpToTheLimitAreOneIssue() {
+        when(queries.find("p1")).thenReturn(Optional.of(publication("p1", "promo")));
+        String prefix = "a".repeat(1000);
+
+        handler.apply(job("p1"), read("{\"issues\":[{\"message\":\"" + prefix + "x\"},{\"message\":\"" + prefix + "y\"}]}"),
+                read("{}"));
+
+        verify(quality).applyReview(eq("p1"), argThat((List<ReviewIssue> stored) -> stored.size() == 1), eq("t1"));
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aTextKeepsTheSameKeyInEveryReview() {
+        when(queries.find("p1")).thenReturn(Optional.of(publication("p1", "promo")));
+        ArgumentCaptor<List<ReviewIssue>> stored = (ArgumentCaptor) ArgumentCaptor.forClass(List.class);
+        var outputs = read("{\"issues\":[{\"message\":\"Falta la fuente\"}]}");
+
+        handler.apply(job("p1"), outputs, read("{}"));
+        handler.apply(job("p1"), outputs, read("{}"));
+
+        verify(quality, times(2)).applyReview(eq("p1"), stored.capture(), eq("t1"));
+        List<String> keys = stored.getAllValues().stream().map(issues -> issues.get(0).key()).toList();
+        assertThat(keys.get(0)).isEqualTo(keys.get(1)).matches("CLAUDE:[0-9a-f]{12}");
+    }
+
+    @Test
     void aMalformedReviewIsRefusedBeforeAnythingIsStored() {
         assertThatThrownBy(() -> handler.apply(job("p1"), read("{}"), read("{}")))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("Falta la lista de avisos («outputs.issues»)");
@@ -202,6 +229,6 @@ class QualityReviewHandlerTest {
 
         assertThatThrownBy(() -> handler.apply(job("p1"), read("{\"issues\":[]}"), read("{}")))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("La publicación ya no existe");
-        verify(quality, never()).applyReview(eq("p1"), eq(List.of()), eq("t1"));
+        verifyNoInteractions(quality);
     }
 }
