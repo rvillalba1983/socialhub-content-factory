@@ -62,7 +62,11 @@ class CalendarReadHandlerTest {
     }
 
     private static Publication publication(String id, String caption) {
-        return Publication.builder().id(id).promotionId("promo").platform(Platform.INSTAGRAM).type("Reel")
+        return publication(id, "promo", caption);
+    }
+
+    private static Publication publication(String id, String promotionId, String caption) {
+        return Publication.builder().id(id).promotionId(promotionId).platform(Platform.INSTAGRAM).type("Reel")
                 .title("Poema").scheduledOn(LocalDate.of(2026, 12, 9)).scheduledTime(LocalTime.of(10, 0))
                 .status(PublicationStatus.SCHEDULED).caption(caption).hashtags("#a").build();
     }
@@ -107,7 +111,8 @@ class CalendarReadHandlerTest {
         assertThat(inputs.get("network_window")).isEqualTo(Map.of("from", network[0].toString(), "to", network[1].toString()));
         assertThat((List<Map<String, Object>>) inputs.get("socialhub_publications"))
                 .extracting(m -> m.get("id")).containsExactly("p1");
-        assertThat((List<String>) inputs.get("how")).hasSize(4);
+        assertThat((List<String>) inputs.get("how")).hasSize(4)
+                .anySatisfy(step -> assertThat(step).contains("Solo lectura", "no publiques", "No inicies sesión por Raúl"));
         assertThat((String) inputs.get("expected_outputs")).contains("items:");
     }
 
@@ -208,6 +213,45 @@ class CalendarReadHandlerTest {
                 "Elemento 1: «status» tiene que ser scheduled, published o failed");
         refused("{\"source\":\"publer\",\"platform\":\"INSTAGRAM\",\"at\":\"2026-12-10T10:00:00Z\",\"status\":\"scheduled\","
                 + "\"url\":\"http://x\"}", "Elemento 1: el enlace no es https");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void ourPublicationsCarryTheirMadridTimeAndDetails() {
+        List<Map<String, Object>> ours =
+                (List<Map<String, Object>>) handler.inputs(job("2026-12-09")).get("socialhub_publications");
+
+        assertThat(ours.get(0)).containsEntry("id", "p1").containsEntry("platform", "INSTAGRAM")
+                .containsEntry("at", "2026-12-09T10:00+01:00").containsEntry("title", "Poema")
+                .containsEntry("status", "SCHEDULED");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void ourPublicationsOfEveryPromotionOfTheBrandCount() {
+        when(promotions.promotionIdsOf("marca")).thenReturn(List.of("promo", "otra"));
+        when(queries.between("otra", DAY.minusDays(14), DAY.plusDays(14)))
+                .thenReturn(List.of(publication("p2", "otra", "Texto")));
+
+        List<Map<String, Object>> ours =
+                (List<Map<String, Object>>) handler.inputs(job("2026-12-09")).get("socialhub_publications");
+        assertThat(ours).extracting(m -> m.get("id")).containsExactly("p1", "p2");
+
+        handler.apply(job("2026-12-09"), read("{\"items\":[{\"source\":\"publer\",\"platform\":\"INSTAGRAM\","
+                + "\"at\":\"2026-12-10T10:00:00Z\",\"status\":\"scheduled\",\"publication_id\":\"p2\"}]}"), read("{}"));
+        verify(calendar).applyRead("promo", DAY, List.of(new ExternalCalendarItem(ExternalCalendarSource.PUBLER,
+                Platform.INSTAGRAM, Instant.parse("2026-12-10T10:00:00Z"), ExternalCalendarStatus.SCHEDULED,
+                null, null, null, "p2")), List.of());
+    }
+
+    @Test
+    void theSourceInstagramIsTheNetworkToo() {
+        handler.apply(job("2026-12-09"), read("{\"items\":[{\"source\":\"instagram\",\"platform\":\"INSTAGRAM\","
+                + "\"at\":\"2026-12-09T18:00:00Z\",\"status\":\"published\"}]}"), read("{}"));
+
+        verify(calendar).applyRead("promo", DAY, List.of(), List.of(new ExternalCalendarItem(ExternalCalendarSource.NETWORK,
+                Platform.INSTAGRAM, Instant.parse("2026-12-09T18:00:00Z"), ExternalCalendarStatus.PUBLISHED,
+                null, null, null, null)));
     }
 
     @Test

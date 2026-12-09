@@ -447,7 +447,7 @@ Corrección: las cifras de módulo de las PR O a V (la cadena 1975 → 2003 → 
 
 ## Bloque 2 · PR X (leer el calendario: `CalendarReadHandler`)
 
-Rama `fase-16-publicacion-calendario`, desde `main` (`4615c6d`, con la PR W). Sin cambios de producción. `CalendarReadHandlerTest` (12 pruebas, JUnit con Mockito, sin Spring) fija el encargo (un solo día, con fecha válida), las entradas (cuentas de Publer, ventanas de lectura, publicaciones propias de dos semanas con el texto recortado a 120 caracteres) y la lectura de lo que devuelve Claude: fuente, red, fecha con zona, estado, enlace https, texto recortado a 500 caracteres, vinculación solo con publicaciones de la promoción y el límite de 300 elementos. Cualquier elemento mal formado se rechaza indicando su número, antes de guardar nada.
+Rama `fase-16-publicacion-calendario`, desde `main` (`4615c6d`, con la PR W). Sin cambios de producción. `CalendarReadHandlerTest` (15 pruebas, JUnit con Mockito, sin Spring) fija el encargo (un solo día, con fecha válida), las entradas (cuentas de Publer, ventanas de lectura, las publicaciones propias de todas las promociones de la marca entre dos semanas atrás y dos semanas adelante, con su hora de Madrid y el texto recortado a 120 caracteres) y la lectura de lo que devuelve Claude: fuente, red, fecha con zona, estado, enlace https, texto recortado a 500 caracteres, vinculación solo con publicaciones de SocialHub de la marca y el límite de 300 elementos. Cualquier elemento mal formado se rechaza indicando su número, antes de guardar nada.
 
 PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de `main` con los 33 mutantes de la clase):
 
