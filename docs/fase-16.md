@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`), todas en `main`; y la PR U (`fase-16-publicacion-motivos`: `RejectionReason`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (8 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`), todas en `main`; y la PR V (`fase-16-publicacion-balance`: `WeeklyBalanceHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -410,6 +410,23 @@ PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de
 Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 2002 de 2828 (70,8 %), con la PR T ya en `main`, a 2003 de 2828 (70,8 %) con esta PR.
+
+## Bloque 2 · PR V (informe semanal: `WeeklyBalanceHandler`)
+
+Rama `fase-16-publicacion-balance`, desde `main` (`abbc9f7`, con las PR N a U). Sin cambios de producción. `WeeklyBalanceHandlerTest` (5 pruebas, JUnit con Mockito y un reloj fijo en miércoles 9 de diciembre de 2026) fija la semana del balance (lunes a domingo, desde la fecha del encargo o la semana pasada si no hay fecha), el encargo con las publicaciones de esa semana, las métricas solo en las publicaciones que las tienen y el guardado del informe con su nombre de semana. Las consultas, las métricas y el guardado de informes se simulan con Mockito; su lógica tiene sus propias pruebas.
+
+PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de `main` con los 4 mutantes de la clase, todos sin cobertura):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 4 | 4 | 0 % |
+| Después (esta PR) | 4 | 0 | 0 | 4 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Hallazgo de paso, sin tocar su clase en esta PR: en `PublicationFile` (línea 51, la búsqueda de la extensión) sobrevive un único mutante, `dot < sep` cambiado a `dot <= sep`. Es equivalente: un punto y un separador de ruta nunca ocupan la misma posición, así que no se persigue (decisión 126). El otro mutante de esa línea (`dot < 0`) ya lo mata la prueba del nombre `.png`.
+
+Módulo `publishing`: no se ha vuelto a medir el módulo completo. La cuenta por clase sobre la medición de `main` pasa de 2003 de 2828 (70,8 %), con la PR U ya en `main`, a 2007 de 2828 (71,0 %) con esta PR.
 
 ## Qué no entra
 
