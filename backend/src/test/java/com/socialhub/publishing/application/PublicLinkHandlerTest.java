@@ -223,7 +223,7 @@ class PublicLinkHandlerTest {
     }
 
     @Test
-    void aLinkForAnotherRouteOrTaskIsDiscardedBecauseTheLinksCameTooLate() {
+    void withoutAnyJobTheLinksAreDiscardedBecauseNoRouteNeedsThem() {
         Publication p = publication(PUB, PROMO);
         when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
         when(queries.find(PUB)).thenReturn(Optional.of(p));
@@ -318,6 +318,67 @@ class PublicLinkHandlerTest {
         handler(at(NOW)).onFailed(job("a.jpg"), "motivo");
 
         verify(engine).routeFailed(PUB, TASK, "motivo");
+    }
+
+    @Test
+    void anIdWithSlashesOrColonsIsRefusedEvenWhenItIsLong() {
+        when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
+
+        assertThatThrownBy(() -> handler(at(NOW)).apply(job("a.jpg"), links("a.jpg", "https://evil.example/x"), JSON.readTree("{}")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El id de Drive de a.jpg no es válido");
+        verify(media, never()).setUrl(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void theNameAndTheIdAreReadWithoutTheSpacesAroundThem() {
+        Publication p = publication(PUB, PROMO);
+        when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
+        when(queries.find(PUB)).thenReturn(Optional.of(p));
+        when(engine.job(PUB)).thenReturn(Optional.of(publishJob(TASK, "API oficial")));
+        when(engine.scheduled(PUB, TASK, null, null)).thenReturn("programada");
+
+        handler(at(cutoffOf(p).minusSeconds(60)))
+                .apply(job("a.jpg"), links(" a.jpg ", " " + ID_A + " "), JSON.readTree("{}"));
+
+        verify(media).setUrl(PUB, "a.jpg", PublicLinkHandler.DRIVE_LINK + ID_A);
+    }
+
+    @Test
+    void ifTheSecondLinkDoesNotServeNothingIsStored() {
+        when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
+        when(media.byFileName("b.jpg")).thenReturn(Optional.of(item(PUB, "b.jpg")));
+        when(host.problem(URI.create(PublicLinkHandler.DRIVE_LINK + ID_B))).thenReturn(Optional.of("no responde"));
+
+        assertThatThrownBy(() -> handler(at(NOW)).apply(job("a.jpg", "b.jpg"), links("a.jpg", ID_A, "b.jpg", ID_B), JSON.readTree("{}")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El enlace de b.jpg no sirve: no responde");
+        verify(host).problem(URI.create(PublicLinkHandler.DRIVE_LINK + ID_A));
+        verify(media, never()).setUrl(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void ifThePublicationIsGoneWhenTheCutoffIsChecksTheLinksAreDiscardedAsLate() {
+        when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
+        when(queries.find(PUB)).thenReturn(Optional.empty());
+        when(engine.job(PUB)).thenReturn(Optional.of(publishJob(TASK, "API oficial")));
+
+        String answer = handler(at(NOW)).apply(job("a.jpg"), links("a.jpg", ID_A), JSON.readTree("{}"));
+
+        assertThat(answer).isEqualTo("Enlaces llegados tarde, pasado el corte previo: la publicación sigue por Publer");
+        verify(engine).discardPublicMedia(PUB);
+        verify(media, never()).setUrl(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void aMissingPublicationHasNoDeadlineAndNothingToReportWhenItFails() {
+        when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
+        when(queries.find(PUB)).thenReturn(Optional.empty());
+
+        assertThat(handler(at(NOW)).deadline(job("a.jpg"))).isNull();
+        handler(at(NOW)).onFailed(job("a.jpg"), "motivo");
+
+        verifyNoInteractions(engine);
     }
 
     @Test
