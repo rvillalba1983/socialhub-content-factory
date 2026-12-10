@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -180,7 +181,8 @@ class PublicationMetricsTest {
 
     @Test
     void onlyPublishedNonDemoPublicationsAreAsked() {
-        add("programada", "promo", Platform.INSTAGRAM, PublicationStatus.SCHEDULED, null, false);
+        // Con fecha de publicación: solo el estado la descarta, no la falta de fecha
+        add("programada", "promo", Platform.INSTAGRAM, PublicationStatus.SCHEDULED, WEEK_AGO, false);
         add("demo", "promo", Platform.INSTAGRAM, PublicationStatus.PUBLISHED, WEEK_AGO, true);
 
         assertThat(service.requestDue()).isZero();
@@ -257,6 +259,31 @@ class PublicationMetricsTest {
         assertThat(store.get("p1").attempts()).isEqualTo(1);
     }
 
+    @Test
+    void theRequestsOfOnePromotionAreSplitInBatchesOfTen() {
+        for (int i = 1; i <= 11; i++) published("p" + i);
+
+        assertThat(service.requestDue()).isEqualTo(2);
+
+        ArgumentCaptor<List<String>> inputs = ArgumentCaptor.forClass(List.class);
+        verify(orders, times(2)).submitInternal(eq("promo"), eq(AiRequestType.METRICS_READ), anyString(), anyString(), inputs.capture());
+        assertThat(inputs.getAllValues().get(0)).hasSize(10);
+        assertThat(inputs.getAllValues().get(1)).hasSize(1);
+    }
+
+    @Test
+    void aPromotionWhoseRequestFailsDoesNotStopTheOthers() {
+        add("a1", "promo-a", Platform.INSTAGRAM, PublicationStatus.PUBLISHED, WEEK_AGO, false);
+        add("b1", "promo-b", Platform.INSTAGRAM, PublicationStatus.PUBLISHED, WEEK_AGO, false);
+        when(orders.submitInternal(eq("promo-a"), any(), anyString(), anyString(), anyList()))
+                .thenThrow(new IllegalStateException("cola llena"));
+        when(orders.submitInternal(eq("promo-b"), any(), anyString(), anyString(), anyList())).thenReturn("task-b");
+
+        assertThat(service.requestDue()).as("solo cuenta el encargo que sí se creó").isEqualTo(1);
+        assertThat(store).doesNotContainKey("a1");
+        assertThat(store.get("b1").taskId()).isEqualTo("task-b");
+    }
+
     // ------------------------------------------------------------------ readByApi
 
     @Test
@@ -298,6 +325,19 @@ class PublicationMetricsTest {
         assertThat(service.requestDue()).isEqualTo(1);
 
         assertThat(store.get("p1").note()).isEqualTo("La API de Meta no pudo: error desconocido. Se pide a Claude con Chrome.");
+    }
+
+    @Test
+    void aLongApiReasonIsCutTo500CharactersInTheNoteKeepingItsPrefix() {
+        published("p1");
+        job("p1", OFFICIAL, "m-1");
+        when(instagram.mediaInsights(KEY, "m-1")).thenThrow(new InstagramException(InstagramException.Kind.REJECTED, "x".repeat(600)));
+
+        assertThat(service.requestDue()).isEqualTo(1);
+
+        String note = store.get("p1").note();
+        assertThat(note).hasSize(500);
+        assertThat(note).startsWith(PublicationMetrics.API_FAILED + "xxx");
     }
 
     // ------------------------------------------------------------------ validateOrder
