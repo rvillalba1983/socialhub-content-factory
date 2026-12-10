@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.socialhub.promotion.PromotionQueries;
+import com.socialhub.platform.live.FactoryChanged;
 import com.socialhub.promotion.PromotionQueries.BrandRef;
+import com.socialhub.publishing.PublerAccounts;
 import com.socialhub.publishing.PublishRouteId;
 import com.socialhub.publishing.domain.Platform;
 import com.socialhub.publishing.domain.PublerAccountRepository;
@@ -23,13 +27,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
-/** «Publer lleno»: qué cuentas lo están y a qué publicaciones retenidas se les puede pasar ya a Publora. */
+/**
+ * Las cuentas de Publer de cada marca: leerlas, guardarlas, qué falta por indicar, qué cuentas están llenas y a qué
+ * publicaciones retenidas se les puede pasar ya a Publora. Sin Spring: los puertos son mocks de Mockito.
+ */
 class PublerAccountServiceTest {
 
     static final Instant NOW = Instant.now();
@@ -41,10 +50,11 @@ class PublerAccountServiceTest {
     private final PublishJobRepository jobs = mock(PublishJobRepository.class);
     private final PublicationRepository publications = mock(PublicationRepository.class);
     private final PromotionQueries promotions = mock(PromotionQueries.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final List<PublishJob> held = new ArrayList<>();
 
     private PublerAccountService service() {
-        return new PublerAccountService(accounts, publora, engine, jobs, publications, promotions, mock(ApplicationEventPublisher.class));
+        return new PublerAccountService(accounts, publora, engine, jobs, publications, promotions, events);
     }
 
     @BeforeEach
@@ -132,5 +142,218 @@ class PublerAccountServiceTest {
         assertThatThrownBy(() -> service().moveToPublora(SHARED, Platform.TIKTOK))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Publora");
         verify(engine, never()).moveHeld(anyString(), any());
+    }
+
+    // ------------------------------------------------------------------ Leer las cuentas
+
+    @Test
+    void theAccountsOfABrandAreReadAfterCheckingTheBrandExists() {
+        when(accounts.accounts("litoques")).thenReturn(Map.of(Platform.INSTAGRAM, "Litoques"));
+
+        assertThat(service().accounts("litoques")).isEqualTo(Map.of(Platform.INSTAGRAM, "Litoques"));
+        verify(promotions).requireBrand("litoques");
+    }
+
+    @Test
+    void theAccountsOfAnUnknownBrandAreNotRead() {
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("No existe la marca")).when(promotions).requireBrand("nada");
+
+        assertThatThrownBy(() -> service().accounts("nada")).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(accounts);
+    }
+
+    @Test
+    void theAccountForABrandAndNetworkIsWhatTheRepositoryHas() {
+        assertThat(service().accountFor("litoques", Platform.INSTAGRAM)).contains("Litoques");
+        assertThat(service().accountFor("el-delito", Platform.INSTAGRAM)).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ Qué falta por indicar
+
+    @Test
+    void missingCountsTheHeldOnesOfBrandsAndNetworksWithoutAnAccount() {
+        heldPublication("a", "promo-delito", Platform.INSTAGRAM);
+        heldPublication("b", "promo-delito", Platform.INSTAGRAM);
+        heldPublication("c", "promo-delito", Platform.TIKTOK); // esa sí tiene cuenta
+        heldPublication("d", "promo-litoques", Platform.INSTAGRAM); // esa sí tiene cuenta
+
+        var missing = service().missing();
+
+        assertThat(missing).containsExactly(new PublerAccounts.Missing("el-delito", "INSTAGRAM", "Instagram", 2));
+        verify(jobs).withStatus(EnumSet.of(PublishJob.Status.HELD));
+    }
+
+    @Test
+    void missingKeepsABrandAndNetworkPairSeparateFromTheOthers() {
+        when(accounts.account("litoques", Platform.INSTAGRAM)).thenReturn(Optional.empty());
+        heldPublication("a", "promo-delito", Platform.INSTAGRAM);
+        heldPublication("b", "promo-litoques", Platform.INSTAGRAM);
+        when(accounts.account("el-delito", Platform.TIKTOK)).thenReturn(Optional.empty());
+        heldPublication("c", "promo-delito", Platform.TIKTOK);
+
+        assertThat(service().missing()).containsExactly(
+                new PublerAccounts.Missing("el-delito", "INSTAGRAM", "Instagram", 1),
+                new PublerAccounts.Missing("litoques", "INSTAGRAM", "Instagram", 1),
+                new PublerAccounts.Missing("el-delito", "TIKTOK", "TikTok", 1));
+    }
+
+    @Test
+    void aHeldJobWhosePublicationIsGoneIsIgnored() {
+        held.add(new PublishJob("fantasma", PublishJob.Status.HELD, 1, "Publer", null, List.of(), null, null, NOW, 1, "x", null,
+                null, null, List.of(), NOW, NOW, 0));
+        heldPublication("a", "promo-delito", Platform.INSTAGRAM);
+
+        assertThat(service().missing()).containsExactly(new PublerAccounts.Missing("el-delito", "INSTAGRAM", "Instagram", 1));
+        assertThat(service().full()).isEmpty();
+        when(publora.gap(anyString(), any())).thenReturn(PubloraService.Gap.NONE);
+        assertThatThrownBy(() -> service().moveToPublora(SHARED, Platform.TIKTOK)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void withNothingHeldNothingIsMissing() {
+        assertThat(service().missing()).isEmpty();
+    }
+
+    @Test
+    void unsetListsTheNetworksWithoutAccountWithNoHeldOnes() {
+        when(accounts.accounts("litoques")).thenReturn(Map.of(Platform.INSTAGRAM, "Litoques"));
+        when(accounts.accounts("nueva")).thenReturn(Map.of());
+
+        assertThat(service().unset("litoques")).containsExactly(new PublerAccounts.Missing("litoques", "TIKTOK", "TikTok", 0));
+        assertThat(service().unset("nueva")).containsExactly(
+                new PublerAccounts.Missing("nueva", "INSTAGRAM", "Instagram", 0),
+                new PublerAccounts.Missing("nueva", "TIKTOK", "TikTok", 0));
+    }
+
+    @Test
+    void unsetIsEmptyWhenEveryNetworkHasAnAccount() {
+        when(accounts.accounts("litoques")).thenReturn(Map.of(Platform.INSTAGRAM, "a", Platform.TIKTOK, "b"));
+
+        assertThat(service().unset("litoques")).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ Cuentas llenas y pasar a Publora
+
+    @Test
+    void whenTwoBrandsShareANameTheFirstOneIsTheOneShown() {
+        when(promotions.brandRefs()).thenReturn(List.of(new BrandRef("el-delito", "Primero"), new BrandRef("el-delito", "Segundo")));
+        heldPublication("a", "promo-delito", Platform.TIKTOK);
+
+        assertThat(service().full().getFirst().withoutPublora()).containsExactly("Primero/TikTok");
+    }
+
+    @Test
+    void anUnknownBrandIsShownByItsId() {
+        when(promotions.brandRefs()).thenReturn(List.of());
+        heldPublication("a", "promo-delito", Platform.TIKTOK);
+
+        assertThat(service().full().getFirst().withoutPublora()).containsExactly("el-delito/TikTok");
+    }
+
+    @Test
+    void movingTellsTheFactoryWhichAccountChanged() {
+        heldPublication("a", "promo-delito", Platform.TIKTOK);
+        when(publora.gap("el-delito", Platform.TIKTOK)).thenReturn(PubloraService.Gap.NONE);
+        when(engine.moveHeld("a", PublishRouteId.PUBLORA)).thenReturn(true);
+
+        service().moveToPublora(SHARED.toUpperCase(), Platform.TIKTOK);
+
+        verify(events).publishEvent((Object) new FactoryChanged("publer", SHARED.toUpperCase()));
+    }
+
+    @Test
+    void aHeldOneThatTheEngineCannotMoveIsNotCounted() {
+        heldPublication("a", "promo-delito", Platform.TIKTOK);
+        heldPublication("b", "promo-litoques", Platform.TIKTOK);
+        when(publora.gap(anyString(), any())).thenReturn(PubloraService.Gap.NONE);
+        when(engine.moveHeld("a", PublishRouteId.PUBLORA)).thenReturn(false);
+        when(engine.moveHeld("b", PublishRouteId.PUBLORA)).thenReturn(true);
+
+        assertThat(service().moveToPublora(SHARED, Platform.TIKTOK)).isEqualTo(1);
+    }
+
+    @Test
+    void nothingMovingTellsNobody() {
+        heldPublication("a", "promo-delito", Platform.TIKTOK);
+
+        assertThatThrownBy(() -> service().moveToPublora(SHARED, Platform.TIKTOK))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Ninguna publicación en espera de esa cuenta tiene Publora configurada");
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void aBrandWithoutAnAccountOnThatNetworkNeverMoves() {
+        heldPublication("a", "promo-delito", Platform.INSTAGRAM); // El DeLito no tiene cuenta en Instagram
+        when(publora.gap(anyString(), any())).thenReturn(PubloraService.Gap.NONE);
+
+        assertThatThrownBy(() -> service().moveToPublora("Litoques", Platform.INSTAGRAM)).isInstanceOf(IllegalArgumentException.class);
+        verify(engine, never()).moveHeld(anyString(), any());
+    }
+
+    // ------------------------------------------------------------------ Guardar las cuentas
+
+    @Test
+    void saveReplacesTheAccountsWithOneNormalizedNamePerNetwork() {
+        when(accounts.accounts("litoques")).thenReturn(Map.of(Platform.INSTAGRAM, "Litoques  Oficial"));
+
+        var result = service().save("litoques", List.of(
+                new PublerAccounts.Choice(Platform.INSTAGRAM, "  Litoques \t  Oficial  "),
+                new PublerAccounts.Choice(Platform.TIKTOK, "Lito")));
+
+        verify(promotions).requireBrand("litoques");
+        verify(accounts).replace("litoques", Map.of(Platform.INSTAGRAM, "Litoques Oficial", Platform.TIKTOK, "Lito"));
+        verify(events).publishEvent((Object) new FactoryChanged("publer", "litoques"));
+        assertThat(result).isEqualTo(Map.of(Platform.INSTAGRAM, "Litoques  Oficial"));
+    }
+
+    @Test
+    void anEmptyOrMissingNameTakesTheNetworkOut() {
+        service().save("litoques", List.of(
+                new PublerAccounts.Choice(Platform.INSTAGRAM, "   "),
+                new PublerAccounts.Choice(Platform.TIKTOK, null)));
+
+        verify(accounts).replace("litoques", Map.of());
+    }
+
+    @Test
+    void twoAccountsForTheSameNetworkAreRefusedEvenIfTheFirstIsEmpty() {
+        assertThatThrownBy(() -> service().save("litoques", List.of(
+                new PublerAccounts.Choice(Platform.INSTAGRAM, ""),
+                new PublerAccounts.Choice(Platform.INSTAGRAM, "Litoques"))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Una sola cuenta por red");
+        verify(accounts, never()).replace(anyString(), any());
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void aNameOfTheMaximumLengthIsAcceptedAndOneLongerIsNot() {
+        String max = "a".repeat(PublerAccountService.MAX_NAME);
+
+        service().save("litoques", List.of(new PublerAccounts.Choice(Platform.INSTAGRAM, max)));
+        verify(accounts).replace("litoques", Map.of(Platform.INSTAGRAM, max));
+
+        assertThatThrownBy(() -> service().save("litoques", List.of(new PublerAccounts.Choice(Platform.TIKTOK, max + "a"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El nombre de la cuenta es demasiado largo (máximo 120)");
+        verify(accounts, never()).replace(eq("litoques"), eq(Map.of(Platform.TIKTOK, max + "a")));
+    }
+
+    @Test
+    void theLengthIsCountedAfterNormalizingTheSpaces() {
+        String name = "a".repeat(100) + "     " + "b".repeat(15); // 120 con un solo espacio
+
+        service().save("litoques", List.of(new PublerAccounts.Choice(Platform.INSTAGRAM, "  " + name + "  ")));
+
+        verify(accounts).replace("litoques", Map.of(Platform.INSTAGRAM, "a".repeat(100) + " " + "b".repeat(15)));
+    }
+
+    @Test
+    void savingForAnUnknownBrandChangesNothing() {
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("No existe la marca")).when(promotions).requireBrand("nada");
+
+        assertThatThrownBy(() -> service().save("nada", List.of())).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(accounts);
+        verify(events, never()).publishEvent(any(Object.class));
     }
 }
