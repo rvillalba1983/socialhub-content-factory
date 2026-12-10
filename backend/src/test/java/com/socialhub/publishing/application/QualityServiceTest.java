@@ -146,6 +146,23 @@ class QualityServiceTest {
     }
 
     @Test
+    void anAcceptedCitationOrReviewOfClaudeStopsBlockingToo() {
+        Citation citation = new Citation("una frase inventada", "guia.pdf", "página 3");
+        publicationIs(publication(PUB, PROMO, "Texto"));
+        when(citations.citations(PUB)).thenReturn(List.of(citation));
+        when(citationChecks.check(PROMO, List.of(citation)))
+                .thenReturn(List.of(new CitationChecks.Result("CITATION:1", false, "Cita no encontrada")));
+        when(quality.reviewIssues(PUB)).thenReturn(List.of(new ReviewIssue("CLAUDE:tono", "El tono es agresivo.")));
+        when(quality.acceptances(PUB)).thenReturn(Map.of(
+                "CITATION:1", new QualityAcceptance("Es la cita de otra edición", NOW),
+                "CLAUDE:tono", new QualityAcceptance("El tono es intencionado", NOW)));
+
+        assertThat(service.openIssues(PUB)).isZero();
+        assertThat(service.issues(PUB)).extracting(QualityIssue::acceptedReason)
+                .containsExactly("Es la cita de otra edición", "El tono es intencionado");
+    }
+
+    @Test
     void aCaptionAlreadyUsedInTheSamePromotionBlocks() {
         publicationIs(publication(PUB, PROMO, "Mismo texto"),
                 publication("otra", PROMO, "  MISMO   texto  ", PublicationStatus.SCHEDULED, LocalDate.of(2026, 12, 11)),
@@ -276,6 +293,15 @@ class QualityServiceTest {
 
         assertThat(service.issues(PUB)).extracting(QualityIssue::key)
                 .containsExactly("REUSED:a", "REUSED:b", "REUSED:c");
+    }
+
+    @Test
+    void aPublicationWithoutCaptionAtAllOnlyReportsTheMissingText() {
+        when(promotions.promotionIdsOf("marca")).thenReturn(List.of(PROMO, "otra"));
+        publicationIs(publication(PUB, PROMO, null),
+                publication("otra-nula", "otra", null, PublicationStatus.SCHEDULED, LocalDate.of(2026, 11, 1)));
+
+        assertThat(service.issues(PUB)).extracting(QualityIssue::key).containsExactly("TEXT_MISSING");
     }
 
     @Test
