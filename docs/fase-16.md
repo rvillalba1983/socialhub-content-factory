@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (9 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (`fase-16-publicacion-calendario`: `CalendarReadHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (9 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (`fase-16-publicacion-control-calidad`: `QualityService`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -459,6 +459,23 @@ PIT por clase (perfil `pit-unitarias`, en local; el «antes» es la medición de
 Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: medición completa en local, como en las PR anteriores. Con esta PR, 2051 de 2828 (72,5 %), frente a 2020 (71,4 %) con la PR W en `main`.
+
+## Bloque 2 · PR Y (control de calidad: `QualityService`)
+
+Rama `fase-16-publicacion-control-calidad`, desde `main` (`c8b3662`, con la PR X). Sin cambios de producción. `QualityServiceTest` (23 pruebas, JUnit con Mockito, sin Spring) fija qué avisos bloquean y cuáles solo informan, cómo se aceptan (motivo de tres caracteres como mínimo, recortado) y qué pasa con un aviso que ya no está, la comprobación de citas y de enlaces (lo que ya se sabe, lo que se pide en segundo plano y los enlaces que no se miran: no https y más de cinco), el aviso de texto ya usado en otra promoción de la misma marca (los tres primeros, sin cancelados ni textos vacíos), la revisión de Claude y el borrado de aceptaciones. Los puertos son mocks; el archivo de la publicación es un JPEG real de 40×50 en una carpeta temporal, porque `QualityChecker` lee el archivo de verdad.
+
+Un mutante de la línea 155 (el predicado de `accept` que devuelve siempre `true`) sobrevivió a la primera versión: el caso «aviso que ya no está» no tenía ningún aviso bloqueante, así que cualquier predicado lanzaba la excepción. Se añadió un aviso bloqueante abierto a ese caso.
+
+PIT por clase (perfil `pit-unitarias`, en local):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 48 | 48 | 0 % |
+| Después (esta PR) | 48 | 0 | 0 | 48 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: medición completa en local. Con esta PR, 2099 de 2828 (74,2 %), frente a 2051 (72,5 %) con la PR X en `main`.
 
 ## Qué no entra
 
