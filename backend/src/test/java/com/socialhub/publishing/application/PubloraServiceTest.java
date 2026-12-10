@@ -291,11 +291,12 @@ class PubloraServiceTest {
         when(secrets.get(KEY)).thenReturn(Optional.of(VALUE));
         when(publora.connections(VALUE)).thenReturn(List.of(CONNECTION, tiktok));
 
-        service.saveAccounts(BRAND, List.of(new Choice(Platform.INSTAGRAM, "instagram-1"), new Choice(Platform.TIKTOK, "tiktok-2")));
+        service.saveAccounts(BRAND, List.of(new Choice(Platform.TIKTOK, "tiktok-2"), new Choice(Platform.INSTAGRAM, "instagram-1")));
 
         verify(accounts).replace(BRAND, List.of(
-                new PubloraAccount(Platform.INSTAGRAM, "instagram-1", "instagram · @marca"),
-                new PubloraAccount(Platform.TIKTOK, "tiktok-2", "tiktok · @marca")));
+                new PubloraAccount(Platform.TIKTOK, "tiktok-2", "tiktok · @marca"),
+                new PubloraAccount(Platform.INSTAGRAM, "instagram-1", "instagram · @marca")));
+        verify(events).publishEvent(new FactoryChanged("publora", BRAND));
     }
 
     @Test

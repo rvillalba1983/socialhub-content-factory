@@ -443,7 +443,7 @@ Mutante equivalente anotado, no cuenta (decisión 126): línea 74, `message.leng
 
 Módulo `publishing`: con la medición completa en local de `main` con la PR V (no es una medición de CI), 1995 de 2828 (70,5 %). Con esta PR, 2020 de 2828 (71,4 %).
 
-Corrección: las cifras de módulo de las PR O a V (la cadena 1975 → 2003 → 2007) no cuadran con esa medición completa: hay 12 mutantes de diferencia (2007 frente a 1995) que no he podido rastrear. Desde esta PR, la referencia del módulo es la medición completa de `main`. Las cifras por clase de cada PR no cambian.
+Corrección: la cadena de cifras de las PR O a V (que llega a 2007 con la PR V) sumaba los 12 mutantes de tiempo agotado a los matados (1991 + 12 = 2003; 1995 + 12 = 2007), mientras que las medidas completas (1995 con la PR V, 2020 con esta PR) cuentan solo los matados. Esa es la diferencia de 12 entre 2007 y 1995: son los tiempos agotados, que el criterio del proyecto cuenta como detectados. Con ese criterio, esta PR da 2032 de 2828 (71,9 %). Las cifras por clase de cada PR no cambian.
 
 ## Bloque 2 · PR X (leer el calendario: `CalendarReadHandler`)
 
@@ -509,7 +509,7 @@ Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: medición completa en local. Con esta PR, 2161 matados de 2828 (76,4 %) y 2173 (76,8 %) contando los 12 de tiempo agotado, que el criterio del bloque cuenta como detectados (`resumen-mutacion.py`); frente a 2130 matados (75,3 %; 2142 con tiempo agotado) con la PR Z en `main`.
 
-Corrección de cifras: las cuentas del módulo de las PR X, Y y Z de este bloque (2051, 2099 y 2130) contaron solo los matados. Con el criterio del proyecto, la PR Y pasa a 2111 (74,6 %) y la PR Z a 2142 (75,7 %); en ambas los tiempos agotados son 12, como en las demás medidas guardadas. La PR X no conserva su informe de mutantes, así que su cifra con tiempo agotado no está medida (serían 2063 si tuviera los mismos 12). Las tablas por clase de este bloque no cambian: los tiempos agotados están en `PublishingEngine`, `PublishingService`, `FileDocumentReader` y `FreeSlot`, que no son clases de las PR X, Y ni Z.
+Corrección de cifras: las cuentas del módulo de las PR V a Z de este bloque no usan el mismo criterio. Las medidas completas (1995 con la PR V, 2020 con la PR W, 2051 con la PR X, 2099 con la PR Y y 2130 con la PR Z) cuentan solo los matados. Con el criterio del proyecto (matados más tiempo agotado), son: PR V, 2007; PR W, 2032 (71,9 %); PR Y, 2111 (74,6 %); PR Z, 2142 (75,7 %). La PR X no conserva su informe de mutantes: su cifra de 2063 es una cuenta (2032 más los 31 que gana la clase), no una medición. Los tiempos agotados son 12 en todas las medidas guardadas (`main`, la PR V, las PR Y y Z, y esta PR). Las tablas por clase de este bloque no cambian: los tiempos agotados están en `PublishingEngine`, `PublishingService`, `FileDocumentReader` y `FreeSlot`, que no son clases de las PR V a Z.
 
 ## Qué no entra
 
