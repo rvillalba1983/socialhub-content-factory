@@ -284,8 +284,13 @@ class InstagramOAuthServiceTest {
 
     @Test
     void anUnknownOrMissingStateIsRejectedWithoutCallingMeta() {
-        assertThat(service.callback("CODE", "desconocido", null, null).ok()).isFalse();
-        assertThat(service.callback("CODE", null, null, null).ok()).isFalse();
+        InstagramOAuth.CallbackResult unknown = service.callback("CODE", "desconocido", null, null);
+        InstagramOAuth.CallbackResult missing = service.callback("CODE", null, null, null);
+
+        assertThat(unknown.ok()).isFalse();
+        assertThat(unknown.message()).startsWith("La respuesta de Meta no es de una conexión que hayas empezado aquí");
+        assertThat(missing.ok()).isFalse();
+        assertThat(missing.message()).isEqualTo(unknown.message());
         verifyNoInteractions(oauth);
     }
 
@@ -320,6 +325,7 @@ class InstagramOAuthServiceTest {
 
         InstagramOAuth.CallbackResult r = service.callback(null, state, "server_error", null);
 
+        assertThat(r.ok()).isFalse();
         assertThat(r.message()).isEqualTo("Meta no ha completado la conexión (server_error). Inténtalo de nuevo.");
     }
 
@@ -514,7 +520,8 @@ class InstagramOAuthServiceTest {
 
         when(credentials.appId()).thenReturn(Optional.of(APP_ID));
         when(credentials.appSecret()).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.renew()).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.renew()).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Primero guarda el App ID y el App Secret de tu app de Meta");
     }
 
     @Test
