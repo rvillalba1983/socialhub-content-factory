@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (9 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (`fase-16-publicacion-enlace-publico`: `PublicLinkHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (10 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (#144: `PublicLinkHandler`, en `main`) y la PR AA (`fase-16-publicacion-publora`: `PubloraService`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -443,7 +443,7 @@ Mutante equivalente anotado, no cuenta (decisión 126): línea 74, `message.leng
 
 Módulo `publishing`: con la medición completa en local de `main` con la PR V (no es una medición de CI), 1995 de 2828 (70,5 %). Con esta PR, 2020 de 2828 (71,4 %).
 
-Corrección: las cifras de módulo de las PR O a V (la cadena 1975 → 2003 → 2007) no cuadran con esa medición completa: hay 12 mutantes de diferencia (2007 frente a 1995) que no he podido rastrear. Desde esta PR, la referencia del módulo es la medición completa de `main`. Las cifras por clase de cada PR no cambian.
+Corrección: la cadena de cifras de las PR O a V (que llega a 2007 con la PR V) sumaba los 12 mutantes de tiempo agotado a los matados (1991 + 12 = 2003; 1995 + 12 = 2007), mientras que las medidas completas (1995 con la PR V, 2020 con esta PR) cuentan solo los matados. Esa es la diferencia de 12 entre 2007 y 1995: son los tiempos agotados, que el criterio del proyecto cuenta como detectados. Con ese criterio, esta PR da 2032 de 2828 (71,9 %). Las cifras por clase de cada PR no cambian.
 
 ## Bloque 2 · PR X (leer el calendario: `CalendarReadHandler`)
 
@@ -491,6 +491,25 @@ PIT por clase (perfil `pit-unitarias`, en local):
 Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: medición completa en local. Con esta PR, 2130 de 2828 (75,3 %), frente a 2099 (74,2 %) con la PR Y en `main`.
+
+## Bloque 2 · PR AA (Publora: `PubloraService`)
+
+Rama `fase-16-publicacion-publora`, desde `main` (`020f585`, con la PR Z). Sin cambios de producción. `PubloraServiceTest` (29 pruebas, JUnit con Mockito, sin Spring) fija la clave de Publora (se recorta, debe tener diez caracteres como mínimo y no llevar espacios dentro, se comprueba con Publora antes de guardarla y el motivo si Publora la rechaza), la pista que se muestra de la clave y el estado de la conexión (incluido el error de Publora), el motivo por el que una red no está lista (marca descartada, sin clave o sin cuenta, en ese orden), las cuentas elegidas por marca y red (una sola por red, cuenta conectada y de su red, con la clave primero) y la validación de la marca. Los puertos son mocks: el almacén de secretos, Publora, las cuentas, la promoción (para validar la marca) y los eventos. Se añadieron también los casos de marca inexistente y de dos redes, en orden y con la segunda mal.
+
+Un mutante de `isDismissed` (devolver siempre `true`) y uno de la validación de la marca en `saveAccounts` sobrevivieron a la primera versión, porque la prueba solo miraba un caso. Se añadió el caso falso y la comprobación de la marca.
+
+PIT por clase (perfil `pit-unitarias`, en local):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 31 | 31 | 0 % |
+| Después (esta PR) | 31 | 0 | 0 | 31 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: medición completa en local. Con esta PR, 2161 matados de 2828 (76,4 %) y 2173 (76,8 %) contando los 12 de tiempo agotado, que el criterio del bloque cuenta como detectados (`resumen-mutacion.py`); frente a 2130 matados (75,3 %; 2142 con tiempo agotado) con la PR Z en `main`.
+
+Corrección de cifras: las cuentas del módulo de las PR V a Z de este bloque no usan el mismo criterio. Las medidas completas (1995 con la PR V, 2020 con la PR W, 2051 con la PR X, 2099 con la PR Y y 2130 con la PR Z) cuentan solo los matados. Con el criterio del proyecto (matados más tiempo agotado), son: PR V, 2007; PR W, 2032 (71,9 %); PR Y, 2111 (74,6 %); PR Z, 2142 (75,7 %). La PR X no conserva su informe de mutantes: su cifra de 2063 es una cuenta (2032 más los 31 que gana la clase), no una medición. Los tiempos agotados son 12 en todas las medidas guardadas (`main`, la PR V, las PR Y y Z, y esta PR). Las tablas por clase de este bloque no cambian: los tiempos agotados están en `PublishingEngine`, `PublishingService`, `FileDocumentReader` y `FreeSlot`, que no son clases de las PR V a Z.
 
 ## Qué no entra
 
