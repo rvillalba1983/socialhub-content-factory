@@ -66,11 +66,6 @@ class InstagramServiceTest {
                 InstagramConnection.ARMORY_DESCRIPTION, status, note, CAPABILITIES);
     }
 
-    private void verifyArmoryRegistered() {
-        verify(armory).registerService(eq(InstagramConnection.ARMORY_ID), eq(InstagramConnection.ARMORY_NAME),
-                eq(InstagramConnection.ARMORY_DESCRIPTION), anyString(), anyString(), eq(CAPABILITIES));
-    }
-
     /** Hay clave: la del sistema, y Meta la acepta. */
     private void haveKey() {
         when(credentials.activeToken()).thenReturn(Optional.of(KEY));
@@ -169,12 +164,13 @@ class InstagramServiceTest {
 
     @Test
     void saveKeyStoresTheKeyAndRefreshesTheArmory() {
+        haveKey();
         when(instagram.me(KEY)).thenReturn(new InstagramIdentity("1", "Raúl"));
 
         service.saveKey(KEY);
 
         verify(secrets).put(InstagramRoute.KEY, KEY);
-        verifyArmoryRegistered();
+        verifyArmory("WAITING", "Clave de usuario del sistema, sin comprobar todavía");
     }
 
     @Test
@@ -394,12 +390,14 @@ class InstagramServiceTest {
 
     @Test
     void assignDetectedSavesTheAccountAndPublishesTheChange() {
+        haveKey();
+
         service.assignDetected("b1", "17", "marca");
 
         verify(promotions).requireBrand("b1");
         verify(accounts).save("b1", new InstagramAccount("17", "marca"));
         verify(events).publishEvent(new FactoryChanged("instagram", "b1"));
-        verifyArmoryRegistered();
+        verifyArmory("WAITING", "Clave de usuario del sistema, sin comprobar todavía");
     }
 
     @Test
@@ -407,7 +405,8 @@ class InstagramServiceTest {
         doThrow(new IllegalArgumentException("Marca desconocida")).when(promotions).requireBrand("nope");
 
         assertThatThrownBy(() -> service.assignDetected("nope", "17", "marca"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Marca desconocida");
         verify(accounts, never()).save(anyString(), any());
         verify(events, never()).publishEvent(any(Object.class));
     }
@@ -424,6 +423,52 @@ class InstagramServiceTest {
 
         assertThat(service.hasCheck()).isFalse();
         verifyArmory("WAITING", "Clave de usuario del sistema, sin comprobar todavía");
+    }
+
+    /** Una comprobación con Meta ya hecha: deja la última puesta. */
+    private void checkedOnce() {
+        haveKey();
+        when(instagram.me(KEY)).thenReturn(new InstagramIdentity("1", "Raúl"));
+        service.check();
+        assertThat(service.hasCheck()).isTrue();
+    }
+
+    @Test
+    void savingTheKeyDropsTheLastCheck() {
+        checkedOnce();
+
+        service.saveKey(KEY);
+
+        assertThat(service.hasCheck()).isFalse();
+    }
+
+    @Test
+    void removingTheKeyDropsTheLastCheck() {
+        checkedOnce();
+
+        service.deleteKey();
+
+        assertThat(service.hasCheck()).isFalse();
+    }
+
+    @Test
+    void assigningAnAccountDropsTheLastCheck() {
+        checkedOnce();
+
+        service.assignDetected("b1", "17", "marca");
+
+        assertThat(service.hasCheck()).isFalse();
+    }
+
+    @Test
+    void savingAnAccountDropsTheLastCheck() {
+        checkedOnce();
+        when(instagram.account(KEY, "17841400000001"))
+                .thenReturn(new InstagramAccountInfo("17841400000001", "marca_meta"));
+
+        service.saveAccount("b1", "17841400000001");
+
+        assertThat(service.hasCheck()).isFalse();
     }
 
     @Test
@@ -444,7 +489,9 @@ class InstagramServiceTest {
     void accountStopsForAnUnknownBrand() {
         doThrow(new IllegalArgumentException("Marca desconocida")).when(promotions).requireBrand("nope");
 
-        assertThatThrownBy(() -> service.account("nope")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.account("nope"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Marca desconocida");
         verify(accounts, never()).account(anyString());
     }
 
@@ -503,7 +550,7 @@ class InstagramServiceTest {
         assertThat(saved).contains(new InstagramAccount("17841400000001", "marca_meta"));
         verify(accounts).save("b1", new InstagramAccount("17841400000001", "marca_meta"));
         verify(events).publishEvent(new FactoryChanged("instagram", "b1"));
-        verifyArmoryRegistered();
+        verifyArmory("WAITING", "Clave de usuario del sistema, sin comprobar todavía");
     }
 
     @Test
