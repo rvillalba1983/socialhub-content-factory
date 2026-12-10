@@ -235,7 +235,7 @@ class PublerAccountServiceTest {
     // ------------------------------------------------------------------ Cuentas llenas y pasar a Publora
 
     @Test
-    void whenTwoBrandsShareANameTheFirstOneIsTheOneShown() {
+    void whenABrandIdIsRepeatedTheFirstNameIsShown() {
         when(promotions.brandRefs()).thenReturn(List.of(new BrandRef("el-delito", "Primero"), new BrandRef("el-delito", "Segundo")));
         heldPublication("a", "promo-delito", Platform.TIKTOK);
 
@@ -265,11 +265,13 @@ class PublerAccountServiceTest {
     void aHeldOneThatTheEngineCannotMoveIsNotCounted() {
         heldPublication("a", "promo-delito", Platform.TIKTOK);
         heldPublication("b", "promo-litoques", Platform.TIKTOK);
+        heldPublication("c", "promo-delito", Platform.TIKTOK);
         when(publora.gap(anyString(), any())).thenReturn(PubloraService.Gap.NONE);
-        when(engine.moveHeld("a", PublishRouteId.PUBLORA)).thenReturn(false);
-        when(engine.moveHeld("b", PublishRouteId.PUBLORA)).thenReturn(true);
+        when(engine.moveHeld("a", PublishRouteId.PUBLORA)).thenReturn(true);
+        when(engine.moveHeld("b", PublishRouteId.PUBLORA)).thenReturn(false);
+        when(engine.moveHeld("c", PublishRouteId.PUBLORA)).thenReturn(true);
 
-        assertThat(service().moveToPublora(SHARED, Platform.TIKTOK)).isEqualTo(1);
+        assertThat(service().moveToPublora(SHARED, Platform.TIKTOK)).isEqualTo(2);
     }
 
     @Test
@@ -341,11 +343,12 @@ class PublerAccountServiceTest {
 
     @Test
     void theLengthIsCountedAfterNormalizingTheSpaces() {
-        String name = "a".repeat(100) + "     " + "b".repeat(15); // 120 con un solo espacio
+        // 129 con solo recortar los extremos, 120 una vez juntados los espacios de dentro: cabe
+        String name = "a".repeat(104) + " ".repeat(10) + "b".repeat(15);
 
         service().save("litoques", List.of(new PublerAccounts.Choice(Platform.INSTAGRAM, "  " + name + "  ")));
 
-        verify(accounts).replace("litoques", Map.of(Platform.INSTAGRAM, "a".repeat(100) + " " + "b".repeat(15)));
+        verify(accounts).replace("litoques", Map.of(Platform.INSTAGRAM, "a".repeat(104) + " " + "b".repeat(15)));
     }
 
     @Test
