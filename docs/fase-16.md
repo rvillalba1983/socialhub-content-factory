@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (9 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (`fase-16-publicacion-enlace-publico`: `PublicLinkHandler`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
+Estado (9 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (#144: `PublicLinkHandler`, en `main`) y la PR AA (`fase-16-publicacion-publora`: `PubloraService`; pendiente de merge).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» es provisional: Raúl puede cambiarlo.
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -491,6 +491,23 @@ PIT por clase (perfil `pit-unitarias`, en local):
 Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: medición completa en local. Con esta PR, 2130 de 2828 (75,3 %), frente a 2099 (74,2 %) con la PR Y en `main`.
+
+## Bloque 2 · PR AA (Publora: `PubloraService`)
+
+Rama `fase-16-publicacion-publora`, desde `main` (`020f585`, con la PR Z). Sin cambios de producción. `PubloraServiceTest` (25 pruebas, JUnit con Mockito, sin Spring) fija la clave de Publora (se recorta, debe tener diez caracteres como mínimo y no llevar espacios dentro, se comprueba con Publora antes de guardarla y el motivo si Publora la rechaza), la pista que se muestra de la clave y el estado de la conexión (incluido el error de Publora), el motivo por el que una red no está lista (marca descartada, sin clave o sin cuenta, en ese orden), las cuentas elegidas por marca y red (una sola por red, cuenta conectada y de su red, con la clave primero) y la validación de la marca. Los puertos son mocks: el almacén de secretos, Publora, las cuentas y los eventos.
+
+Un mutante de `isDismissed` (devolver siempre `true`) y uno de la validación de la marca en `saveAccounts` sobrevivieron a la primera versión, porque la prueba solo miraba un caso. Se añadió el caso falso y la comprobación de la marca.
+
+PIT por clase (perfil `pit-unitarias`, en local):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 31 | 31 | 0 % |
+| Después (esta PR) | 31 | 0 | 0 | 31 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: medición completa en local. Con esta PR, 2161 de 2828 (76,4 %), frente a 2130 (75,3 %) con la PR Z en `main`.
 
 ## Qué no entra
 
