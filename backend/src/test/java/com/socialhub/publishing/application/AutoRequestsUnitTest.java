@@ -66,6 +66,8 @@ class AutoRequestsUnitTest {
 
     @BeforeEach
     void setUp() {
+        // runIn no hace nada si otra prueba de la misma JVM dejó SocialHub parado (variable estática)
+        AppModeHolder.resume();
         when(publications.findAll()).thenReturn(all);
         when(files.withFiles(anyCollection())).thenAnswer(inv -> {
             Collection<String> ids = inv.getArgument(0);
@@ -283,6 +285,15 @@ class AutoRequestsUnitTest {
     }
 
     @Test
+    void aDemoPublicationInReviewIsNotReviewed() {
+        all.add(build("p1", "promo-a", "Post", PublicationStatus.IN_REVIEW, "Texto", null, true));
+        withPieces.add("p1");
+
+        assertThat(requests.requestDue()).isZero();
+        verifyNoReviewOrders();
+    }
+
+    @Test
     void aReviewedTextIsNotReviewedAgain() {
         Publication p = make("p1", "promo-a", "Post", PublicationStatus.IN_REVIEW, "Texto");
         when(done.exists("p1", REVIEW, AutoRequests.fingerprint(p))).thenReturn(true);
@@ -328,7 +339,6 @@ class AutoRequestsUnitTest {
 
     @Test
     void runAsksForTheDueOrders() {
-        AppModeHolder.resume();
         make("p1", "promo-a", "Post", PublicationStatus.IN_PRODUCTION, null);
 
         requests.run();
@@ -341,5 +351,6 @@ class AutoRequestsUnitTest {
         when(publications.findAll()).thenThrow(new IllegalStateException("base de datos caída"));
 
         assertThatCode(() -> requests.run()).doesNotThrowAnyException();
+        verify(publications).findAll();
     }
 }
