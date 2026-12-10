@@ -321,12 +321,14 @@ class PublicLinkHandlerTest {
     }
 
     @Test
-    void anIdWithSlashesOrColonsIsRefusedEvenWhenItIsLong() {
+    void anIdWithAForbiddenCharacterIsRefusedEvenIfItContainsAValidRun() {
+        // Tiene un tramo válido de once caracteres seguido de «:»: con matches() no vale; con find() sí pasaría
         when(media.byFileName("a.jpg")).thenReturn(Optional.of(item(PUB, "a.jpg")));
 
-        assertThatThrownBy(() -> handler(at(NOW)).apply(job("a.jpg"), links("a.jpg", "https://evil.example/x"), JSON.readTree("{}")))
+        assertThatThrownBy(() -> handler(at(NOW)).apply(job("a.jpg"), links("a.jpg", "evil:1AbCdEfGhIj"), JSON.readTree("{}")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("El id de Drive de a.jpg no es válido");
+        verify(host, never()).problem(any());
         verify(media, never()).setUrl(anyString(), anyString(), anyString());
     }
 
