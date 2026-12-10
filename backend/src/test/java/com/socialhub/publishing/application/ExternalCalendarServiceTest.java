@@ -555,6 +555,7 @@ class ExternalCalendarServiceTest {
 
         assertThat(cancelled.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
         assertThat(cancelled.getExternalId()).isEqualTo("ext-1");
+        assertThat(cancelled.getConfirmation()).isEqualTo("https://ig/p/1");
         assertThat(cancelled.getPublishedAt()).isEqualTo(at);
         verify(publications).save(cancelled);
         verify(events).publishEvent(new FactoryChanged("publication", "pub-1"));
@@ -590,7 +591,7 @@ class ExternalCalendarServiceTest {
                 item(ExternalCalendarSource.NETWORK, Platform.INSTAGRAM, NOW, ExternalCalendarStatus.PUBLISHED, "t", "https://ig/p/2", "ext-2", null),
                 item(ExternalCalendarSource.NETWORK, Platform.INSTAGRAM, NOW, ExternalCalendarStatus.PUBLISHED, "t", null, null, "pub-3")));
 
-        verify(publications, never()).findById(anyString());
+        verify(publications, never()).findById(any());
     }
 
     @Test
