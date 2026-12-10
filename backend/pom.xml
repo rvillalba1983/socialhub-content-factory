@@ -417,6 +417,10 @@
             <param>com.socialhub.api.*</param>
             <param>*MapperImpl</param>
             <param>com.socialhub.SocialHubApplication</param>
+            <!-- Adaptadores que solo se prueban levantando Spring o PostgreSQL (decisión 136): controladores web, sus
+                 mapeadores y los repositorios JPA. PIT solo mide pruebas unitarias (decisión 111); la lógica va en application y domain -->
+            <param>*.adapter.in.web.*</param>
+            <param>*.adapter.out.persistence.*</param>
           </excludedClasses>
           <mutationThreshold>${pit.threshold}</mutationThreshold>
           <threads>${pit.threads}</threads>
