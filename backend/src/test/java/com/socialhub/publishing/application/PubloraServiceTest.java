@@ -268,6 +268,50 @@ class PubloraServiceTest {
     }
 
     @Test
+    void anUnknownBrandIsRefusedBeforeDismissingOrPublishing() {
+        doThrow(new IllegalArgumentException("No existe la marca")).when(promotions).requireBrand("nope");
+
+        assertThatThrownBy(() -> service.setDismissed("nope", true))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("No existe la marca");
+        verifyNoInteractions(accounts, events);
+    }
+
+    @Test
+    void anUnknownBrandIsRefusedBeforeChoosingAccounts() {
+        doThrow(new IllegalArgumentException("No existe la marca")).when(promotions).requireBrand("nope");
+
+        assertThatThrownBy(() -> service.saveAccounts("nope", List.of(new Choice(Platform.INSTAGRAM, "instagram-1"))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("No existe la marca");
+        verifyNoInteractions(secrets, publora, accounts, events);
+    }
+
+    @Test
+    void severalNetworksAreSavedInTheOrderChosen() {
+        PubloraConnectionInfo tiktok = new PubloraConnectionInfo("tiktok-2", "tiktok", "@marca", null, true);
+        when(secrets.get(KEY)).thenReturn(Optional.of(VALUE));
+        when(publora.connections(VALUE)).thenReturn(List.of(CONNECTION, tiktok));
+
+        service.saveAccounts(BRAND, List.of(new Choice(Platform.INSTAGRAM, "instagram-1"), new Choice(Platform.TIKTOK, "tiktok-2")));
+
+        verify(accounts).replace(BRAND, List.of(
+                new PubloraAccount(Platform.INSTAGRAM, "instagram-1", "instagram · @marca"),
+                new PubloraAccount(Platform.TIKTOK, "tiktok-2", "tiktok · @marca")));
+    }
+
+    @Test
+    void ifTheSecondAccountIsWrongNothingIsSaved() {
+        when(secrets.get(KEY)).thenReturn(Optional.of(VALUE));
+        when(publora.connections(VALUE)).thenReturn(List.of(CONNECTION));
+
+        assertThatThrownBy(() -> service.saveAccounts(BRAND,
+                List.of(new Choice(Platform.INSTAGRAM, "instagram-1"), new Choice(Platform.TIKTOK, "instagram-1"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("«instagram · @marca» no es de TikTok");
+        verify(accounts, never()).replace(anyString(), anyList());
+        verifyNoInteractions(events);
+    }
+
+    @Test
     void aChosenAccountIsStoredWithItsLabelAndReturnedWithTheBrandsAccounts() {
         PubloraAccount saved = new PubloraAccount(Platform.INSTAGRAM, "instagram-1", "instagram · @marca");
         when(secrets.get(KEY)).thenReturn(Optional.of(VALUE));
