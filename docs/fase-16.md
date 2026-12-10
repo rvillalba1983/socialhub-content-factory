@@ -460,6 +460,23 @@ Sin mutantes equivalentes ni anotados en esta clase.
 
 Módulo `publishing`: medición completa en local, como en las PR anteriores. Con esta PR, 2051 de 2828 (72,5 %), frente a 2020 (71,4 %) con la PR W en `main`.
 
+## Bloque 2 · PR Y (control de calidad: `QualityService`)
+
+Rama `fase-16-publicacion-control-calidad`, desde `main` (`c8b3662`, con la PR X). Sin cambios de producción. `QualityServiceTest` (21 pruebas, JUnit con Mockito, sin Spring) fija qué avisos bloquean y cuáles solo informan, cómo se aceptan (motivo de tres caracteres como mínimo, recortado) y qué pasa con un aviso que ya no está, la comprobación de citas y de enlaces (lo que ya se sabe, lo que se pide en segundo plano y los enlaces que no se miran: no https y más de cinco), el aviso de texto ya usado en otra promoción de la misma marca (los tres primeros, sin cancelados ni textos vacíos), la revisión de Claude y el borrado de aceptaciones. Los puertos son mocks; el archivo de la publicación es un JPEG real de 40×50 en una carpeta temporal, porque `QualityChecker` lee el archivo de verdad.
+
+Un mutante de la línea 155 (el predicado de `accept` que devuelve siempre `true`) sobrevivió a la primera versión: el caso «aviso que ya no está» no tenía ningún aviso bloqueante, así que cualquier predicado lanzaba la excepción. Se añadió un aviso bloqueante abierto a ese caso.
+
+PIT por clase (perfil `pit-unitarias`, en local):
+
+| Medición | Matados | Sobreviven | Sin cobertura | Total | % |
+|---|---:|---:|---:|---:|---:|
+| Antes (`main`) | 0 | 0 | 48 | 48 | 0 % |
+| Después (esta PR) | 48 | 0 | 0 | 48 | 100 % |
+
+Sin mutantes equivalentes ni anotados en esta clase.
+
+Módulo `publishing`: medición completa en local. Con esta PR, 2099 de 2828 (74,2 %), frente a 2051 (72,5 %) con la PR X en `main`.
+
 ## Qué no entra
 
 - Imponer un umbral de PIT (`PIT_UMBRAL`): sigue sin imponerse (decisión 98).
