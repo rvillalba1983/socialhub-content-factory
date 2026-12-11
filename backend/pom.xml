@@ -29,7 +29,7 @@
     <mapstruct.version>1.6.3</mapstruct.version>
     <openapi-generator.version>7.28.0</openapi-generator.version>
     <!-- Binarios de PostgreSQL usados en desarrollo y pruebas (el instalador trae los suyos) -->
-    <postgres.binaries.version>18.6.0</postgres.binaries.version>
+    <postgres.binaries.version>19.0.0</postgres.binaries.version>
     <postgres.binaries.artifact>embedded-postgres-binaries-linux-amd64</postgres.binaries.artifact>
     <!-- FFmpeg incluido (bytedeco, variante GPL con H.264): el ejecutable del sistema en el que se compila -->
     <javacpp.version>1.5.14</javacpp.version>
