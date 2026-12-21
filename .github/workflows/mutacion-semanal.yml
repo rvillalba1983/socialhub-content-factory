@@ -108,7 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Sin merge-multiple: cada módulo en su carpeta para que los mutations.xml no se pisen
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         # Si ningún módulo llegó a subir informe no hay nada que bajar: el resumen sigue igualmente
         continue-on-error: true
         with:
