@@ -12,6 +12,9 @@ import java.io.UncheckedIOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -141,5 +144,23 @@ class FileSecretStoreTest {
         assertThat(Files.getPosixFilePermissions(secrets())).isEqualTo(PosixFilePermissions.fromString("rwx------"));
         assertThat(Files.getPosixFilePermissions(secrets().resolve("publora.key")))
                 .isEqualTo(PosixFilePermissions.fromString("rw-------"));
+    }
+
+    @Test
+    void onSystemsWithAccessListsOnlyTheOwnerCanUseTheFolderAndTheKey() throws IOException {
+        // En Windows (sin permisos POSIX): la carpeta y la clave solo se dejan al propietario
+        assumeTrue(!FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+        assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("acl"));
+        store().put("publora", "clave");
+
+        for (Path path : List.of(secrets(), secrets().resolve("publora.key"))) {
+            AclFileAttributeView view = Files.getFileAttributeView(path, AclFileAttributeView.class);
+            List<AclEntry> entries = view.getAcl();
+            assertThat(entries).as(path.toString()).isNotEmpty();
+            assertThat(entries).as(path.toString()).allSatisfy(entry -> {
+                assertThat(entry.type()).isEqualTo(AclEntryType.ALLOW);
+                assertThat(entry.principal()).isEqualTo(view.getOwner());
+            });
+        }
     }
 }
