@@ -2,7 +2,7 @@
 # Mutación (PIT) de una o varias clases del backend, con la tabla antes/después que va a docs/fase-16.md (decisión 126).
 # «Antes» = la clase tal como está en origin/main, con las pruebas de main (se mide en una copia aparte en /tmp/pit-base).
 # «Después» = tu rama tal como está ahora. Cada medición es una pasada completa de PIT
-# (el modo incremental de PIT es de pago, no se usa: decisión 140).
+# (el modo incremental de PIT necesita una dependencia nueva y está pendiente del OK de Raúl: decisión 140).
 #
 # Uso: bash scripts/entorno/pit-clase.sh 'com.socialhub.publishing.application.Clase1,com.socialhub.publishing.application.Clase2'
 #      bash scripts/entorno/pit-clase.sh --sin-antes 'com.socialhub...Clase'   (solo «después»; reutiliza el «antes» anterior)
@@ -11,7 +11,7 @@
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 export GIT_CONFIG_PARAMETERS="'safe.directory=$repo' 'safe.directory=/tmp/pit-base'"
 sin_antes=0
-if [ "$1" = "--sin-antes" ]; then sin_antes=1; shift; fi
+if [ "$1" = "--sin-antes" ]; then sin_antes=1; export PIT_SIN_ANTES=1; shift; fi
 clases="$1"
 if [ -z "$clases" ]; then echo "Falta la lista de clases (nombres completos separados por comas)"; exit 2; fi
 # El * recoge las clases internas (PIT no admite $ en el patrón); la tabla solo muestra las clases pedidas
@@ -31,6 +31,7 @@ mide() { # $1 = carpeta del repositorio, $2 = informe de salida
 if [ $sin_antes = 0 ]; then
   base=/tmp/pit-base
   git -C "$repo" fetch -q origin main || { echo "No pude actualizar origin/main"; exit 1; }
+  git -C "$repo" worktree prune
   if [ -d "$base/.git" ] || [ -f "$base/.git" ]; then
     git -C "$base" checkout -q --detach origin/main || exit 1
   else
@@ -72,6 +73,12 @@ def leer(path):
 
 antes, _ = leer("/tmp/pit-antes.xml")
 despues, vivos = leer("/tmp/pit-despues.xml")
+faltan = sorted(PEDIDAS - set(despues))
+if faltan:
+    print("\nNo salió ninguna mutación de: " + ", ".join(faltan) + " (¿nombre mal escrito, adaptador web/persistencia excluido o clase sin mutantes?)")
+    raise SystemExit(1)
+if os.environ.get("PIT_SIN_ANTES") == "1" and PEDIDAS - set(antes):
+    print("\nAviso: el «antes» guardado no incluye " + ", ".join(sorted(PEDIDAS - set(antes))) + ": puede ser de otras clases.")
 print()
 print("| Clase | Antes | Después |")
 print("|---|---|---|")

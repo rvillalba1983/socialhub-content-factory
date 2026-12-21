@@ -49,14 +49,21 @@ jobs:
           classes=${classes#,}
           echo "classes=$classes" >> "$GITHUB_OUTPUT"
           echo "Clases a mutar: ${classes:-ninguna}"
-          if [ -z "$classes" ]; then echo "Esta PR no cambia clases de producción: no hay nada que mutar." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -z "$classes" ]; then echo "Esta PR no cambia clases de producción que se muten (los adaptadores web y de persistencia no entran): no hay nada que mutar." >> "$GITHUB_STEP_SUMMARY"; fi
           # Sin clases de producción pero con pruebas cambiadas (una PR solo de pruebas): se ejecutan esas pruebas en Linux,
           # porque el trabajo de Windows no corre en las PR que solo tocan pruebas (decisión 140)
           tests=""
           if [ -z "$classes" ]; then
-            tfiles=$(git diff --name-only --diff-filter=AM "$base" HEAD -- 'backend/src/test/java/**/*Test.java' || true)
-            for f in $tfiles; do t=${f##*/}; tests="$tests,${t%.java}"; done
-            tests=${tests#,}
+            tfiles=$(git diff --name-only --diff-filter=AMR "$base" HEAD -- 'backend/src/test/java/**/*.java' || true)
+            for f in $tfiles; do
+              t=${f##*/}; t=${t%.java}
+              case "$t" in
+                *Test) tests="$tests,$t" ;;
+                *) tests="ALL" ; break ;;   # clase de apoyo (EngineHarness, SharedFfmpeg…): se ejecuta todo
+              esac
+            done
+            # La prueba que vigila el perfil de PIT corre siempre que cambian pruebas (decisión 112)
+            if [ -n "$tests" ] && [ "$tests" != "ALL" ]; then tests="${tests#,},PitUnitProfileGuardTest"; fi
           fi
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
           echo "Pruebas cambiadas a ejecutar: ${tests:-ninguna}"
@@ -76,7 +83,9 @@ jobs:
             -Dpit.targetClasses='${{ steps.clases.outputs.classes }}' -Dpit.threshold=${{ vars.PIT_UMBRAL || 0 }}
       - name: Pruebas cambiadas (PR solo de pruebas)
         if: steps.clases.outputs.classes == '' && steps.clases.outputs.tests != ''
-        run: mvn -B verify -Dtest='${{ steps.clases.outputs.tests }}' -Dsurefire.failIfNoSpecifiedTests=false
+        run: |
+          if [ '${{ steps.clases.outputs.tests }}' = 'ALL' ]; then mvn -B verify
+          else mvn -B verify -Dtest='${{ steps.clases.outputs.tests }}' -Dsurefire.failIfNoSpecifiedTests=false; fi
       - name: Resumen por módulo
         if: always() && steps.clases.outputs.classes != ''
         run: python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml

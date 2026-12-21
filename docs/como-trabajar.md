@@ -47,12 +47,12 @@ Reglas:
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `backend.yml` | Cada PR con cambios en `backend/` | Pruebas en Windows (donde se usa SocialHub) y arranque real del jar. Si falla una prueba, anota la prueba y su error (se leen con `scripts/estado-pr.sh`) |
+| `backend.yml` | PR con cambios en `backend/` que no sean solo pruebas (`src/test/java`), y cada push a `main` | Pruebas en Windows (donde se usa SocialHub) y arranque real del jar. Si falla una prueba, anota la prueba y su error (se leen con `scripts/estado-pr.sh`) |
 | `frontend.yml` | Cada PR con cambios en `frontend/` o `contracts/` | Tipos de la API frente al contrato, pruebas y compilación |
 | `e2e.yml` | Cada PR con cambios en `e2e/`, `frontend/`, `backend/` o `contracts/` | Recorridos con navegador real (Playwright) sobre SocialHub arrancado de verdad, en Linux. Si falla, capturas y trazas como artefacto |
 | `mapa-codigo.yml` | Cada PR | Mapa 3D del código, enlazado en un comentario de la PR |
 | `diagramas.yml` | PR que cambia un `.d2` | Genera los SVG con D2 y los sube a la rama: no hace falta instalar D2 |
-| `mutacion.yml` | Cada PR con cambios en `backend/src` | PIT (pruebas de mutación) solo sobre las clases cambiadas, en Linux; informe HTML como artefacto. Informativo hasta que Raúl apruebe el umbral (variable `PIT_UMBRAL`) |
+| `mutacion.yml` | Cada PR con cambios en `backend/src` | PIT (pruebas de mutación) solo sobre las clases cambiadas (sin adaptadores web ni de persistencia), en Linux; si la PR solo cambia pruebas, ejecuta esas pruebas; informe HTML como artefacto. Informativo hasta que Raúl apruebe el umbral (variable `PIT_UMBRAL`) |
 | `mutacion-semanal.yml` | Lunes 03:00 UTC o a mano | PIT sobre todo el backend; informe como artefacto, sin bloquear |
 | `instaladores.yml` | A mano, o PR que lo cambia | `.msi` (y `.dmg` si se pide), instalado y probado en Windows |
 

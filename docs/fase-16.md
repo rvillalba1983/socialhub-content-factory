@@ -623,9 +623,9 @@ Lo que sigue abierto en `publishing` (por revisar si son equivalentes): `Citatio
 
 Sin código de producción ni cambios para el usuario; no sube el PIT de ninguna clase. Lo que cambia:
 
-- `mutacion.yml` ya no muta `adapter/in/web` ni `adapter/out/persistence` (decisión 136), y en una PR que solo cambia pruebas ejecuta esas pruebas en Linux.
+- `mutacion.yml` ya no muta `adapter/in/web` ni `adapter/out/persistence` (decisión 136), y en una PR que solo cambia pruebas ejecuta esas pruebas y `PitUnitProfileGuardTest` en Linux (todo `verify` si cambia una clase de apoyo).
 - `backend.yml`: Windows no corre en las PR que solo tocan pruebas (sigue corriendo en las que cambian algo más y al llegar a `main`).
 - `dependabot.yml`: `open-pull-requests-limit: 0` en cada ecosistema (pausa hasta el final de la fase; las de seguridad siguen).
 - `scripts/entorno/pit-clase.sh`: tabla antes/después y supervivientes por clase. Comprobado con `PublerCapacity`: 18/19 antes y después, L59 vivo, 3 min 30 s.
-- **No hecho: PIT incremental** (`withHistory`). Falla con «no history plugin has been installed»: es una función del plugin de pago de Arcmutate. No se usa (solo herramientas gratuitas).
+- **Pendiente de OK de Raúl: PIT incremental** (`withHistory`): necesita el plugin gratuito `org.pitest:pitest-history-plugin:0.0.1`, una dependencia nueva (decisión 140). No añadido.
 - De aquí en adelante, en esta fase, una fila por clase en las tablas y prosa solo para equivalentes y decisiones.
