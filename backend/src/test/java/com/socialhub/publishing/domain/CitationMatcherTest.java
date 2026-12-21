@@ -45,4 +45,17 @@ class CitationMatcherTest {
         assertThat(CitationMatcher.lineOf(text, "se abre como una")).isEqualTo(2);
         assertThat(CitationMatcher.lineOf(text, "no está")).isZero();
     }
+
+    @Test
+    void aCitationRepeatedOnEveryLineIsLocatedOnTheLastLineOfItsFirstWindow() {
+        // La ventana es de 12 líneas: si la cita cabe entera desde la línea 1 hasta la 12, empieza en la 12 (no en la 13)
+        String text = String.join("\n", java.util.Collections.nCopies(20, "la misma frase"));
+        assertThat(CitationMatcher.lineOf(text, "la misma frase")).isEqualTo(12);
+    }
+
+    @Test
+    void aCitationRepeatedOnTheLastLinesIsLocatedOnTheLastOne() {
+        String text = String.join("\n", java.util.Collections.nCopies(5, "la misma frase"));
+        assertThat(CitationMatcher.lineOf(text, "la misma frase")).isEqualTo(5);
+    }
 }

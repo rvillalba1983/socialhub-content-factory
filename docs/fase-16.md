@@ -629,3 +629,24 @@ Sin código de producción ni cambios para el usuario; no sube el PIT de ninguna
 - `scripts/entorno/pit-clase.sh`: tabla antes/después y supervivientes por clase. Comprobado con `PublerCapacity`: 18/19 antes y después, L59 vivo, 3 min 30 s.
 - **PIT incremental** (OK de Raúl, PR AM): plugin `pitest-history-plugin:0.0.1` en el perfil `pit-unitarias`; historial local en `target/pit-history/`. Ahorro pequeño en clases pequeñas (96 s → 91 s con `PublerCapacity`).
 - De aquí en adelante, en esta fase, una fila por clase en las tablas y prosa solo para equivalentes y decisiones.
+
+## Bloque 2 · PR AN (segundo grupo de clases pequeñas, y arreglo de la mutación con varias clases)
+
+Medido con `scripts/entorno/pit-clase.sh`:
+
+| Clase | Antes | Después |
+|---|---|---|
+| `PublerCapacity` | 18/19 | 19/19 |
+| `CitationMatcher` | 27/33 | 30/33 |
+| `DuplicateDetector` | 16/18 | 18/18 |
+| `TextLinks` | 21/23 | 22/23 |
+| **Total** | 82/93 | 89/93 |
+
+Pruebas nuevas: `PublerCapacityTest` (5; solo cuentan las marcas de la cuenta y las canceladas que siguen en Publer), una en `TextLinksTest` (enlace de 8 y de 9 caracteres), dos en `CitationMatcherTest` (ventana de 12 líneas) y una en `DuplicateDetectorTest` (orden de grupos de distinto motivo).
+
+Equivalentes que no se persiguen: `CitationMatcher` L55 (`i < lines.length`: con `<=` la ventana vacía no contiene la cita) y L61 (límites de `lines.length`: ídem), `TextLinks` L20 (`return links` con `text == null` ya es una lista vacía).
+
+Revisados sin medir (análisis del código; son equivalentes, no se les añade prueba): `PublicationFile` L51 (`dot < sep` nunca es igual), `PublerCancelHandler` L61, `QualityReviewHandler` L74 y `WeeklyProposalsHandler` L204/L206 (`substring` de la longitud exacta da lo mismo), `CitationChecks` L131 (con el NUL en la posición 0, `Path.of` lanza lo mismo que se captura después), `PublicationCitations` L32, `PublicationInsights` L125 e `InstagramRoute` L453 (devuelven una colección vacía en ambos casos) y `PromotionMetricsReport` L55 (el `EnumMap` ya sale ordenado).
+
+**Hallazgo en la mutación de las PR:** con `-Dpit.targetClasses='A*,B*'` (varias clases, como las calcula `mutacion.yml`), el `<param>` único del `pom.xml` lo tomaba por un solo patrón y PIT decía «No mutations found» y salía en verde: la comprobación de mutación de una PR con dos o más clases cambiadas no medía nada. Con una sola clase sí funcionaba. Se arregla en el `pom.xml` (`<targetClasses>${pit.targetClasses}</targetClasses>`); `pit-clase.sh` aplica el mismo arreglo a la copia de `main` mientras esta PR no esté mergeada.
+

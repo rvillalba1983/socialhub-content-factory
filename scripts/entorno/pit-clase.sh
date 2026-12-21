@@ -33,10 +33,18 @@ if [ $sin_antes = 0 ]; then
   git -C "$repo" fetch -q origin main || { echo "No pude actualizar origin/main"; exit 1; }
   git -C "$repo" worktree prune
   if [ -d "$base/.git" ] || [ -f "$base/.git" ]; then
-    git -C "$base" checkout -q --detach origin/main || exit 1
+    git -C "$base" checkout -q -f --detach origin/main || exit 1
   else
     git -C "$repo" worktree add -q --detach "$base" origin/main || exit 1
   fi
+  # Mientras origin/main tenga el <param> único de targetClasses, una lista de varias clases no encuentra ninguna: se corrige en la copia
+  python3 -I - "$base/backend/pom.xml" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+old = "<targetClasses>\n            <param>${pit.targetClasses}</param>\n          </targetClasses>"
+open(p, "w", encoding="utf-8").write(s.replace(old, "<targetClasses>${pit.targetClasses}</targetClasses>"))
+PY
   chown -R claude "$base" 2>/dev/null
   echo "Midiendo «antes» (origin/main $(git -C "$base" rev-parse --short HEAD))..."
   mide "$base" /tmp/pit-antes.xml || { echo "PIT falló en «antes»; mira /tmp/pit-clase-salida.txt"; exit 1; }

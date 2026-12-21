@@ -406,9 +406,9 @@
           </dependency>
         </dependencies>
         <configuration>
-          <targetClasses>
-            <param>${pit.targetClasses}</param>
-          </targetClasses>
+          <!-- Una lista separada por comas (varias clases): como un único <param>, PIT la tomaba por un solo patrón y no
+               encontraba ninguna clase («No mutations found») -->
+          <targetClasses>${pit.targetClasses}</targetClasses>
           <targetTests>
             <param>com.socialhub.*</param>
           </targetTests>
