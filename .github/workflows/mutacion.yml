@@ -3,6 +3,7 @@ name: Mutación
 # Pruebas de mutación (PIT) solo sobre las clases que cambia la PR respecto a main.
 # Mide si las pruebas detectan cambios en el código (calidad, no cobertura). Informativo: el umbral (75 %) NO se impone hasta que Raúl lo apruebe.
 # Para activarlo: variable del repositorio PIT_UMBRAL = 75 (Settings > Secrets and variables > Actions > Variables).
+# Si la PR solo cambia pruebas (sin código de producción), este trabajo ejecuta esas pruebas en Linux (decisión 140).
 # Va en Linux: PostgreSQL incluido arranca sin root en el runner (ver docs/decisiones.md).
 
 on:
@@ -35,9 +36,11 @@ jobs:
         shell: bash
         run: |
           base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
-          # Solo clases de producción añadidas o modificadas (la API generada no está en src/)
+          # Solo clases de producción añadidas o modificadas (la API generada no está en src/). Los adaptadores web y de
+          # persistencia no entran: solo los prueban las pruebas con Spring, que PIT no ejecuta (decisión 136).
           files=$(git diff --name-only --diff-filter=AM "$base" HEAD -- 'backend/src/main/java/**/*.java' \
-                  | grep -v 'package-info.java' | grep -v '/SocialHubApplication.java' | grep -v 'MapperImpl' || true)
+                  | grep -v 'package-info.java' | grep -v '/SocialHubApplication.java' | grep -v 'MapperImpl' \
+                  | grep -v '/adapter/in/web/' | grep -v '/adapter/out/persistence/' || true)
           classes=""
           for f in $files; do
             fqn=${f#backend/src/main/java/}; fqn=${fqn%.java}; fqn=${fqn//\//.}
@@ -46,21 +49,43 @@ jobs:
           classes=${classes#,}
           echo "classes=$classes" >> "$GITHUB_OUTPUT"
           echo "Clases a mutar: ${classes:-ninguna}"
-          if [ -z "$classes" ]; then echo "Esta PR no cambia clases de producción: no hay nada que mutar." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -z "$classes" ]; then echo "Esta PR no cambia clases de producción que se muten (los adaptadores web y de persistencia no entran): no hay nada que mutar." >> "$GITHUB_STEP_SUMMARY"; fi
+          # Sin clases de producción pero con pruebas cambiadas (una PR solo de pruebas): se ejecutan esas pruebas en Linux,
+          # porque el trabajo de Windows no corre en las PR que solo tocan pruebas (decisión 140)
+          tests=""
+          if [ -z "$classes" ]; then
+            tfiles=$(git diff --name-only --diff-filter=AMR "$base" HEAD -- 'backend/src/test/java/**/*.java' || true)
+            for f in $tfiles; do
+              t=${f##*/}; t=${t%.java}
+              case "$t" in
+                *Test) tests="$tests,$t" ;;
+                *) tests="ALL" ; break ;;   # clase de apoyo (EngineHarness, SharedFfmpeg…): se ejecuta todo
+              esac
+            done
+            # La prueba que vigila el perfil de PIT corre siempre que cambian pruebas (decisión 112)
+            if [ -n "$tests" ] && [ "$tests" != "ALL" ]; then tests="${tests#,},PitUnitProfileGuardTest"; fi
+          fi
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "Pruebas cambiadas a ejecutar: ${tests:-ninguna}"
       - uses: actions/setup-java@v6
-        if: steps.clases.outputs.classes != ''
+        if: steps.clases.outputs.classes != '' || steps.clases.outputs.tests != ''
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
       - name: Bibliotecas del sistema para el FFmpeg incluido (Linux)
-        if: steps.clases.outputs.classes != ''
+        if: steps.clases.outputs.classes != '' || steps.clases.outputs.tests != ''
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libxcb1 libxcb-shm0 libasound2t64 libpulse0 libva2 libva-drm2
       - name: Mutación (umbral ${{ vars.PIT_UMBRAL || 0 }} %)
         if: steps.clases.outputs.classes != ''
         run: |
           mvn -B -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage \
             -Dpit.targetClasses='${{ steps.clases.outputs.classes }}' -Dpit.threshold=${{ vars.PIT_UMBRAL || 0 }}
+      - name: Pruebas cambiadas (PR solo de pruebas)
+        if: steps.clases.outputs.classes == '' && steps.clases.outputs.tests != ''
+        run: |
+          if [ '${{ steps.clases.outputs.tests }}' = 'ALL' ]; then mvn -B verify
+          else mvn -B verify -Dtest='${{ steps.clases.outputs.tests }}' -Dsurefire.failIfNoSpecifiedTests=false; fi
       - name: Resumen por módulo
         if: always() && steps.clases.outputs.classes != ''
         run: python3 ../.github/scripts/resumen-mutacion.py target/pit-reports/mutations.xml
