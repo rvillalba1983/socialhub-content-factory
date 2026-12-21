@@ -661,6 +661,11 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | `AiResultReader` | 0/103 | 103/103 |
 | `AiOrdersService` | 8/50 | 49/50 |
 | `AiDispatcher` | 19/70 | 69/70 |
+| `AiAutoRetry` | 0/9 | 9/9 |
+| `AiReportsService` | 0/17 | 17/17 |
+| `AiRoundsService` | 0/5 | 5/5 |
+| `AiSettingsService` | 0/13 | 13/13 |
+| `ClaudeActivityService` | 0/6 | 6/6 |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
 
