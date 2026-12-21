@@ -652,3 +652,13 @@ Revisados sin medir (análisis del código; son equivalentes, no se les añade p
 
 **Hallazgo en la mutación de las PR:** con `-Dpit.targetClasses='A*,B*'` (varias clases, como las calcula `mutacion.yml`), el `<param>` único del `pom.xml` lo tomaba por un solo patrón y PIT decía «No mutations found» y salía en verde: la comprobación de mutación de una PR con dos o más clases cambiadas no medía nada. Con una sola clase sí funcionaba. Se arregla en el `pom.xml` (`<targetClasses>${pit.targetClasses}</targetClasses>`); `pit-clase.sh` aplica el mismo arreglo a la copia de `main` mientras esta PR no esté mergeada.
 
+## Bloque 3 · `pieces` y `ai` (una PR para todo el bloque, decisión 137; en curso)
+
+Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pieces` 584/1401 (41,7 %) y `ai` 301/606 (49,7 %). Lo más bajo: `AiResultReader` 0/103, `WeeklySpecHandler` 0/106 (su prueba usa Spring), `PieceGenerator` 132/419 (su prueba principal está excluida), `FallbackBackground` 55/216, `AiOrdersService` 8/50, `AiDispatcher` 19/70, `Drawing` 22/62, `GeneratePiecesExecutor` 0/21, `PieceOrdersService` 0/20, `VideoAssembler` 0/18.
+
+| Clase | Antes | Después |
+|---|---|---|
+| `AiResultReader` | 0/103 | 103/103 |
+
+`AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
+
