@@ -2,7 +2,7 @@
 # Mutación (PIT) de una o varias clases del backend, con la tabla antes/después que va a docs/fase-16.md (decisión 126).
 # «Antes» = la clase tal como está en origin/main, con las pruebas de main (se mide en una copia aparte en /tmp/pit-base).
 # «Después» = tu rama tal como está ahora. Cada medición es una pasada completa de PIT
-# (el modo incremental de PIT necesita una dependencia nueva y está pendiente del OK de Raúl: decisión 140).
+# (PIT va incremental con el historial de backend/target/pit-history: decisión 140).
 #
 # Uso: bash scripts/entorno/pit-clase.sh 'com.socialhub.publishing.application.Clase1,com.socialhub.publishing.application.Clase2'
 #      bash scripts/entorno/pit-clase.sh --sin-antes 'com.socialhub...Clase'   (solo «después»; reutiliza el «antes» anterior)
