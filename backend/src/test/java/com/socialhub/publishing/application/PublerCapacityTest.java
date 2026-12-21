@@ -39,11 +39,16 @@ class PublerCapacityTest {
         var job = PublishJob.start(id, NOW, 1);
         job.trying(0, "Publer", NOW);
         job.scheduled("ext-" + id, null, NOW);
-        when(jobs.withStatus(any())).thenAnswer(inv -> allJobs);
         allJobs.add(job);
     }
 
     private final java.util.List<PublishJob> allJobs = new java.util.ArrayList<>();
+
+    @org.junit.jupiter.api.BeforeEach
+    void theRepositoryAnswersOnlyForTheStatusesAsked() {
+        when(jobs.withStatus(any())).thenAnswer(inv -> allJobs.stream()
+                .filter(j -> ((java.util.Collection<?>) inv.getArgument(0)).contains(j.getStatus())).toList());
+    }
 
     @Test
     void aPublicationOfABrandThatUsesTheAccountTakesASlot() {
@@ -72,7 +77,6 @@ class PublerCapacityTest {
         job.trying(0, "Publer", NOW);
         job.scheduled("ext-" + id, null, NOW);
         job.cancel("cancelada", NOW);
-        when(jobs.withStatus(any())).thenAnswer(inv -> allJobs);
         allJobs.add(job);
     }
 

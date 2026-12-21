@@ -112,7 +112,7 @@ class DuplicateDetectorTest {
     }
 
     @Test
-    void groupsComeOrderedByTheirFirstPublicationWhateverTheirReason() {
+    void groupsComeOrderedByTheIdOfTheirFirstPublicationWhateverTheirReason() {
         var groups = DuplicateDetector.find(List.of(
                 pub("y", "l1", Platform.INSTAGRAM, "Uno", "2026-11-25", "10:00", "x1", PublicationStatus.DRAFT),
                 pub("z", "l1", Platform.INSTAGRAM, "Uno", "2026-11-25", "11:00", "x2", PublicationStatus.DRAFT),

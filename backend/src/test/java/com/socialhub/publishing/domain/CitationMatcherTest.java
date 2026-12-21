@@ -48,6 +48,7 @@ class CitationMatcherTest {
 
     @Test
     void aCitationRepeatedOnEveryLineIsLocatedOnTheLastLineOfItsFirstWindow() {
+        // Comportamiento actual (no necesariamente el deseado): con repeticiones dentro de la ventana, se da la última
         // La ventana es de 12 líneas: si la cita cabe entera desde la línea 1 hasta la 12, empieza en la 12 (no en la 13)
         String text = String.join("\n", java.util.Collections.nCopies(20, "la misma frase"));
         assertThat(CitationMatcher.lineOf(text, "la misma frase")).isEqualTo(12);

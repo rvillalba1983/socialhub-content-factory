@@ -465,7 +465,6 @@
             </dependencies>
             <configuration>
               <!-- El historial solo vive en local (target/, que no se sube) -->
-              <withHistory>true</withHistory>
               <historyInputFile>${project.build.directory}/pit-history/history.bin</historyInputFile>
               <historyOutputFile>${project.build.directory}/pit-history/history.bin</historyOutputFile>
               <excludedTestClasses>
