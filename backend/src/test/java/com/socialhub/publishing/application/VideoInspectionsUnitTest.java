@@ -96,9 +96,12 @@ class VideoInspectionsUnitTest {
     @Test
     void aFileThatChangesSizeIsProbedAgain() throws Exception {
         Path file = video("a.mp4");
+        FileTime before = Files.getLastModifiedTime(file);
         inspections.inspect(file);
 
+        // Cambia el tamaño pero no la fecha: solo el tamaño distingue esta versión de la anterior
         Files.write(file, new byte[]{1, 2, 3, 4, 5});
+        Files.setLastModifiedTime(file, before);
         inspections.inspect(file);
 
         verify(ffmpeg, times(2)).probeVideo(any(), any());

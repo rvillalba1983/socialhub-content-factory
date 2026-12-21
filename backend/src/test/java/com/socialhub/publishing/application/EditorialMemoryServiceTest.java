@@ -294,6 +294,18 @@ class EditorialMemoryServiceTest {
     }
 
     @Test
+    void aMassCleanupRightBeforeDoesNotPushTheRealRejectionsOut() {
+        for (int i = 0; i < 25; i++) rejections.add(rejection("limpia-" + i, EditorialMemoryKind.PUBLICATION, "Limpieza antes de la prueba de cero", null));
+        for (int i = 0; i < 22; i++) rejections.add(rejection("real-" + i, EditorialMemoryKind.TEXT, "Nota " + i, null));
+
+        var sent = section("rejections");
+
+        assertThat(sent).hasSize(20);
+        assertThat(sent.getFirst().get("title")).isEqualTo("Rechazo real-0");
+        assertThat(sent.getLast().get("title")).isEqualTo("Rechazo real-19");
+    }
+
+    @Test
     void theCorrectionsTravelWithClaudesAndRaulsCaptionAndHashtags() {
         corrections.add(correction("antes", "después", "#a", "#b"));
 
