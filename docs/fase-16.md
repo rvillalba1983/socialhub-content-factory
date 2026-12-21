@@ -660,7 +660,10 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 |---|---|---|
 | `AiResultReader` | 0/103 | 103/103 |
 | `AiOrdersService` | 8/50 | 49/50 |
+| `AiDispatcher` | 19/70 | 69/70 |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
 
 `AiOrdersServiceUnitTest` (25 pruebas). Equivalente: L86 (`return false` que PIT «cambia» por `return false`). La prueba de la carpeta de resultados ilegible se salta si se ejecuta como administrador o sin permisos POSIX.
+
+`AiDispatcherUnitTest` (35 pruebas; archivos reales en una carpeta temporal). Equivalente: L167 (solo cambia el texto del registro).
