@@ -627,5 +627,5 @@ Sin código de producción ni cambios para el usuario; no sube el PIT de ninguna
 - `backend.yml`: Windows no corre en las PR que solo tocan pruebas (sigue corriendo en las que cambian algo más y al llegar a `main`).
 - `dependabot.yml`: `open-pull-requests-limit: 0` en cada ecosistema (pausa hasta el final de la fase; las de seguridad siguen).
 - `scripts/entorno/pit-clase.sh`: tabla antes/después y supervivientes por clase. Comprobado con `PublerCapacity`: 18/19 antes y después, L59 vivo, 3 min 30 s.
-- **Pendiente de OK de Raúl: PIT incremental** (`withHistory`): necesita el plugin gratuito `org.pitest:pitest-history-plugin:0.0.1`, una dependencia nueva (decisión 140). No añadido.
+- **PIT incremental** (OK de Raúl, PR AM): plugin `pitest-history-plugin:0.0.1` en el perfil `pit-unitarias`; historial local en `target/pit-history/`. Ahorro pequeño en clases pequeñas (96 s → 91 s con `PublerCapacity`).
 - De aquí en adelante, en esta fase, una fila por clase en las tablas y prosa solo para equivalentes y decisiones.

@@ -455,7 +455,19 @@
           <plugin>
             <groupId>org.pitest</groupId>
             <artifactId>pitest-maven</artifactId>
+            <dependencies>
+              <!-- Mutación incremental (decisión 140, OK de Raúl 21 dic): plugin gratuito de PIT (Apache 2.0) -->
+              <dependency>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-history-plugin</artifactId>
+                <version>0.0.1</version>
+              </dependency>
+            </dependencies>
             <configuration>
+              <!-- El historial solo vive en local (target/, que no se sube) -->
+              <withHistory>true</withHistory>
+              <historyInputFile>${project.build.directory}/pit-history/history.bin</historyInputFile>
+              <historyOutputFile>${project.build.directory}/pit-history/history.bin</historyOutputFile>
               <excludedTestClasses>
               <param>*.StartUpTest</param>
               <param>*.AiAutoRetryTest</param>
