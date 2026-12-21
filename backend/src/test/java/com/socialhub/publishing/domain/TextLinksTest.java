@@ -19,4 +19,11 @@ class TextLinksTest {
         assertThat(TextLinks.https("HTTPS://x.es")).isTrue();
         assertThat(TextLinks.https("http://x.es")).isFalse();
     }
+
+    @Test
+    void aLinkNeedsMoreThanEightCharacters() {
+        // «http://a» tiene justo 8 caracteres: no cuenta; «https://a» tiene 9: sí
+        assertThat(TextLinks.find("ver http://a ahora")).isEmpty();
+        assertThat(TextLinks.find("ver https://a ahora")).containsExactly("https://a");
+    }
 }
