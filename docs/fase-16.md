@@ -659,6 +659,8 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | Clase | Antes | Después |
 |---|---|---|
 | `AiResultReader` | 0/103 | 103/103 |
+| `AiOrdersService` | 8/50 | 49/50 |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
 
+`AiOrdersServiceUnitTest` (25 pruebas). Equivalente: L86 (`return false` que PIT «cambia» por `return false`). La prueba de la carpeta de resultados ilegible se salta si se ejecuta como administrador o sin permisos POSIX.
