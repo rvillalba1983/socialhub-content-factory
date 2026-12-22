@@ -66,6 +66,7 @@ class CaptionsHandler implements AiTypeHandler {
         JsonNode items = outputs.path("publications");
         if (!items.isArray() || items.isEmpty()) throw new IllegalArgumentException("Faltan los textos («outputs.publications»)");
         Set<String> asked = new HashSet<>(job.inputs());
+        Set<String> seen = new HashSet<>();
         List<PublishingService.Texts> texts = new ArrayList<>();
         Map<String, List<PublicationCitations.Declared>> cited = citationsOf(items, result);
         for (JsonNode item : items) {
@@ -73,6 +74,7 @@ class CaptionsHandler implements AiTypeHandler {
             String caption = item.path("caption").asString("").strip();
             String hashtags = item.path("hashtags").asString("").strip();
             if (!asked.contains(id)) throw new IllegalArgumentException("Texto para una publicación que no se pidió: «" + id + "»");
+            if (!seen.add(id)) throw new IllegalArgumentException("Id repetido en el encargo de textos: «" + id + "»");
             if (caption.isEmpty()) throw new IllegalArgumentException("Falta el texto de «" + id + "»");
             if (caption.length() > MAX_CAPTION) throw new IllegalArgumentException("El texto de «" + id + "» pasa de 2.200 caracteres");
             if (hashtags.length() > MAX_HASHTAGS) throw new IllegalArgumentException("Los hashtags de «" + id + "» son demasiado largos");

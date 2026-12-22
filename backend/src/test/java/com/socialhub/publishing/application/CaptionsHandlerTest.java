@@ -91,6 +91,16 @@ class CaptionsHandlerTest {
     }
 
     @Test
+    void aRepeatedIdIsRejectedBeforeSavingAnythingAndNamesTheId() {
+        aDraft("a");
+        aDraft("b");
+        JsonNode outputs = read("{\"publications\":[{\"id\":\"a\",\"caption\":\"uno\"},{\"id\":\"b\",\"caption\":\"dos\"},{\"id\":\"a\",\"caption\":\"tres\"}]}");
+        assertThatThrownBy(() -> handler.apply(job("a", "b"), outputs, read("{}")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Id repetido en el encargo de textos: «a»");
+        verify(service, never()).applyTexts(any(), anyList(), anyBoolean());
+    }
+
+    @Test
     void theDueDateIsTheEarliestScheduledTextOfTheInputsOrNone() {
         Instant due = Instant.parse("2026-12-09T18:00:00Z");
         when(queries.earliestScheduled(List.of("p1"))).thenReturn(Optional.of(due));
