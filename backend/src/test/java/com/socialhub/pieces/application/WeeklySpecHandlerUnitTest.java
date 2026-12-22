@@ -218,6 +218,9 @@ class WeeklySpecHandlerUnitTest {
         assertThat(handler.autoOrderBatch("promo", NOW)).containsExactly("a", "b", "c");
         covering(new Covering(task("f", List.of()), Cover.FAILED, NOW, null));
         assertThat(handler.autoOrderBatch("promo", NOW)).containsExactly("a", "b", "c");
+        // un lote con una fecha mezclada (encargo antiguo completado) sigue siendo el mismo lote
+        covering(new Covering(task("f", List.of("a", "b", "c", "2026-12-01")), Cover.FAILED, NOW, null));
+        assertThat(handler.autoOrderBatch("promo", NOW)).isEmpty();
     }
 
     @Test
@@ -398,6 +401,8 @@ class WeeklySpecHandlerUnitTest {
         validSpec();
         AiJob late = new AiJob("j", AiRequestType.WEEKLY_SPEC, "promo", "b", "T", "G", List.of("a"), Instant.parse("2026-11-30T23:30:00Z"));
         assertThat(handler.apply(late, parse("{\"spec\":{\"piezas\":[]}}"), parse("{}"))).contains("spec-2026-12-01.json");
+        AiJob older = new AiJob("j", AiRequestType.WEEKLY_SPEC, "promo", "b", "T", "G", List.of("a"), Instant.parse("2026-11-28T12:00:00Z"));
+        assertThat(handler.apply(older, parse("{\"spec\":{\"piezas\":[]}}"), parse("{}"))).contains("spec-2026-11-28.json");
         AiJob unknown = new AiJob("j", AiRequestType.WEEKLY_SPEC, "promo", "b", "T", "G", List.of("a"), Instant.EPOCH);
         assertThat(handler.apply(unknown, parse("{\"spec\":{\"piezas\":[]}}"), parse("{}"))).contains("spec-2026-12-01_2.json");
     }

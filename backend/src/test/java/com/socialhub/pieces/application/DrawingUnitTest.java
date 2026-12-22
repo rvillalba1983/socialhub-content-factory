@@ -107,6 +107,16 @@ class DrawingUnitTest {
     }
 
     @Test
+    void scalingDownStripesByHalvesKeepsTheirAverageInsteadOfLosingThem() {
+        BufferedImage stripes = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) stripes.setRGB(x, y, (x / 4) % 2 == 0 ? 0xFFFFFF : 0x000000);
+        BufferedImage small = Drawing.scale(stripes, 8, 8);
+        int grey = 0;
+        for (int x = 0; x < 8; x++) grey += (small.getRGB(x, 4) >> 8) & 0xFF;
+        assertThat(grey / 8).isBetween(40, 215);
+    }
+
+    @Test
     void aCopyHasTheSamePixelsButIsAnotherImage() {
         BufferedImage original = solid(3, 3, BufferedImage.TYPE_INT_RGB, 0x00FF00);
         BufferedImage copy = Drawing.copy(original);

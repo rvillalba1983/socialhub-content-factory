@@ -78,6 +78,12 @@ class FallbackBackgroundUnitTest {
     }
 
     @Test
+    void thePanelOfAYellowAndOfAWhiteBrandIsThisExactColour() {
+        assertThat(FallbackBackground.readablePanel(new Color(255, 255, 0))).isEqualTo(new Color(87, 87, 0));
+        assertThat(FallbackBackground.readablePanel(new Color(255, 255, 255))).isEqualTo(new Color(107, 75, 75));
+    }
+
+    @Test
     void aDarkBrandColourKeepsItsHueInThePanelAndABrightOneIsDarkened() {
         Color dark = new Color(60, 10, 10);
         Color panel = FallbackBackground.readablePanel(dark);

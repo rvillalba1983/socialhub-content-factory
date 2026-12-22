@@ -55,4 +55,14 @@ class ClaudeActivityServiceUnitTest {
         when(requests.anyOfTypes(anyCollection())).thenReturn(false);
         assertThat(activity.everSent(true)).isFalse();
     }
+
+    @Test
+    void anyWaitingLooksOnlyAtOrdersOfThatPlace() {
+        var pc = new com.socialhub.ai.AiSentOrders.Sent("p", AiRequestType.PUBLER_SCHEDULE, Instant.EPOCH, true, true);
+        var cloud = new com.socialhub.ai.AiSentOrders.Sent("p", AiRequestType.CAPTIONS, Instant.EPOCH, false, true);
+        assertThat(com.socialhub.ai.ClaudeActivity.anyWaiting(java.util.List.of(pc), true)).isTrue();
+        assertThat(com.socialhub.ai.ClaudeActivity.anyWaiting(java.util.List.of(pc), false)).isFalse();
+        assertThat(com.socialhub.ai.ClaudeActivity.anyWaiting(java.util.List.of(cloud), false)).isTrue();
+        assertThat(com.socialhub.ai.ClaudeActivity.anyWaiting(java.util.List.of(), true)).isFalse();
+    }
 }

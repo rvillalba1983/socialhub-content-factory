@@ -112,6 +112,7 @@ class VideoAssemblerUnitTest {
 
     @Test
     void aSceneWithALineBreakInItsPathIsRejectedBeforeRunning() {
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name").toLowerCase().contains("win"), "Windows no admite saltos de línea en una ruta");
         Path bad = Path.of("/tmp/a\nb.mp4");
         assertThatThrownBy(() -> assembler.concat(List.of(bad), dir.resolve("out.mp4")))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tiene un salto de línea")
@@ -198,6 +199,7 @@ class VideoAssemblerUnitTest {
 
     @Test
     void aLineBreakRightAtTheStartOfARelativePathIsAlsoRejected() {
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name").toLowerCase().contains("win"), "Windows no admite saltos de línea en una ruta");
         assertThatThrownBy(() -> assembler.concat(List.of(Path.of("\nescena.mp4")), dir.resolve("out.mp4")))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> assembler.concat(List.of(Path.of("\rescena.mp4")), dir.resolve("out.mp4")))
