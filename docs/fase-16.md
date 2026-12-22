@@ -685,6 +685,7 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | `PieceFiles` | 13/24 | 21/24 (L84/L85 de `canonical`, equivalentes como en `GeneratePiecesExecutor`) |
 | `Drawing` | 22/62 | 50/62 (4 `dispose` de recursos y 8 del bucle de mitades de `scale`, que solo cambia la calidad del reescalado: equivalentes) |
 | `VideoAssembler` | 0/18 | 18/18 |
+| `TextFitter` | 49/67 | 61/67 (L54 `>=` del bucle de tamaños: el reparto de emergencia da el mismo resultado; L56 y L59 aritmética que ya cubre la otra comprobación de altura; L134 `nonBlankCount`: solo adelanta una salida temprana. Equivalentes) |
 | `SecureXml` | 4/15 | 5/15 (los 10 que quedan quitan una defensa que ya cubre `disallow-doctype-decl`, o la codificación de una cadena: equivalentes) |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
