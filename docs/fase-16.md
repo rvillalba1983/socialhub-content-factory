@@ -652,7 +652,9 @@ Revisados sin medir (análisis del código; son equivalentes, no se les añade p
 
 **Hallazgo en la mutación de las PR:** con `-Dpit.targetClasses='A*,B*'` (varias clases, como las calcula `mutacion.yml`), el `<param>` único del `pom.xml` lo tomaba por un solo patrón y PIT decía «No mutations found» y salía en verde: la comprobación de mutación de una PR con dos o más clases cambiadas no medía nada. Con una sola clase sí funcionaba. Se arregla en el `pom.xml` (`<targetClasses>${pit.targetClasses}</targetClasses>`); `pit-clase.sh` aplica el mismo arreglo a la copia de `main` mientras esta PR no esté mergeada.
 
-## Bloque 3 · `pieces` y `ai` (una PR para todo el bloque, decisión 137; en curso)
+## Bloque 3 · `pieces` y `ai` (una PR para todo el bloque, decisión 137)
+
+**Resultado (22 dic, módulos completos):** `ai` 588/606 (97,0 %, antes 49,7 %); `pieces` 938/1401 (67,0 %, antes 41,7 %). Pendiente para un bloque 3b: `PieceGenerator` (132/419; `PieceGeneratorTest` usa FFmpeg real y está excluida: se necesita una unitaria con `FfmpegService` simulado), `SvgTemplateRenderer` (165/218), `BatikSvgRasterizer` (57/81), `GenerationSetups` (0/5) y los supervivientes de `AiAutoOrders`, `ClaudePasses`, `AiStandingRules` y `ClaudeActivity` (analizados como equivalentes o de borde).
 
 Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pieces` 584/1401 (41,7 %) y `ai` 301/606 (49,7 %). Lo más bajo: `AiResultReader` 0/103, `WeeklySpecHandler` 0/106 (su prueba usa Spring), `PieceGenerator` 132/419 (su prueba principal está excluida), `FallbackBackground` 55/216, `AiOrdersService` 8/50, `AiDispatcher` 19/70, `Drawing` 22/62, `GeneratePiecesExecutor` 0/21, `PieceOrdersService` 0/20, `VideoAssembler` 0/18.
 
