@@ -681,6 +681,8 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | `TemplateChecksService` | 0/7 | 7/7 |
 | `MissingMaterialService` | 0/7 | 7/7 |
 | `GeneratePiecesExecutor` | 0/21 | 18/21 (L99/L100 de `canonical`: la ruta absoluta siempre llega a una raíz que existe; equivalentes) |
+| `PieceOrdersService` | 0/20 | 20/20 |
+| `PieceFiles` | 13/24 | 21/24 (L84/L85 de `canonical`, equivalentes como en `GeneratePiecesExecutor`) |
 | `SecureXml` | 4/15 | 5/15 (los 10 que quedan quitan una defensa que ya cubre `disallow-doctype-decl`, o la codificación de una cadena: equivalentes) |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
