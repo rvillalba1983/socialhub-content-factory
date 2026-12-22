@@ -717,3 +717,14 @@ Una PR, solo pruebas. `PieceGeneratorUnitTest` usa un FFmpeg simulado (apunta ca
 `PieceGenerator` sigue en 45 %: quedan 74 mutantes sin cobertura, 55 de ellos en el camino de **escenas** (`scenes`, `checkScenes`, `sceneImage`, `resolveScene`), solo lo cubren `PieceScenesTest` y compañeras, excluidas de PIT por usar FFmpeg real. Quedan además 158 supervivientes, sobre todo en `reel` (51: los argumentos de FFmpeg que no comprueba la prueba), `carousel` (25), `clip` (15) y `validate` (12). Pendiente para otro bloque: pruebas con FFmpeg simulado de las escenas y de los argumentos exactos de `reel` y `clip`. La medición de esta clase tarda más de 25 min, que es el límite de `pit-clase.sh`: se midió lanzando Maven directamente con 55 min de margen (cada mutante ejecuta dibujo Java2D y escritura de JPEG).
 
 Pendiente de este bloque, no hecho: `SvgTemplateRenderer` (165/218), `BatikSvgRasterizer` (57/81), `BundledFonts`, `BrandMaterial` y los supervivientes de `ai`.
+
+## Bloque 3c · `SvgTemplateRenderer` y `BatikSvgRasterizer` (22 dic)
+
+Solo pruebas. `SvgTemplateRendererBoundariesUnitTest` fija los límites exactos de la revisión de plantillas (viewBox, caja dentro del lienzo, rangos de los atributos, tamaño mínimo por defecto, 40 campos, 64 KB, tolerancia de proporción, avisos de textos sobrantes). `BatikSvgRasterizerUnitTest` fija el validador (profundidad, número de elementos, espacios de nombres, atributos y valores no permitidos, `href`), el límite de píxeles y los píxeles pintados (opaco y transparente).
+
+| Clase | Antes | Después |
+|---|---|---|
+| `SvgTemplateRenderer` | 165/218 | 194/218 |
+| `BatikSvgRasterizer` | 57/81 | 72/81 |
+
+Mutantes que quedan y que se anotan como equivalentes o sin efecto observable: las pistas de calidad de dibujo (`setRenderingHint`), `Graphics2D.dispose`, las pistas de transcodificación de Batik (tamaño y fondo, que `drawImage` y el tamaño final ya fijan), los límites `<=`/`<` de tamaño cero (el pintado falla igual y devuelve vacío) y el reparto de `translate` en `paint` (L117) y `draw` (L156-L202), que solo cambia píxeles de posición fina. Pendiente: `BundledFonts` (20/25), `BrandMaterial` (27/31), las escenas de `PieceGenerator` y los supervivientes de `ai`.
