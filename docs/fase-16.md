@@ -717,3 +717,17 @@ Una PR, solo pruebas. `PieceGeneratorUnitTest` usa un FFmpeg simulado (apunta ca
 `PieceGenerator` sigue en 45 %: quedan 74 mutantes sin cobertura, 55 de ellos en el camino de **escenas** (`scenes`, `checkScenes`, `sceneImage`, `resolveScene`), solo lo cubren `PieceScenesTest` y compañeras, excluidas de PIT por usar FFmpeg real. Quedan además 158 supervivientes, sobre todo en `reel` (51: los argumentos de FFmpeg que no comprueba la prueba), `carousel` (25), `clip` (15) y `validate` (12). Pendiente para otro bloque: pruebas con FFmpeg simulado de las escenas y de los argumentos exactos de `reel` y `clip`. La medición de esta clase tarda más de 25 min, que es el límite de `pit-clase.sh`: se midió lanzando Maven directamente con 55 min de margen (cada mutante ejecuta dibujo Java2D y escritura de JPEG).
 
 Pendiente de este bloque, no hecho: `SvgTemplateRenderer` (165/218), `BatikSvgRasterizer` (57/81), `BundledFonts`, `BrandMaterial` y los supervivientes de `ai`.
+
+## Bloque 3c · `SvgTemplateRenderer` y `BatikSvgRasterizer` (22 dic)
+
+Solo pruebas. `SvgTemplateRendererBoundariesUnitTest` fija los límites exactos de la revisión de plantillas (viewBox, caja dentro del lienzo, rangos de los atributos, tamaño mínimo por defecto, 40 campos, 64 KB, tolerancia de proporción, avisos de textos sobrantes). `BatikSvgRasterizerUnitTest` fija el validador (profundidad, número de elementos, espacios de nombres, atributos y valores no permitidos, `href`), el límite de píxeles y los píxeles pintados (opaco y transparente).
+
+| Clase | Antes | Después |
+|---|---|---|
+| `SvgTemplateRenderer` | 165/218 | 201/218 |
+| `BatikSvgRasterizer` | 57/81 | 73/81 |
+| `BundledFonts` | 20/25 | 20/25 |
+
+Mutantes que quedan y se dan por **equivalentes o sin efecto que se compruebe**: los límites `<=`/`<` de tamaño cero en `BatikSvgRasterizer` (L72: el pintado falla igual y devuelve vacío), `Graphics2D.dispose` (L95, `SvgTemplateRenderer` L124), las pistas de tamaño de Batik (L82-83, muertas porque el viewBox y el tamaño de la imagen final ya lo fijan), el viewBox por defecto de Batik (L77: da el mismo resultado en los tamaños probados), `preserveAspectRatio`, `setRenderingHint` (L110-112: solo cambia el suavizado) y `drawingIsSafe` (L246, sin efecto observable). Las pistas de seguridad de Batik (L85 `EXECUTE_ONLOAD` y L86 `ALLOWED_SCRIPT_TYPES`) no se notan porque el validador ya rechaza `script` y `onload` y `NoLoadScriptSecurity` hace de segunda barrera. En `BundledFonts`, los tres `weight` que «devuelven 0» (L73, L75, L80) son equivalentes porque todas las familias tienen el 400 como peso más ligero, y L58 y L86 no tienen salida observable.
+
+Los mutantes de `SvgTemplateRenderer` que la revisión demostró **no** equivalentes (origen del viewBox L117, color corto L429, proporción en lienzo no cuadrado L97, entre otros) se mataron con pruebas nuevas. Siguen vivos, y no se dan por equivalentes, estos: los límites de la proporción L97 (3, el borde exacto cae en coma flotante), L156 (aviso con 2000 caracteres exactos), L157 y L171 (avisos por caracteres sin glifo), L202 (la división del interlineado), L375, L420, L447 y L452 (un segundo error falso en plantillas con campos mal escritos, que las pruebas aún no fijan). Pendiente de otros bloques: `BrandMaterial` (27/31), las escenas de `PieceGenerator` y los supervivientes de `ai`.
