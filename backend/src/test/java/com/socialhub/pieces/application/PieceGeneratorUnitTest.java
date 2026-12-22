@@ -92,6 +92,12 @@ class PieceGeneratorUnitTest {
         return generator.generate(loaded.spec(), loaded.files(), look, log::add, p -> {});
     }
 
+    private static void assertNoHiddenFiles(Path dir) throws IOException {
+        try (var files = Files.list(dir)) {
+            assertThat(files.map(f -> f.getFileName().toString())).noneMatch(n -> n.startsWith("."));
+        }
+    }
+
     private static void assertSize(Path image, int w, int h) throws Exception {
         BufferedImage img = ImageIO.read(image.toFile());
         assertThat(img).as(image.toString()).isNotNull();
@@ -150,6 +156,7 @@ class PieceGeneratorUnitTest {
                 """, new ArrayList<>());
         Path out = drive.resolve("Semana 2").toRealPath();
         assertThat(ffmpeg.operations).containsExactly("reel");
+        assertNoHiddenFiles(out);
         assertThat(out.resolve("1_lunes_reel.mp4")).exists();
         assertSize(out.resolve("1_lunes_reel_portada.jpg"), 1080, 1920);
         assertThat(Files.readString(out.resolve("0_LEEME_semana_2.txt")))
@@ -164,6 +171,8 @@ class PieceGeneratorUnitTest {
                   "texto": "Escúchalo: enlace en la bio"}]}
                 """, new ArrayList<>());
         assertThat(ffmpeg.operations).containsExactly("clip");
+        assertThat(ffmpeg.calls.getFirst()).containsSubsequence("-ss", "1.00", "-t", "5.00");
+        assertNoHiddenFiles(drive.resolve("salida").toRealPath());
         assertThat(drive.resolve("salida").toRealPath().resolve("story_dia5.mp4")).exists();
     }
 
@@ -187,7 +196,8 @@ class PieceGeneratorUnitTest {
         assertThat(out.resolve("0_LEEME_semana_2_2.txt")).exists();
         assertThat(Files.getLastModifiedTime(out.resolve("Cuento_10MB.mp4")).toMillis()).isEqualTo(before);
         try (var files = Files.list(out)) {
-            assertThat(files.map(f -> f.getFileName().toString())).noneMatch(n -> n.startsWith("."));
+            assertThat(files.map(f -> f.getFileName().toString())).containsExactlyInAnyOrder(
+                    "Cuento_10MB.mp4", "Cuento_10MB_2.mp4", "0_LEEME_semana_2.txt", "0_LEEME_semana_2_2.txt");
         }
     }
 
@@ -209,7 +219,7 @@ class PieceGeneratorUnitTest {
     @Test
     void aPieceWithoutItsFieldsIsRejectedBeforeDrawing() {
         assertThatThrownBy(() -> generate("{\"piezas\":[{\"tipo\":\"historia\",\"nombre\":\"x\"}]}", new ArrayList<>()))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThat(ffmpeg.operations).isEmpty();
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Pieza «x»");
+        assertThat(drive.resolve("salida")).doesNotExist();
     }
 }

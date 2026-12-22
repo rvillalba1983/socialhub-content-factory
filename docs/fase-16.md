@@ -708,12 +708,12 @@ Una PR, solo pruebas. `PieceGeneratorUnitTest` usa un FFmpeg simulado (apunta ca
 
 | Clase | Antes | Después |
 |---|---|---|
-| `PieceGenerator` | 132/419 | 181/413 |
+| `PieceGenerator` | 132/419 | 187/419 |
 | `GenerationSetups` | 0/5 | 5/5 |
 | `PiecePublications` | 0/3 | 3/3 |
 | `BrandLooks` | 0/3 | 3/3 |
 | `ApprovedTemplates` | 0/3 | 3/3 |
 
-`PieceGenerator` sigue en 44 %: el camino de **escenas** (`scenes`, `checkScenes`, `sceneImage`, `resolveScene`: 55 mutantes sin cobertura) solo lo cubren `PieceScenesTest` y compañeras, excluidas de PIT por usar FFmpeg real. Quedan además 158 supervivientes, sobre todo en `reel` (51: los argumentos de FFmpeg que no comprueba la prueba), `carousel` (25), `clip` (15) y `validate` (12). Pendiente para otro bloque: pruebas con FFmpeg simulado de las escenas y de los argumentos exactos de `reel` y `clip`. La medición de esta clase tarda unos 25 min (cada mutante ejecuta dibujo Java2D y escritura de JPEG).
+`PieceGenerator` sigue en 45 %: quedan 74 mutantes sin cobertura, 55 de ellos en el camino de **escenas** (`scenes`, `checkScenes`, `sceneImage`, `resolveScene`), solo lo cubren `PieceScenesTest` y compañeras, excluidas de PIT por usar FFmpeg real. Quedan además 158 supervivientes, sobre todo en `reel` (51: los argumentos de FFmpeg que no comprueba la prueba), `carousel` (25), `clip` (15) y `validate` (12). Pendiente para otro bloque: pruebas con FFmpeg simulado de las escenas y de los argumentos exactos de `reel` y `clip`. La medición de esta clase tarda más de 25 min, que es el límite de `pit-clase.sh`: se midió lanzando Maven directamente con 55 min de margen (cada mutante ejecuta dibujo Java2D y escritura de JPEG).
 
 Pendiente de este bloque, no hecho: `SvgTemplateRenderer` (165/218), `BatikSvgRasterizer` (57/81), `BundledFonts`, `BrandMaterial` y los supervivientes de `ai`.
