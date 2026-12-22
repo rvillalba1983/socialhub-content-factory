@@ -206,4 +206,78 @@ class SvgTemplateRendererBoundariesUnitTest {
         assertThat(check.height()).isEqualTo(1350);
         assertThat(check.fields()).singleElement().satisfies(f -> assertThat(f.name()).isEqualTo("t"));
     }
+
+    private static java.awt.Rectangle ink(java.awt.image.BufferedImage image) {
+        int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getRGB(x, y) & 0xFFFFFF) != 0) {
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                    minY = Math.min(minY, y);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        return maxX < 0 ? null : new java.awt.Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
+    private static String onBlack(String vb, String box, String textAttrs, String fill) {
+        String[] b = box.split(" ");
+        return "<svg " + NS + " viewBox=\"" + vb + "\"><rect x=\"-4000\" y=\"-4000\" width=\"9000\" height=\"9000\" fill=\"#000000\"/><rect id=\"caja-t\" x=\"" + b[0] + "\" y=\"" + b[1] + "\" width=\"" + b[2]
+                + "\" height=\"" + b[3] + "\" fill=\"none\"/><text id=\"campo-t\" font-family=\"Fira Sans\" font-size=\"60\" fill=\""
+                + fill + "\" " + textAttrs + ">HHH</text></svg>";
+    }
+
+    @Test
+    void theShortColorFormIsExpandedDigitByDigit() {
+        TemplateRender red = renderer.render(onBlack("0 0 1000 1000", "100 100 600 300", "", "#F00"), Map.of("t", "HHH"), 1000, 1000);
+        assertThat(red.errors()).isEmpty();
+        java.awt.image.BufferedImage image = red.image();
+        boolean found = false;
+        for (int y = 100; y < 400 && !found; y++) {
+            for (int x = 100; x < 700 && !found; x++) {
+                int rgb = image.getRGB(x, y) & 0xFFFFFF;
+                found = (rgb >> 16) > 200 && ((rgb >> 8) & 0xFF) < 60 && (rgb & 0xFF) < 60;
+            }
+        }
+        assertThat(found).as("hay tinta roja").isTrue();
+    }
+
+    @Test
+    void theTextFollowsTheViewBoxOrigin() {
+        TemplateRender r = renderer.render(onBlack("500 500 1000 1000", "600 600 600 300", "", "#FFFFFF"), Map.of("t", "HHH"), 1000, 1000);
+        assertThat(r.errors()).isEmpty();
+        java.awt.Rectangle ink = ink(r.image());
+        assertThat(ink).isNotNull();
+        // La caja está en (100,100) del lienzo ya pintado, no en (600,600)
+        assertThat(ink.x).isBetween(95, 140);
+        assertThat(ink.y).isBetween(95, 400);
+    }
+
+    @Test
+    void theLineHeightMovesTheTextInsideItsBox() {
+        String low = onBlack("0 0 1000 1000", "100 100 600 600", "data-interlineado=\"0.8\" data-vertical=\"arriba\"", "#FFFFFF");
+        String high = onBlack("0 0 1000 1000", "100 100 600 600", "data-interlineado=\"2.5\" data-vertical=\"arriba\"", "#FFFFFF");
+        java.awt.Rectangle a = ink(renderer.render(low, Map.of("t", "HHH"), 1000, 1000).image());
+        java.awt.Rectangle b = ink(renderer.render(high, Map.of("t", "HHH"), 1000, 1000).image());
+        assertThat(a).isNotNull();
+        assertThat(b).isNotNull();
+        // Con más interlineado la línea queda más abajo dentro de la caja
+        assertThat(b.y).isGreaterThan(a.y + 40);
+    }
+
+    @Test
+    void theRatioToleranceUsesTheTemplateRatioOnANonSquareCanvas() {
+        String svg = template("0 0 1080 1350", "10 10 500 500", "data-tamano-min=\"20\" data-interlineado=\"1\"");
+        assertThat(renderer.render(svg, Map.of("t", "x"), 1080, 1350).errors()).isEmpty();
+        assertThat(renderer.render(svg, Map.of("t", "x"), 1080, 1367).errors()).hasSize(1);
+        assertThat(renderer.render(svg, Map.of("t", "x"), 1080, 1360).errors()).isEmpty();
+    }
+
+    @Test
+    void anInvalidFieldReportsOneErrorNotTwo() {
+        assertThat(renderer.check(template("0 0 1000 1000", "10 10 0 100", "")).errors()).hasSize(1);
+        assertThat(renderer.check(template("0 0 1000 1000", "10 10 100 100", "font-size=\"abc\"")).errors()).hasSize(1);
+    }
 }

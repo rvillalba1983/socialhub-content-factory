@@ -724,7 +724,10 @@ Solo pruebas. `SvgTemplateRendererBoundariesUnitTest` fija los límites exactos 
 
 | Clase | Antes | Después |
 |---|---|---|
-| `SvgTemplateRenderer` | 165/218 | 194/218 |
-| `BatikSvgRasterizer` | 57/81 | 72/81 |
+| `SvgTemplateRenderer` | 165/218 | 201/218 |
+| `BatikSvgRasterizer` | 57/81 | 73/81 |
+| `BundledFonts` | 20/25 | 20/25 |
 
-Mutantes que quedan y que se anotan como equivalentes o sin efecto observable: las pistas de calidad de dibujo (`setRenderingHint`), `Graphics2D.dispose`, las pistas de transcodificación de Batik (tamaño y fondo, que `drawImage` y el tamaño final ya fijan), los límites `<=`/`<` de tamaño cero (el pintado falla igual y devuelve vacío) y el reparto de `translate` en `paint` (L117) y `draw` (L156-L202), que solo cambia píxeles de posición fina. Pendiente: `BundledFonts` (20/25), `BrandMaterial` (27/31), las escenas de `PieceGenerator` y los supervivientes de `ai`.
+Mutantes que quedan y se dan por **equivalentes o sin efecto que se compruebe**: los límites `<=`/`<` de tamaño cero en `BatikSvgRasterizer` (L72: el pintado falla igual y devuelve vacío), `Graphics2D.dispose` (L95, `SvgTemplateRenderer` L124), las pistas de tamaño de Batik (L82-83, muertas porque el viewBox y el tamaño de la imagen final ya lo fijan), el viewBox por defecto de Batik (L77: da el mismo resultado en los tamaños probados), `preserveAspectRatio`, `setRenderingHint` (L110-112: solo cambia el suavizado) y `drawingIsSafe` (L246, sin efecto observable). Las pistas de seguridad de Batik (L85 `EXECUTE_ONLOAD` y L86 `ALLOWED_SCRIPT_TYPES`) no se notan porque el validador ya rechaza `script` y `onload` y `NoLoadScriptSecurity` hace de segunda barrera. En `BundledFonts`, los tres `weight` que «devuelven 0» (L73, L75, L80) son equivalentes porque todas las familias tienen el 400 como peso más ligero, y L58 y L86 no tienen salida observable.
+
+Los mutantes de `SvgTemplateRenderer` que la revisión demostró **no** equivalentes (origen del viewBox L117, color corto L429, proporción en lienzo no cuadrado L97, entre otros) se mataron con pruebas nuevas. Siguen vivos, y no se dan por equivalentes, estos: los límites de la proporción L97 (3, el borde exacto cae en coma flotante), L156 (aviso con 2000 caracteres exactos), L157 y L171 (avisos por caracteres sin glifo), L202 (la división del interlineado), L375, L420, L447 y L452 (un segundo error falso en plantillas con campos mal escritos, que las pruebas aún no fijan). Pendiente de otros bloques: `BrandMaterial` (27/31), las escenas de `PieceGenerator` y los supervivientes de `ai`.

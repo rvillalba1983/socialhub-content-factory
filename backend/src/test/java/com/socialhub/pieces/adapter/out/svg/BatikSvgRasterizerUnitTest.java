@@ -34,7 +34,9 @@ class BatikSvgRasterizerUnitTest {
         assertThat(image.getWidth()).isEqualTo(200);
         assertThat(image.getHeight()).isEqualTo(300);
         // El viewBox es cuadrado y el lienzo no: se rellena entero (slice), recortando los lados
+        assertThat(rgb(image, 10, 10)).isEqualTo(RED);
         assertThat(rgb(image, 10, 150)).isEqualTo(RED);
+        assertThat(rgb(image, 10, 290)).isEqualTo(RED);
         assertThat(rgb(image, 190, 150)).isEqualTo(WHITE);
     }
 
@@ -42,7 +44,9 @@ class BatikSvgRasterizerUnitTest {
     void theWidthAndHeightOfTheSvgAreIgnored() {
         String svg = "<svg " + NS + " width=\"10\" height=\"10\" viewBox=\"0 0 100 100\">" + LEFT_HALF + "</svg>";
         BufferedImage image = rasterizer.rasterize(svg, 200, 200).orElseThrow();
+        assertThat(rgb(image, 90, 10)).isEqualTo(RED);
         assertThat(rgb(image, 90, 100)).isEqualTo(RED);
+        assertThat(rgb(image, 90, 190)).isEqualTo(RED);
         assertThat(rgb(image, 110, 100)).isEqualTo(WHITE);
     }
 
