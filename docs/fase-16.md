@@ -687,6 +687,7 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | `VideoAssembler` | 0/18 | 18/18 |
 | `TextFitter` | 49/67 | 61/67 (L54 `>=` del bucle de tamaños: el reparto de emergencia da el mismo resultado; L56 y L59 aritmética que ya cubre la otra comprobación de altura; L134 `nonBlankCount`: solo adelanta una salida temprana. Equivalentes) |
 | `FallbackBackground` | 55/216 | 186/216 (huella de píxeles de las 7 plantillas con 2 colores, más paleta y contraste; quedan el reparto del título en la banda —sin prueba de píxeles de texto, que varía entre sistemas— y `dispose`/`setComposite`/`setStroke` sin efecto observable) |
+| `WeeklySpecHandler` | 0/106 | 103/106 (L133 filtro de fechas en los datos de un lote fallido, L309 y L401: equivalentes) |
 | `SecureXml` | 4/15 | 5/15 (los 10 que quedan quitan una defensa que ya cubre `disallow-doctype-decl`, o la codificación de una cadena: equivalentes) |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
