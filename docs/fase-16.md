@@ -1,6 +1,6 @@
 # Fase 16 · Calidad II: gateways unificados y PIT hacia el 100 %
 
-Estado (21 dic 2026): **en curso; bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (#144: `PublicLinkHandler`, en `main`) y la PR AA (#145, `PubloraService`, en `main`) y PR AB (#146, `PublicationMetrics`, en `main`) y PR AC (#147, `InstagramOAuthService`, en `main`) y PR AD (#148, `InstagramService`, en `main`) y PR AE (#149, `AutoRequests`, en `main`) y PR AF (#150, `ExternalCalendarService`, en `main`) y PR AG (#151: decisión 136, en `main`) y PR AH (#152: `InstagramCredentials`, en `main`) y PR AI (#153: `PublishCheckHandler`, en `main`) y PR AJ (#154: `PublerAccountService`, en `main`) y PR AK (#157, `fase-16-publicacion-pequenas`: primer grupo de clases pequeñas, en `main`) y PR AL (`fase-16-herramientas-ci`: herramientas de CI y script de PIT, decisión 140).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» se queda (decisión 137, Raúl, 21 dic).
+Estado (22 dic 2026): **en curso; bloque 3 (`pieces` y `ai`) hecho en la rama `fase-16-pieces-ai` (ver su sección); bloque 1 (gateways) hecho, PR #120; bloque 2 (`publishing`) en curso: los dos arreglos autorizados (decisiones 131 y 132, PR #122), la PR E (`fase-16-publicacion-vivos`: mutantes vivos de Drive, Publer y el motor, PR #123) y la PR F (`fase-16-publicacion-calidad`, #124: `QualityChecker` y `FileDocumentReader`) y la PR G (`fase-16-publicacion-enlaces`, #125: `HttpLinkProbe`) y la PR H (#126: `192.0.x.x` acotado a `192.0.0.0/24`, decisión 134, en `main`) y la PR I (#127: NAT64 y `::/8`, decisión 135, en `main`) y la PR J (#128: `FileSecretStore`, en `main`) y la PR K (#129: `PublicationCitations`, en `main`) y la PR L (#130: `CitationService`, en `main`) y la PR M (#131: `CitationChecks`, en `main`) y la PR N (#132: `CaptionsHandler`), la PR O (#133: `LinkChecks`) y la PR P (#134: `PublishRoute`), la PR Q (#135: `QualityIssue`), la PR R (#136: `PublishingSchedules`), la PR S (#137: `MetaPageAccount` y `PubloraConnectionInfo`) y la PR T (#138: `PublishingRoundsService`) y la PR U (#139: `RejectionReason`) y la PR V (#140: `WeeklyBalanceHandler`), todas en `main`; y la PR W (#141: `QualityReviewHandler`), todas en `main`; y la PR X (#142: `CalendarReadHandler`, en `main`) y la PR Y (#143: `QualityService`, en `main`) y la PR Z (#144: `PublicLinkHandler`, en `main`) y la PR AA (#145, `PubloraService`, en `main`) y PR AB (#146, `PublicationMetrics`, en `main`) y PR AC (#147, `InstagramOAuthService`, en `main`) y PR AD (#148, `InstagramService`, en `main`) y PR AE (#149, `AutoRequests`, en `main`) y PR AF (#150, `ExternalCalendarService`, en `main`) y PR AG (#151: decisión 136, en `main`) y PR AH (#152: `InstagramCredentials`, en `main`) y PR AI (#153: `PublishCheckHandler`, en `main`) y PR AJ (#154: `PublerAccountService`, en `main`) y PR AK (#157, `fase-16-publicacion-pequenas`: primer grupo de clases pequeñas, en `main`) y PR AL (`fase-16-herramientas-ci`: herramientas de CI y script de PIT, decisión 140).** Raúl arrancó la fase el 4 dic sobre este plan. Es la continuación de la fase 15: Raúl decidió el 4 dic (decisiones 126 y 127) que **no se impone el umbral del 75 %, pero que cada tarea suba el porcentaje de PIT hasta llegar cerca del 100 %**, y que **se unifican los gateways HTTP** que la fase 15 dejó sin tocar (decisión 124). El nombre «Calidad II» se queda (decisión 137, Raúl, 21 dic).
 
 Reglas de la fase (las de siempre, más la nueva): sin cambios de comportamiento para el usuario ni del contrato OpenAPI (si algo los exige, se pregunta antes; autorizados por Raúl, solo los dos arreglos de las decisiones 131 y 132); solo herramientas gratuitas y ninguna librería sin preguntar; nada de secretos; no se tocan las tareas programadas; una rama y una PR por bloque, commit y push tras cada paso que funcione, nunca force push; el merge lo hace la sesión principal con la CI en verde y el SHA de cabeza verificado (decisión 123), después del `revisor` (Opus). **Regla nueva (decisión 126): cada PR sube el porcentaje de PIT de las clases que toca y lo anota, antes y después, en este documento; sin umbral obligatorio.**
 
@@ -25,7 +25,7 @@ Dónde están los mutantes que faltan (estado.md y `fase-15.md`): sobre todo `pu
 |---|---|---|---|
 | 1 | Unificar los gateways HTTP | `fase-16-gateways` | `HttpInstagramGateway` (290 líneas), `HttpMetaOAuthGateway` (196) y `HttpPubloraGateway` (224) comparten el envío y la lectura de la respuesta. **Primero pruebas** unitarias sin Spring (servidor HTTP local de JUnit) que fijen el comportamiento actual, sobre todo cómo `check()` clasifica el error en Instagram y en el inicio de sesión de Meta, y que Publora no clasifica; después se extrae la parte común sin cambiar nada de lo que se ve. Se valora si `GithubReleases` y `HttpLinkProbe` encajan; si no, quedan fuera. Mide PIT de las tres clases antes y después |
 | 2 | `publishing` | `fase-16-publicacion-*` (varias PR) | El módulo con más mutantes (2840). **Primero, los dos arreglos autorizados:** el borrador que queda en Publora al interrumpir una subida, en un cambio aparte y con su prueba (decisión 131), y el mensaje «de el contenedor», con su prueba actualizada (decisión 132). Después se sigue por la lista de mutantes vivos y sin cobertura por clase y se reparte en PR pequeñas: rutas y motor que queden, adaptadores de salida que se puedan probar sin Spring (con réplicas en memoria o servidor local), servicios de consulta y de calidad. Se concreta al empezar, con la medición por clase |
-| 3 | `pieces` y `ai` | `fase-16-piezas-ia-*` | `ai`: `AiResultReader` y el resto de manejadores con mutantes vivos. `pieces`: lo que se pueda probar sin FFmpeg real (los dos tests con FFmpeg real siguen fuera de PIT); si una clase no se deja probar, se parte antes |
+| 3 | `pieces` y `ai` | `fase-16-pieces-ai` | `ai`: `AiResultReader` y el resto de manejadores con mutantes vivos. `pieces`: lo que se pueda probar sin FFmpeg real (los dos tests con FFmpeg real siguen fuera de PIT); si una clase no se deja probar, se parte antes |
 | 4 | Módulos pequeños y bajos | `fase-16-modulos-bajos` | `platform` (25 %), `launcher` (31 %), `drive` (30 %), `tools` (36 %), `backup` (7 %), `settings` (49 %), `operations`, `armory` y `demo` (0 %). Los adaptadores web y de persistencia ya están fuera de PIT (decisión 136); queda por decidir el arranque y los datos de demostración: ver «Preguntas abiertas» |
 | 5 | Subir los altos | `fase-16-modulos-altos` | `promotion` (35 %), `brandkit` (64 %), `factory` (69 %), `updates` (72 %) y `production` (90 %): rematar lo que queda hasta cerca del 100 % |
 | 6 | Cierre | `fase-16-cierre` | Este documento, `estado.md`, `decisiones.md`, copias al proyecto de Claude y resultado de la fase con la pasada completa de PIT |
@@ -652,3 +652,48 @@ Revisados sin medir (análisis del código; son equivalentes, no se les añade p
 
 **Hallazgo en la mutación de las PR:** con `-Dpit.targetClasses='A*,B*'` (varias clases, como las calcula `mutacion.yml`), el `<param>` único del `pom.xml` lo tomaba por un solo patrón y PIT decía «No mutations found» y salía en verde: la comprobación de mutación de una PR con dos o más clases cambiadas no medía nada. Con una sola clase sí funcionaba. Se arregla en el `pom.xml` (`<targetClasses>${pit.targetClasses}</targetClasses>`); `pit-clase.sh` aplica el mismo arreglo a la copia de `main` mientras esta PR no esté mergeada.
 
+## Bloque 3 · `pieces` y `ai` (una PR para todo el bloque, decisión 137)
+
+**Resultado (22 dic, módulos completos):** `ai` 588/606 (97,0 %, antes 49,7 %); `pieces` 938/1401 (67,0 %, antes 41,7 %). Pendiente para un bloque 3b: `PieceGenerator` (132/419; `PieceGeneratorTest` usa FFmpeg real y está excluida: se necesita una unitaria con la interfaz `Ffmpeg` simulada), `SvgTemplateRenderer` (165/218), `BatikSvgRasterizer` (57/81), `GenerationSetups` (0/5) `BrandLooks`, `PiecePublications` y `ApprovedTemplates` (0/3 cada una), `BundledFonts` (20/25), `BrandMaterial` (27/31) y los supervivientes de `AiAutoOrders` (4), `ClaudePasses` (2), `ClaudeActivity` (4) y `AiWritingRules` (1), sin analizar a fondo.
+
+Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pieces` 584/1401 (41,7 %) y `ai` 301/606 (49,7 %). Lo más bajo: `AiResultReader` 0/103, `WeeklySpecHandler` 0/106 (su prueba usa Spring), `PieceGenerator` 132/419 (su prueba principal está excluida), `FallbackBackground` 55/216, `AiOrdersService` 8/50, `AiDispatcher` 19/70, `Drawing` 22/62, `GeneratePiecesExecutor` 0/21, `PieceOrdersService` 0/20, `VideoAssembler` 0/18.
+
+| Clase | Antes | Después |
+|---|---|---|
+| `AiResultReader` | 0/103 | 103/103 |
+| `AiOrdersService` | 8/50 | 49/50 |
+| `AiDispatcher` | 19/70 | 69/70 |
+| `AiAutoRetry` | 0/9 | 9/9 |
+| `AiReportsService` | 0/17 | 17/17 |
+| `AiRoundsService` | 0/5 | 5/5 |
+| `AiSettingsService` | 0/13 | 13/13 |
+| `ClaudeActivityService` | 0/6 | 6/6 |
+| `AiRequestType` | 22/30 | 30/30 |
+| `AiTypeHandler` | 0/5 | 5/5 |
+| `AiHandlers` | 0/5 | 5/5 |
+| `AiSchedules` | 0/5 | 5/5 |
+| `AiSentOrdersService` | 0/3 | 3/3 |
+| `JsonSchemaContracts` | 0/2 | 2/2 |
+| `ResearchHandler` | 0/2 | 2/2 |
+| `AiFolders` | 2/3 | 3/3 |
+| `AiRequestId` | 1/2 | 2/2 |
+| `AiAutoStartedService` | 0/1 | 1/1 |
+| `ResultValidator` | 0/1 | 1/1 |
+| `ClaudeModel` | 3/5 | 4/5 (L10 `max` con empate: equivalente) |
+| `TemplateChecksService` | 0/7 | 7/7 |
+| `MissingMaterialService` | 0/7 | 7/7 |
+| `GeneratePiecesExecutor` | 0/21 | 18/21 (L99/L100 de `canonical`: en Linux no se puede matar: la guarda de raíz inexistente solo actúa en Windows con una unidad sin montar (G:), el caso para el que existe `requireFolderOf`) |
+| `PieceOrdersService` | 0/20 | 20/20 |
+| `PieceFiles` | 13/24 | 21/24 (L84/L85 de `canonical`: misma guarda de unidad sin montar de Windows, no se puede matar en Linux) |
+| `Drawing` | 22/62 | 50/62 (4 `dispose` de recursos (equivalentes); el bucle de mitades de `scale` queda con una prueba de rayas que comprueba que no se pierde el promedio, pero no fija el valor exacto) |
+| `VideoAssembler` | 0/18 | 18/18 |
+| `TextFitter` | 49/67 | 61/67 (L54 `>=` del bucle de tamaños: el reparto de emergencia da el mismo resultado; L56 y L59 aritmética que ya cubre la otra comprobación de altura; L134 `nonBlankCount`: solo adelanta una salida temprana. Equivalentes) |
+| `FallbackBackground` | 55/216 | 187/216 (huella de píxeles de las 7 plantillas con 2 colores, color exacto del panel, paleta y contraste; quedan el reparto del título en la banda —sin prueba de píxeles de texto, que varía entre sistemas— y `dispose`/`setComposite`/`setStroke` sin efecto observable; las huellas no se han comprobado en Windows y un cambio de JDK podría obligar a actualizarlas) |
+| `WeeklySpecHandler` | 0/106 | 103/106 (L309, el límite de tamaño de las plantillas, queda sin probar) |
+| `SecureXml` | 4/15 | 5/15 (los 10 que quedan quitan una defensa que ya cubre `disallow-doctype-decl`, o la codificación de una cadena: equivalentes) |
+
+`AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
+
+`AiOrdersServiceUnitTest` (25 pruebas). Equivalente: L86 (`return false` que PIT «cambia» por `return false`). La prueba de la carpeta de resultados ilegible se salta si se ejecuta como administrador o sin permisos POSIX.
+
+`AiDispatcherUnitTest` (32 pruebas; archivos reales en una carpeta temporal). Equivalente: L167 (solo cambia el texto del registro).
