@@ -666,6 +666,18 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 | `AiRoundsService` | 0/5 | 5/5 |
 | `AiSettingsService` | 0/13 | 13/13 |
 | `ClaudeActivityService` | 0/6 | 6/6 |
+| `AiRequestType` | 22/30 | 30/30 |
+| `AiTypeHandler` | 0/5 | 5/5 |
+| `AiHandlers` | 0/5 | 5/5 |
+| `AiSchedules` | 0/5 | 5/5 |
+| `AiSentOrdersService` | 0/3 | 3/3 |
+| `JsonSchemaContracts` | 0/2 | 2/2 |
+| `ResearchHandler` | 0/2 | 2/2 |
+| `AiFolders` | 2/3 | 3/3 |
+| `AiRequestId` | 1/2 | 2/2 |
+| `AiAutoStartedService` | 0/1 | 1/1 |
+| `ResultValidator` | 0/1 | 1/1 |
+| `ClaudeModel` | 3/5 | 4/5 (L10 `max` con empate: equivalente) |
 
 `AiResultReaderUnitTest` (51 pruebas, Mockito, sin Spring; `TransactionTemplate` real con un gestor simulado).
 
