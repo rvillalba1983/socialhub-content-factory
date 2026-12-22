@@ -94,7 +94,7 @@ class VideoAssemblerUnitTest {
         Path target = dir.resolve("out.mp4");
         Path list = dir.resolve("out.mp4.txt");
         String[] seen = new String[1];
-        doAnswer(i -> { seen[0] = Files.readString(list); return null; }).when(ffmpeg).run(eq("concat"), any(), any());
+        doAnswer(i -> { seen[0] = Files.readString(list).replace("\r\n", "\n"); return null; }).when(ffmpeg).run(eq("concat"), any(), any());
 
         assembler.concat(List.of(a, b), target);
 
