@@ -697,3 +697,7 @@ Punto de partida (22 dic 2026, `main` en `c603455`, perfil `pit-unitarias`): `pi
 `AiOrdersServiceUnitTest` (25 pruebas). Equivalente: L86 (`return false` que PIT «cambia» por `return false`). La prueba de la carpeta de resultados ilegible se salta si se ejecuta como administrador o sin permisos POSIX.
 
 `AiDispatcherUnitTest` (32 pruebas; archivos reales en una carpeta temporal). Equivalente: L167 (solo cambia el texto del registro).
+
+## PR de la decisión 138 · `CaptionsHandler` rechaza `id` repetidos (22 dic)
+
+Cambio de comportamiento autorizado por Raúl: un encargo de textos con el mismo `id` dos veces falla entero con «Id repetido en el encargo de textos: «id»» y no guarda nada. Prueba nueva en `CaptionsHandlerTest`. Rama `fase-16-textos-ids`.
