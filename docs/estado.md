@@ -25,7 +25,7 @@ Las fases 0 a 12 están hechas y en `main`:
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
-| 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **En curso: bloques 1 a 5 hechos (PR #120 a #168) y medición completa hecha (88,6 %).** Quedan `PieceGenerator`, las clases pequeñas sin cobertura y la decisión de Raúl sobre las ligadas al entorno. Sin umbral de PIT, pero cada PR sube el porcentaje de las clases que toca (decisión 126) |
+| 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **En curso: bloques 1 a 5 hechos (PR #120 a #168) y medición completa hecha (88,6 %).** Quedan `PieceGenerator`, las clases pequeñas sin cobertura y, ya decidido (decisión 142), las ligadas al entorno quedan excluidas de PIT. Sin umbral de PIT, pero cada PR sube el porcentaje de las clases que toca (decisión 126) |
 
 ## Fase 16 · Calidad II
 

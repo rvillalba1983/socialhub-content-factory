@@ -421,6 +421,17 @@
                  mapeadores y los repositorios JPA. PIT solo mide pruebas unitarias (decisión 111); la lógica va en application y domain -->
             <param>*.adapter.in.web.*</param>
             <param>*.adapter.out.persistence.*</param>
+            <!-- Clases ligadas al entorno (decisión 142, Raúl 27 dic): solo se pueden ejercitar con un PostgreSQL, un escritorio
+                 o un PowerShell reales, que una prueba unitaria no levanta -->
+            <param>com.socialhub.demo.adapter.out.jdbc.JdbcDemoDatabase</param>
+            <param>com.socialhub.backup.adapter.out.postgres.PostgresArchive</param>
+            <param>com.socialhub.platform.desktop.Desktop*</param>
+            <param>com.socialhub.platform.postgres.EmbeddedPostgres*</param>
+            <param>com.socialhub.platform.postgres.PostgresBinaries*</param>
+            <param>com.socialhub.platform.postgres.DatabaseConfiguration*</param>
+            <param>com.socialhub.launcher.adapter.in.tray.TrayIconInstaller*</param>
+            <param>com.socialhub.launcher.adapter.out.tray.TrayBalloon*</param>
+            <param>com.socialhub.launcher.adapter.out.windows.PowerShellAutostart*</param>
           </excludedClasses>
           <mutationThreshold>${pit.threshold}</mutationThreshold>
           <threads>${pit.threads}</threads>
