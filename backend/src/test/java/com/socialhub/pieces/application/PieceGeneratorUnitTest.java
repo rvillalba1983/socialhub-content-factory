@@ -43,7 +43,7 @@ class PieceGeneratorUnitTest {
             operations.add(operation);
             calls.add(arguments);
             try {
-                if (!operation.equals("concat")) Files.write(Path.of(arguments.getLast()), new byte[] {1, 2, 3});
+                Files.write(Path.of(arguments.getLast()), new byte[] {1, 2, 3});
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }

@@ -731,3 +731,14 @@ Solo pruebas. `SvgTemplateRendererBoundariesUnitTest` fija los límites exactos 
 Mutantes que quedan y se dan por **equivalentes o sin efecto que se compruebe**: los límites `<=`/`<` de tamaño cero en `BatikSvgRasterizer` (L72: el pintado falla igual y devuelve vacío), `Graphics2D.dispose` (L95, `SvgTemplateRenderer` L124), las pistas de tamaño de Batik (L82-83, muertas porque el viewBox y el tamaño de la imagen final ya lo fijan), el viewBox por defecto de Batik (L77: da el mismo resultado en los tamaños probados), `preserveAspectRatio`, `setRenderingHint` (L110-112: solo cambia el suavizado) y `drawingIsSafe` (L246, sin efecto observable). Las pistas de seguridad de Batik (L85 `EXECUTE_ONLOAD` y L86 `ALLOWED_SCRIPT_TYPES`) no se notan porque el validador ya rechaza `script` y `onload` y `NoLoadScriptSecurity` hace de segunda barrera. En `BundledFonts`, los tres `weight` que «devuelven 0» (L73, L75, L80) son equivalentes porque todas las familias tienen el 400 como peso más ligero, y L58 y L86 no tienen salida observable.
 
 Los mutantes de `SvgTemplateRenderer` que la revisión demostró **no** equivalentes (origen del viewBox L117, color corto L429, proporción en lienzo no cuadrado L97, entre otros) se mataron con pruebas nuevas. Siguen vivos, y no se dan por equivalentes, estos: los límites de la proporción L97 (3, el borde exacto cae en coma flotante), L156 (aviso con 2000 caracteres exactos), L157 y L171 (avisos por caracteres sin glifo), L202 (la división del interlineado), L375, L420, L447 y L452 (un segundo error falso en plantillas con campos mal escritos, que las pruebas aún no fijan). Pendiente de otros bloques: `BrandMaterial` (27/31), las escenas de `PieceGenerator` y los supervivientes de `ai`.
+
+## Bloque 3d · escenas de `PieceGenerator` y `BrandMaterial` (27 dic)
+
+Solo pruebas. `PieceScenesUnitTest` (FFmpeg simulado, sin FFmpeg real): la validación exacta de las escenas (solo en reel y clip, vacío, máximo 12, 1 a 30 s cada una, 90 s en total, transiciones, campos y su ubicación en el mensaje, imagen que existe) y lo que se le pide a FFmpeg (una codificación por escena con sus fundidos, unión, audio, portada solo en el reel, aviso de campos ignorados, sin restos de trabajo). `BrandMaterialUnitTest`: carpeta llamada `portada.png`, desempate por nombre, carpeta con nombre de imagen y tope de 20.000 archivos.
+
+| Clase | Antes | Después |
+|---|---|---|
+| `PieceGenerator` | 187/419 | 251/419 |
+| `BrandMaterial` | 27/31 | 30/31 |
+
+`PieceGenerator` queda en 60 %. Pendiente, anotado y no perseguido por ahora: el dibujo fotograma a fotograma del `reel` (50 supervivientes: posiciones, tiempos y volcados de píxeles que solo cambian el dibujo), `carousel` (25) y `clip` (13). Sin cobertura: 17, sobre todo en `resolveTracks`. La medición de esta clase tarda unos 27 minutos (se lanza con Maven directo, no con `pit-clase.sh`). `BrandMaterial` L74: el único superviviente.
