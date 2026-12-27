@@ -55,6 +55,7 @@ class BackupServiceUnitTest {
     private final ArmoryRegistry armory = mock(ArmoryRegistry.class);
     private final List<Path> restored = new ArrayList<>();
     private RuntimeException restoreFails;
+    private String haltedDuringRestore;
     private RuntimeException exportFails;
     private BackupService service;
 
@@ -102,6 +103,7 @@ class BackupServiceUnitTest {
     private final DatabaseArchive archive = new DatabaseArchive() {
         @Override public void export(OutputStream out) throws IOException { out.write("datos".getBytes()); }
         @Override public void restore(Path zip) {
+            haltedDuringRestore = AppModeHolder.haltedReason();
             if (restoreFails != null) throw restoreFails;
             restored.add(zip);
         }
@@ -313,6 +315,7 @@ class BackupServiceUnitTest {
         seed(local, copy);
         Backups.Restored result = service.restore(copy, "  " + copy + " ");
         assertThat(restored).containsExactly(local.resolve(copy));
+        assertThat(haltedDuringRestore).isEqualTo("Restaurando la copia " + copy + "…");
         assertThat(result.restored()).isEqualTo(copy);
         assertThat(result.safetyBackup()).isEqualTo("socialhub-2026-12-01-100000-antes-de-restaurar.zip");
         assertThat(local.resolve(result.safetyBackup())).isRegularFile();
@@ -365,5 +368,28 @@ class BackupServiceUnitTest {
                 .hasMessage("SocialHub está parado: parado por otra cosa");
         assertThat(restored).isEmpty();
         verify(armory, never()).registerService(eq("copias"), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void theLockIsReleasedAfterEachOperationEvenForAnotherThread() throws Exception {
+        String copy = name(3, BackupKind.DAILY);
+        seed(local, copy);
+        service.create(BackupKind.MANUAL);
+        service.restore(copy, copy);
+        AppModeHolder.resume();
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        Thread other = new Thread(() -> {
+            try {
+                service.create(BackupKind.DAILY);
+                service.restore(copy, copy);
+            } catch (Throwable e) {
+                failure.set(e);
+            }
+        });
+        other.start();
+        other.join(5000);
+        if (other.isAlive()) other.interrupt();
+        assertThat(other.isAlive()).as("el otro hilo se quedó esperando el candado").isFalse();
+        assertThat(failure.get()).isNull();
     }
 }
