@@ -175,6 +175,14 @@ class PromotionQueriesUnitTest {
     }
 
     @Test
+    void theMaterialFolderOfTheBrandIsAddedAfterTheDriveResources() {
+        promotions(promo("p", "b", "ACTIVE", D1, D20, List.of(new Promotion.Resource("DRIVE", "/drive/a", ""))));
+        brandFolders("b", FolderRole.MATERIAL, "/material");
+        promotionFolders("p");
+        assertThat(queries.materialFolders("p")).containsExactly("/drive/a", "/material");
+    }
+
+    @Test
     void allFoldersMergeBrandsAndPromotionsWithoutRepeats() {
         brands(brand("b1"), brand("b2"));
         promotions(promo("p", "b1", "ACTIVE", D1, D20, List.of(new Promotion.Resource("DRIVE", "/r", ""))));

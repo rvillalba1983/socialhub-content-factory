@@ -117,6 +117,7 @@ class BrandKitRequestUnitTest {
         brand("b", "B", "p1");
         when(kits.pending("b")).thenReturn(Optional.of(pending(5, null)));
         assertThat(service.reject("b", 5, "no me gusta", null, false)).isEmpty();
+        verify(promotions).requireBrand("b");
         verify(kits).reject(5, "no me gusta");
         verify(orders, never()).submit(any(), any(), any(), any(), any());
     }
