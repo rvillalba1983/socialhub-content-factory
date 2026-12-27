@@ -873,3 +873,17 @@ La medición local de esta clase no terminó: el entorno corta los procesos larg
 - **Clases pequeñas sin cobertura**: `ArmoryQueriesService`, `FileBackupStore`, `LocalToolRegistry`, `ExternalOperationLog`, `ApiExceptionHandler`, `ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter` y `FileAutostartPreference`.
 
 La fase queda en un 88,6 % medido (antes del bloque 7 y de la exclusión de la decisión 142, que lo sube a un 92 % aproximadamente). Seguir es decisión de Raúl: cada punto más cuesta bastante más que los anteriores.
+
+## Bloque 8 · clases pequeñas sin cobertura, primera tanda (27 dic)
+
+Pruebas unitarias sin Spring (Mockito, `@TempDir`), sin cambios de código de producción.
+
+| Clase | Antes | Después |
+|---|---|---|
+| `ArmoryQueriesService` | 0/6 | 6/6 |
+| `ExternalOperationLog` | 0/5 | 4/5 |
+| `LocalToolRegistry` | 0/5 | 5/5 |
+| `FileBackupStore` | 0/6 | 6/6 |
+| `ApiExceptionHandler` | 0/5 | 5/5 |
+
+`ExternalOperationLog` L55 (`if (deleted > 0)` negado antes de escribir el mensaje del registro) queda sin matar: solo cambia si se escribe una línea de registro.
