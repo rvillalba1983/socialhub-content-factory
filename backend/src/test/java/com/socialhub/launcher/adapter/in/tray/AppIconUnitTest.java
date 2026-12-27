@@ -69,4 +69,10 @@ class AppIconUnitTest {
         }
         assertThat(soft).as("píxeles de color intermedio en los bordes de la letra").isGreaterThan(20);
     }
+
+    @Test
+    void theRoundedCornersAreAntialiased() {
+        BufferedImage icon = AppIcon.draw(32);
+        assertThat(count(icon, argb -> (argb >>> 24) > 0 && (argb >>> 24) < 255)).as("píxeles semitransparentes").isGreaterThan(10);
+    }
 }
