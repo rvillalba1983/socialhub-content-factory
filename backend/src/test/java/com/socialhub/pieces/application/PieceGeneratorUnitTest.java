@@ -37,11 +37,16 @@ class PieceGeneratorUnitTest {
         final List<List<String>> calls = new ArrayList<>();
         final List<String> operations = new ArrayList<>();
         double duration = 20;
+        /** Fotogramas del último reel: cuántos eran, el primero, el último del cuerpo y el de la tarjeta final. */
+        int reelFrames;
+        BufferedImage firstFrame, lastBodyFrame, endFrame;
+        int bodyFrames;
 
         @Override
         public SafeProcess.Result run(String operation, List<String> arguments, Duration timeout) throws InterruptedException {
             operations.add(operation);
             calls.add(arguments);
+            if (operation.equals("reel")) captureFrames(Path.of(arguments.get(arguments.indexOf("-i") + 1)).getParent());
             if (operation.equals("scene") && !Files.exists(Path.of(arguments.get(arguments.indexOf("-i") + 1)))) {
                 throw new IllegalStateException("FFmpeg no encuentra la imagen de la escena");
             }
@@ -51,6 +56,19 @@ class PieceGeneratorUnitTest {
                 throw new IllegalStateException(e);
             }
             return null;
+        }
+
+        private void captureFrames(Path dir) {
+            try (var list = Files.list(dir)) {
+                List<Path> frames = list.filter(f -> f.getFileName().toString().matches("\\d{5}\\.jpg")).sorted().toList();
+                reelFrames = frames.size();
+                if (bodyFrames == 0) return;
+                firstFrame = ImageIO.read(frames.getFirst().toFile());
+                lastBodyFrame = ImageIO.read(frames.get(bodyFrames - 1).toFile());
+                endFrame = ImageIO.read(frames.get(bodyFrames).toFile());
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         @Override public double probeDuration(Path media) { return duration; }
@@ -150,6 +168,7 @@ class PieceGeneratorUnitTest {
 
     @Test
     void aReelAsksFfmpegForTheVideoAndLeavesACover() throws Exception {
+        ffmpeg.bodyFrames = 120 + 132;
         PieceBatch batch = generate("""
                 {"out": "Semana 2", "leeme": "0_LEEME_semana_2.txt", "titulo_leeme": "EL DELITO",
                  "piezas": [{"tipo": "reel", "nombre": "1_lunes_reel", "dia": "Lun 2 nov 19:00", "img": "material/page 46.png",
@@ -159,12 +178,70 @@ class PieceGeneratorUnitTest {
                 """, new ArrayList<>());
         Path out = drive.resolve("Semana 2").toRealPath();
         assertThat(ffmpeg.operations).containsExactly("reel");
+        // gancho: 4 s; verso: 4 + 0,045 × 9 letras = 4,405 s; tarjeta final: 5,5 s; todo a 30 fotogramas por segundo
+        assertThat(ffmpeg.reelFrames).isEqualTo(120 + 132 + 165);
+        List<String> args = ffmpeg.calls.getLast();
+        assertThat(args.subList(0, 6)).containsExactly("-y", "-loglevel", "error", "-framerate", "30", "-i");
+        assertThat(args).containsSubsequence("-ss", "2.00", "-i").containsSubsequence("-t", "13.90");
+        assertThat(args).contains("afade=t=in:d=1.50,afade=t=out:st=10.90:d=3.00", "-shortest");
+        assertThat(args).containsSubsequence("-c:a", "aac", "-b:a", "128k");
+        assertThat(args.getLast()).endsWith(".mp4");
         assertNoHiddenFiles(out);
         assertThat(out.resolve("1_lunes_reel.mp4")).exists();
         assertSize(out.resolve("1_lunes_reel_portada.jpg"), 1080, 1920);
         assertThat(Files.readString(out.resolve("0_LEEME_semana_2.txt")))
                 .contains("Archivos: 1_lunes_reel.mp4, 1_lunes_reel_portada.jpg");
         assertThat(batch.pieces().getFirst().files()).hasSize(2);
+    }
+
+
+    private static final String REEL = """
+            {"out": "Semana 2", "leeme": "0_LEEME_semana_2.txt", "titulo_leeme": "EL DELITO",
+             "piezas": [{"tipo": "reel", "nombre": "r", "dia": "Lun 2 nov 19:00", "img": "material/page 46.png",
+               "gancho": "Frase de 3 segundos", "versos": ["verso uno"],
+               "final": ["El DeLito", "un poema de Lito", "Enlace en la bio"],
+               AUDIO "caption": "Texto del reel"}]}
+            """;
+
+    private List<String> reelArgs(String audio) throws Exception {
+        ffmpeg.bodyFrames = 120 + 132;
+        generate(REEL.replace("AUDIO", audio), new ArrayList<>());
+        return ffmpeg.calls.getLast();
+    }
+
+    private static double brightness(BufferedImage img, int x, int y) {
+        Color c = new Color(img.getRGB(x, y));
+        return c.getRed() + c.getGreen() + c.getBlue();
+    }
+
+    @Test
+    void theFadeOutGoesAtTheEndOfAnAudioShorterThanTheReel() throws Exception {
+        ffmpeg.duration = 5;   // desde el segundo 2 quedan 3 s
+        List<String> args = reelArgs("\"audio\": \"material/15 pua.m4a\", \"audio_inicio\": 2,");
+        assertThat(args).contains("afade=t=in:d=1.00,afade=t=out:st=2.00:d=1.00");
+    }
+
+    @Test
+    void anAudioStartPastItsEndFallsBackToTheWholeReel() throws Exception {
+        ffmpeg.duration = 1;   // empezar en el 2 deja menos de 0
+        List<String> args = reelArgs("\"audio\": \"material/15 pua.m4a\", \"audio_inicio\": 2,");
+        assertThat(args).contains("afade=t=in:d=1.50,afade=t=out:st=10.90:d=3.00");
+    }
+
+    @Test
+    void withoutAudioTheReelHasNoAudioArgumentsPansOverTheImageAndShadesTheText() throws Exception {
+        List<String> args = reelArgs("");
+        assertThat(args).doesNotContain("-ss", "-shortest", "-af");
+        assertThat(args).containsSubsequence("-c:v", "libx264", "-b:v", "950k", "-maxrate", "1200k", "-bufsize", "2000k", "-pix_fmt", "yuv420p");
+        // La imagen de prueba va de rojo oscuro (arriba a la izquierda) a claro (abajo a la derecha): al avanzar, el encuadre sube de claridad
+        assertThat(brightness(ffmpeg.lastBodyFrame, 40, 100)).isGreaterThan(brightness(ffmpeg.firstFrame, 40, 100) + 5);
+        assertThat(brightness(ffmpeg.lastBodyFrame, 1000, 1800)).isGreaterThan(brightness(ffmpeg.firstFrame, 1000, 1800) + 5);
+        // Los fotogramas son de 1080×1920 y la tarjeta final también
+        assertThat(ffmpeg.firstFrame.getWidth()).isEqualTo(1080);
+        assertThat(ffmpeg.firstFrame.getHeight()).isEqualTo(1920);
+        assertThat(ffmpeg.endFrame.getHeight()).isEqualTo(1920);
+        // La franja del texto (centrada hacia y=1380) queda más oscura que una zona alta sin sombra
+        assertThat(brightness(ffmpeg.lastBodyFrame, 40, 1380)).isLessThan(brightness(ffmpeg.lastBodyFrame, 40, 300));
     }
 
     @Test

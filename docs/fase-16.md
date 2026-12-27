@@ -858,3 +858,9 @@ Siguiente paso propuesto: un bloque 7 con `PieceGenerator` y el resto de `pieces
 ### Exclusión de las clases ligadas al entorno (27 dic, decisión 142)
 
 Raúl decidió excluir de PIT las nueve clases ligadas al entorno (`JdbcDemoDatabase`, `PostgresArchive`, `Desktop`, `EmbeddedPostgres`, `PostgresBinaries`, `DatabaseConfiguration`, `TrayIconInstaller`, `TrayBalloon` y `PowerShellAutostart`). Se han quitado del perfil `pit-unitarias` en el `pom.xml`. Siguen sin medirse en la CI de mutación; sus pruebas se mantienen.
+
+## Bloque 7 · `PieceGenerator`, primera tanda (27 dic)
+
+Pruebas del reel en `PieceGeneratorUnitTest`: número de fotogramas por segmento (30 por segundo; gancho, versos y tarjeta final), argumentos de FFmpeg (`-framerate`, `-ss`, `-t`, fundidos de entrada y salida con el audio más corto que el reel o con el inicio pasado del final, `-shortest`, parámetros de vídeo), encuadre que avanza por la imagen y sombra bajo el texto. Para que PIT no se eternice, el reel se ejecuta solo 4 veces en toda la clase de pruebas (cada una tarda unos 13 s y los mutantes vivos las corren todas).
+
+La medición local de esta clase no terminó: el entorno corta los procesos largos y la ejecución de PIT de `PieceGenerator` pasa de los 30 minutos. El antes y el después de PIT lo da la comprobación «Mutación de las clases cambiadas» de la PR; las cifras se anotan aquí cuando salgan. Antes: 256 matados, 146 vivos y 17 sin cobertura (419 mutantes, con las clases internas).
