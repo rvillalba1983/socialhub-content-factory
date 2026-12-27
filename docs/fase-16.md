@@ -734,11 +734,13 @@ Los mutantes de `SvgTemplateRenderer` que la revisión demostró **no** equivale
 
 ## Bloque 3d · escenas de `PieceGenerator` y `BrandMaterial` (27 dic)
 
-Solo pruebas. `PieceScenesUnitTest` (FFmpeg simulado, sin FFmpeg real): la validación exacta de las escenas (solo en reel y clip, vacío, máximo 12, 1 a 30 s cada una, 90 s en total, transiciones, campos y su ubicación en el mensaje, imagen que existe) y lo que se le pide a FFmpeg (una codificación por escena con sus fundidos, unión, audio, portada solo en el reel, aviso de campos ignorados, sin restos de trabajo). `BrandMaterialUnitTest`: carpeta llamada `portada.png`, desempate por nombre, carpeta con nombre de imagen y tope de 20.000 archivos.
+Solo pruebas. `PieceScenesUnitTest` (FFmpeg simulado, sin FFmpeg real): la validación exacta de las escenas (solo en reel y clip, vacío, máximo 12, 1 a 30 s cada una, 90 s en total, transiciones, campos y su ubicación en el mensaje, imagen que existe) y lo que se le pide a FFmpeg (una codificación por escena con sus fundidos, unión, audio, portada solo en el reel, aviso de campos ignorados, sin restos de trabajo). `BrandMaterialUnitTest`: carpeta llamada `portada.png`, el orden entre portadas (comparador `coverOrder`, ahora de paquete para probarlo sin depender del sistema de archivos), carpeta con nombre de imagen y tope de 20.000 archivos.
 
 | Clase | Antes | Después |
 |---|---|---|
 | `PieceGenerator` | 187/419 | 251/419 |
 | `BrandMaterial` | 27/31 | 30/31 |
 
-`PieceGenerator` queda en 60 %. Pendiente, anotado y no perseguido por ahora: el dibujo fotograma a fotograma del `reel` (50 supervivientes: posiciones, tiempos y volcados de píxeles que solo cambian el dibujo), `carousel` (25) y `clip` (13). Sin cobertura: 17, sobre todo en `resolveTracks`. La medición de esta clase tarda unos 27 minutos (se lanza con Maven directo, no con `pit-clase.sh`). `BrandMaterial` L74: el único superviviente.
+`PieceGenerator` queda en 60 % (medido antes de las pruebas que añadió la revisión: que FFmpeg reciba el PNG de cada escena, que el título y el texto de una escena se dibujen, la imagen de las escenas de un clip y el inicio del audio; subirá algo al medir de nuevo). `BrandMaterial` quedó en 30/31 con el único superviviente en el desempate por nombre (L42), que el comparador probado aparte debería matar (sin medir de nuevo).
+
+Pendiente, sin perseguir por ahora (168 sin matar: 151 vivos y 17 sin cobertura): `reel` 50, `carousel` 25, `clip` 13, `generate` 8 y `validate` 7. En `reel` no todo es dibujo: también quedan sin fijar que se escriban los fotogramas (L553), que se borre `end.jpg` (L575), la duración total (L576), el inicio, los fundidos y el `-shortest` del audio (L581-L593) y el gancho (L528). Sin cobertura: 17, el grupo mayor en `resolveScene` y sus lambdas (5, las escenas con `plantilla`, que ninguna prueba nueva usa), `resolveTracks` (4) y `story` (2). La medición de esta clase tarda unos 27 minutos (Maven directo, no `pit-clase.sh`).

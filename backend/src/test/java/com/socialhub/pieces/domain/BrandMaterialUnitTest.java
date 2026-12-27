@@ -1,7 +1,6 @@
 package com.socialhub.pieces.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,12 +22,14 @@ class BrandMaterialUnitTest {
     }
 
     @Test
-    void withTheSameExtensionTheFirstNameInOrderWins() throws Exception {
-        Path upper = Files.writeString(root.resolve("Portada.jpg"), "x");
-        Path lower = root.resolve("portada.JPG");
-        Files.writeString(lower, "y");
-        assumeTrue(Files.list(root).count() == 2, "el sistema de archivos no distingue mayúsculas");
-        assertThat(BrandMaterial.cover(root)).contains(upper);
+    void theCoverOrderIsByExtensionAndThenByName() {
+        List<Path> shuffled = new java.util.ArrayList<>(List.of(Path.of("portada.png"), Path.of("portada.JPG"), Path.of("Portada.jpg"),
+                Path.of("portada.jpeg"), Path.of("Portada.PNG"), Path.of("aaa.jpg")));
+        shuffled.sort(BrandMaterial.coverOrder().reversed());
+        shuffled.sort(BrandMaterial.coverOrder());
+        assertThat(shuffled).extracting(f -> f.getFileName().toString())
+                .containsExactly("Portada.jpg", "aaa.jpg", "portada.JPG", "portada.jpeg", "Portada.PNG", "portada.png");
+        assertThat(shuffled.stream().min(BrandMaterial.coverOrder().reversed()).orElseThrow().getFileName().toString()).isEqualTo("portada.png");
     }
 
     @Test

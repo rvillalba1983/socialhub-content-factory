@@ -139,7 +139,10 @@ class PieceScenesUnitTest {
     void aSceneImageMustExist() {
         assertThatThrownBy(() -> validate(piece("reel", List.of(scene("material/no existe.png", null, 5, null)))))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> validate(piece("clip", List.of(scene("material/no existe.png", null, 5, null)))))
+                .isInstanceOf(IllegalArgumentException.class);
         validate(piece("reel", List.of(scene("material/page 12.png", null, 5, null))));
+        validate(piece("clip", List.of(scene("material/page 12.png", null, 5, null))));
         validate(piece("reel", List.of(scene("  ", null, 5, null))));
     }
 
@@ -219,6 +222,11 @@ class PieceScenesUnitTest {
         run(withExtras("reel", List.of(scene(2), scene(2)), null, null, null, null, "material/tema.mp3", null));
         assertThat(ffmpeg.operations).containsExactly("scene", "scene", "concat", "audio");
         assertThat(ffmpeg.calls.getLast()).containsSubsequence("-ss", "0.00");
+        ffmpeg.operations.clear();
+        ffmpeg.calls.clear();
+        run(withExtras("clip", List.of(scene(2), scene(2)), null, null, null, null, "material/tema.mp3", 2.5));
+        assertThat(ffmpeg.operations).containsExactly("scene", "scene", "concat", "audio");
+        assertThat(ffmpeg.calls.getLast()).containsSubsequence("-ss", "2.50");
     }
 
     @Test
@@ -227,5 +235,30 @@ class PieceScenesUnitTest {
         BufferedImage cover = ImageIO.read(batch.pieces().getFirst().files().get(1).toFile());
         assertThat(cover.getWidth()).isEqualTo(1080);
         assertThat(cover.getHeight()).isEqualTo(1920);
+        assertThat(log).anyMatch(l -> l.contains("mi_reel · escena 1: sin imagen, se usa un fondo con el color de la marca"));
+    }
+
+    @Test
+    void theTitleAndTheTextOfASceneAreDrawnOverItsImage() throws Exception {
+        BufferedImage plain = cover(scene("material/page 12.png", null, 2, null));
+        BufferedImage titled = cover(scene("material/page 12.png", Map.of("titulo", "Una pregunta"), 2, null));
+        assertThat(different(plain, titled)).as("el título cambia la imagen").isTrue();
+        BufferedImage both = cover(scene("material/page 12.png", Map.of("titulo", "Una pregunta", "texto", "Un verso"), 2, null));
+        assertThat(different(titled, both)).as("el texto cambia la imagen").isTrue();
+        BufferedImage blank = cover(scene("material/page 12.png", Map.of("titulo", " ", "texto", ""), 2, null));
+        assertThat(different(plain, blank)).as("campos en blanco no dibujan nada").isFalse();
+    }
+
+    private BufferedImage cover(PromoSpec.Scene scene) throws Exception {
+        return ImageIO.read(run(piece("reel", List.of(scene))).pieces().getFirst().files().get(1).toFile());
+    }
+
+    private static boolean different(BufferedImage a, BufferedImage b) {
+        for (int y = 0; y < a.getHeight(); y += 4) {
+            for (int x = 0; x < a.getWidth(); x += 4) {
+                if (a.getRGB(x, y) != b.getRGB(x, y)) return true;
+            }
+        }
+        return false;
     }
 }
