@@ -99,6 +99,32 @@ class RedactingLineStreamUnitTest {
     }
 
     @Test
+    void aNameStartingWithADotGetsTheOneBeforeTheName(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve(".registro"), "0123456789");
+        StartupLog.rotateIfBig(file, 1);
+        assertThat(dir.resolve(".1.registro")).hasContent("0123456789");
+    }
+
+    @Test
+    void resettingClosesTheFileSoLaterConsoleOutputIsNotWrittenToIt(@TempDir Path dir) throws IOException {
+        java.io.PrintStream out = System.out;
+        java.io.PrintStream err = System.err;
+        try {
+            Path file = StartupLog.init(dir.resolve("logs"), true);
+            System.out.println("antes");
+            StartupLog.reset();
+            System.out.println("despues del cierre");
+            System.out.flush();
+            System.setOut(out);
+            System.setErr(err);
+            assertThat(Files.readString(file)).contains("antes").doesNotContain("despues");
+        } finally {
+            System.setOut(out);
+            System.setErr(err);
+        }
+    }
+
+    @Test
     void initRotatesABigPreviousLogReturnsTheFileAndResetForgetsIt(@TempDir Path dir) throws IOException {
         Path logs = Files.createDirectories(dir.resolve("logs"));
         Files.write(logs.resolve("arranque.log"), new byte[2 * 1024 * 1024 + 1]);

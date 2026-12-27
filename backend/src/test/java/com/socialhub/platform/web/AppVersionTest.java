@@ -66,4 +66,16 @@ class AppVersionTest {
         p.setProperty("time", "2026-11-15T10:30:00Z");
         assertThat(controller(new BuildProperties(p)).getAppVersion().getBody().getCommit()).isEqualTo("local");
     }
+
+    @Test
+    void siLaCarpetaDeRegistrosNoSePuedeCrearFallaConUnMensajeClaro(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path file = java.nio.file.Files.writeString(dir.resolve("archivo"), "x");
+        var paths = mock(com.socialhub.platform.AppPaths.class);
+        when(paths.logs()).thenReturn(file.resolve("logs"));
+        @SuppressWarnings("unchecked")
+        ObjectProvider<BuildProperties> provider = mock(ObjectProvider.class);
+        var controller = new AppController(mock(ConfigurableApplicationContext.class), provider, paths);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.openLogsFolder("1"))
+                .isInstanceOf(IllegalStateException.class).hasMessageStartingWith("No se pudo abrir la carpeta de registros " + file.resolve("logs"));
+    }
 }

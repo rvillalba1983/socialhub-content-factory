@@ -3,7 +3,6 @@ package com.socialhub.platform.diagnostics;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -118,6 +117,5 @@ class JvmCrashReportsUnitTest {
         assertThat(JvmCrashReports.belongsToSocialHub(dir.resolve("no-existe.log"))).isFalse();
         Path binary = Files.write(dir.resolve("c.log"), new byte[] {(byte) 0xff, (byte) 0xfe, 's', 'o', 'c', 'i', 'a', 'l', 'h', 'u', 'b'});
         assertThat(JvmCrashReports.belongsToSocialHub(binary)).as("se lee como ISO-8859-1, nunca falla").isTrue();
-        assertThat(new String(new byte[] {'x'}, StandardCharsets.ISO_8859_1)).isEqualTo("x");
     }
 }

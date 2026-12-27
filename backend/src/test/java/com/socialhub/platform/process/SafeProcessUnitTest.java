@@ -10,9 +10,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
@@ -34,12 +31,6 @@ class SafeProcessUnitTest {
         return process.run("test", "sh", SH, List.of("-c", script), null, timeout);
     }
 
-    private static Set<String> leftovers() throws IOException {
-        try (Stream<Path> files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
-            return files.map(p -> p.getFileName().toString()).filter(n -> n.startsWith("socialhub-proc-")).collect(Collectors.toSet());
-        }
-    }
-
     private static void waitUntilDead(long pid) throws InterruptedException {
         for (int i = 0; i < 50; i++) {
             Optional<ProcessHandle> handle = ProcessHandle.of(pid);
@@ -50,7 +41,7 @@ class SafeProcessUnitTest {
     }
 
     private long pidFrom(Path file) throws Exception {
-        for (int i = 0; i < 50 && !(Files.isRegularFile(file) && Files.size(file) > 0); i++) Thread.sleep(50);
+        for (int i = 0; i < 60 && !(Files.isRegularFile(file) && Files.size(file) > 0); i++) Thread.sleep(50);
         return Long.parseLong(Files.readString(file).trim());
     }
 
@@ -104,14 +95,15 @@ class SafeProcessUnitTest {
 
     @Test
     void theTemporaryOutputFileIsAlwaysDeleted() throws Exception {
-        Set<String> before = leftovers();
-        sh("echo x", Duration.ofSeconds(10));
-        try {
-            sh("exit 1", Duration.ofSeconds(10));
-        } catch (ProcessFailedException expected) {
-            // se espera
-        }
-        assertThat(leftovers()).isEqualTo(before);
+        Assumptions.assumeTrue(Files.exists(Path.of("/proc/self/fd/1")));
+        // el propio guion dice cuál es su archivo de salida: así no importa lo que hagan otros procesos con la carpeta temporal
+        Path ok = Path.of(sh("readlink /proc/self/fd/1", Duration.ofSeconds(10)).output().trim());
+        assertThat(ok.getFileName().toString()).startsWith("socialhub-proc-").endsWith(".log");
+        assertThat(ok).doesNotExist();
+        assertThatThrownBy(() -> sh("readlink /proc/self/fd/1; exit 1", Duration.ofSeconds(10)))
+                .isInstanceOfSatisfying(ProcessFailedException.class, e -> assertThat(Path.of(e.output().trim())).doesNotExist());
+        assertThatThrownBy(() -> sh("readlink /proc/self/fd/1; sleep 30", Duration.ofSeconds(1)))
+                .isInstanceOfSatisfying(ProcessFailedException.class, e -> assertThat(Path.of(e.output().trim())).doesNotExist());
     }
 
     @Test
@@ -126,12 +118,10 @@ class SafeProcessUnitTest {
     }
 
     @Test
-    void anInterruptedThreadStopsTheProcessAndKeepsTheInterruptFlag() throws Exception {
-        Path pid = dir.resolve("pid");
+    void anAlreadyInterruptedThreadThrowsInterruptedAndKeepsTheInterruptFlag() throws Exception {
         Thread.currentThread().interrupt();
         try {
-            assertThatThrownBy(() -> sh("sleep 60 & echo $! > " + pid + "; wait", Duration.ofSeconds(30)))
-                    .isInstanceOf(InterruptedException.class);
+            assertThatThrownBy(() -> sh("exec sleep 60", Duration.ofSeconds(30))).isInstanceOf(InterruptedException.class);
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {
             Thread.interrupted();

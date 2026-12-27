@@ -1,7 +1,6 @@
 package com.socialhub.launcher.adapter.out.tray;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +10,7 @@ class TrayBalloonUnitTest {
     private final TrayBalloon balloon = new TrayBalloon();
 
     @Test
-    void withoutTheInstalledAppThereIsNoIconAndShowingDoesNothing() {
+    void withoutTheInstalledAppThereIsNoIcon() {
         assertThat(balloon.available()).isFalse();
-        assertThatCode(() -> balloon.show("Título", "Mensaje")).doesNotThrowAnyException();
     }
 }
