@@ -1,6 +1,6 @@
 # SocialHub · estado actual (para retomar)
 
-Última actualización: 4 dic 2026, noche (fase 16, bloque 1 hecho: gateways HTTP unificados, PR #120; decisiones 129 y 130). Antes, 4 dic 2026, tarde (plan de la fase 16 escrito; decisiones 126 a 128). Antes, 4 dic 2026 (fase 15 cerrada: PR #103 a #114 en `main`; el cierre es la PR de la documentación). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
+Última actualización: 27 dic 2026 (fase 16: bloques 1 a 4b en `main`, bloque 5 en curso). Antes, 4 dic 2026, noche (fase 16, bloque 1 hecho: gateways HTTP unificados, PR #120; decisiones 129 y 130). Antes, 4 dic 2026, tarde (plan de la fase 16 escrito; decisiones 126 a 128). Antes, 4 dic 2026 (fase 15 cerrada: PR #103 a #114 en `main`; el cierre es la PR de la documentación). Antes, 2 dic 2026, tarde (fase 13: todos los bloques en `main`, tareas programadas actualizadas y reactivadas, falta la «prueba de cero»; bloque 8 cerrado con las decisiones 82 a 101; antes: 25 nov, mediodía, bloque 4 y decisiones 56 a 60). Cómo se trabaja: `docs/como-trabajar.md` (una fase por conversación).
 
 **Orden de trabajo (Raúl, 22 nov):** pruebas de la fase 12 (en curso) → fase 13 entera, con la lista de pendientes como bloque 8 → prueba de cero. **No hay fase 14** (se fusionó en la 13 el 22 nov, ~23:00).
 
@@ -25,7 +25,7 @@ Las fases 0 a 12 están hechas y en `main`:
 | 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
-| 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **En curso: bloque 1 hecho (4 dic, PR #120).** Quedan `publishing`, `pieces` y `ai`, módulos bajos, módulos altos y cierre. Sin umbral de PIT, pero cada PR sube el porcentaje de las clases que toca (decisión 126) |
+| 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **En curso: bloques 1 a 4b hechos (PR #120 a #167); bloque 5 en curso.** Queda el bloque 6 (cierre y PIT completo). Sin umbral de PIT, pero cada PR sube el porcentaje de las clases que toca (decisión 126) |
 
 ## Fase 16 · Calidad II
 

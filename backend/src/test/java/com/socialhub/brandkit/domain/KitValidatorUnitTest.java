@@ -165,7 +165,7 @@ class KitValidatorUnitTest {
     }
 
     @Test
-    void theCanvasRatioHasAOnePercentTolerance() {
+    void theCanvasMustMatchOneOfThePiecesRatios() {
         result = new TemplateCheckResult(1080, 1350, List.of("cita"), List.of(), List.of());
         assertThat(errors(cita("a", "A", "<svg/>", null))).isEmpty();
         result = new TemplateCheckResult(1080, 1920, List.of("cita"), List.of(), List.of());

@@ -66,7 +66,11 @@ class DiskFolderMakerUnitTest {
     void aRootThatDoesNotExistIsNotReachable() {
         boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
         org.junit.jupiter.api.Assumptions.assumeTrue(windows);
-        // Una unidad que casi seguro no existe
-        assertThat(maker.reachable("Q:\\\\no-existe\\carpeta")).isFalse();
+        Character free = null;
+        for (char letter = 'Z'; letter >= 'D'; letter--) {
+            if (!Files.isDirectory(Path.of(letter + ":\\"))) { free = letter; break; }
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(free != null);
+        assertThat(maker.reachable(free + ":\\no-existe\\carpeta")).isFalse();
     }
 }

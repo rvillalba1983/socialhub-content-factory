@@ -814,7 +814,11 @@ Pruebas unitarias sin Spring (JUnit, Mockito, repositorio en memoria, `@TempDir`
 | `ApprovedKitTemplates` | 0/7 | 7/7 |
 | `ProductionQueriesService` | 0/9 | 9/9 |
 | `DiskFolderMaker` | 0/10 | 9/10 |
+| `Brand` | 3/5 | 5/5 |
+| `KitPiece` | 17/19 | 18/19 |
 
 Mutantes equivalentes o inalcanzables que se anotan sin perseguir: `DesktopNotice.of` con lista vacía (devolver `Collections.emptyList()` en vez de una lista vacía mutable no se distingue) y `DiskFolderMaker.reachable` L30 (la raíz que no existe solo se da en Windows con una unidad ausente; la prueba correspondiente se salta en Linux).
 
-Pendiente de este bloque (no se ha tocado): `BrandKitHandler` (5 vivos), `JacksonKitCodec` (2), `KitPiece.Ratio.matches` (frontera del 1 %), `Station` (2), `FactoryRecommendations` (9 vivos y 2 sin cobertura), `DesktopAlertsService`, `UpdateService`, `Release`, `Slugs`, `Brand.hasColor` y `TaskSchedules`.
+Pendiente de este bloque (no se ha tocado): `BrandKitHandler` (5 vivos), `JacksonKitCodec` (2), `KitPiece.Ratio.matches` (frontera del 1 %), `Station` (2), `FactoryRecommendations` (9 vivos y 2 sin cobertura), `DesktopAlertsService`, `UpdateService`, `Release`, `Slugs` y `TaskSchedules`. Sin matar y sin tocar: `PromotionService` L148 (`Map.clear` en `createBrandFolders`), `GithubReleases` L77 (`Thread.interrupt`), `ProductionAiTasks` L75, `PromotionSaveNotesService` L24, `ServicesWatchSchedule` L17 y `DesktopAlertsSchedule` L17.
+
+Total de los cinco módulos tras el bloque: 1.071 matados, 25 vivos y 10 sin cobertura de 1.106 (96,8 %); antes, 845, 59 y 202 (76,4 %).
