@@ -38,12 +38,16 @@ public final class BrandMaterial {
         try (Stream<Path> list = Files.list(materialRoot)) {
             List<Path> found = list.filter(Files::isRegularFile)
                     .filter(BrandMaterial::isCover).toList();
-            java.util.Comparator<Path> order = java.util.Comparator.<Path>comparingInt(
-                    f -> COVER_EXTENSIONS.indexOf(PieceFiles.extension(f))).thenComparing(f -> f.getFileName().toString());
-            return found.stream().min(order);
+            return found.stream().min(coverOrder());
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    /** El orden de preferencia entre varias portadas: por extensión (jpg, jpeg, png) y, a igualdad, por nombre. */
+    static java.util.Comparator<Path> coverOrder() {
+        return java.util.Comparator.<Path>comparingInt(f -> COVER_EXTENSIONS.indexOf(PieceFiles.extension(f)))
+                .thenComparing(f -> f.getFileName().toString());
     }
 
     private static boolean isCover(Path file) {

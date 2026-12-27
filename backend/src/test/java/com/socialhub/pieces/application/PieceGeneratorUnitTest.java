@@ -42,8 +42,11 @@ class PieceGeneratorUnitTest {
         public SafeProcess.Result run(String operation, List<String> arguments, Duration timeout) throws InterruptedException {
             operations.add(operation);
             calls.add(arguments);
+            if (operation.equals("scene") && !Files.exists(Path.of(arguments.get(arguments.indexOf("-i") + 1)))) {
+                throw new IllegalStateException("FFmpeg no encuentra la imagen de la escena");
+            }
             try {
-                if (!operation.equals("concat")) Files.write(Path.of(arguments.getLast()), new byte[] {1, 2, 3});
+                Files.write(Path.of(arguments.getLast()), new byte[] {1, 2, 3});
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
