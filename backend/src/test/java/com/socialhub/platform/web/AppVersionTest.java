@@ -47,4 +47,23 @@ class AppVersionTest {
         assertThat(body.getVersion()).isEqualTo("desconocida");
         assertThat(body.getCommit()).isEqualTo("local");
     }
+
+    @Test
+    void laCarpetaDeRegistrosEsLaDeSocialHub() {
+        var paths = mock(com.socialhub.platform.AppPaths.class);
+        when(paths.logs()).thenReturn(java.nio.file.Path.of("/datos/logs"));
+        @SuppressWarnings("unchecked")
+        ObjectProvider<BuildProperties> provider = mock(ObjectProvider.class);
+        var body = new AppController(mock(ConfigurableApplicationContext.class), provider, paths).getLogsFolder().getBody();
+        assertThat(body.getPath()).isEqualTo(java.nio.file.Path.of("/datos/logs").toString());
+    }
+
+    @Test
+    void unCommitEnBlancoDiceLocal() {
+        Properties p = new Properties();
+        p.setProperty("version", "1.2.0");
+        p.setProperty("commit", "  ");
+        p.setProperty("time", "2026-11-15T10:30:00Z");
+        assertThat(controller(new BuildProperties(p)).getAppVersion().getBody().getCommit()).isEqualTo("local");
+    }
 }
