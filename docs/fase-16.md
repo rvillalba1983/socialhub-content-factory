@@ -854,3 +854,7 @@ Lo que queda, por clases:
 - **Sin cobertura, pequeñas y sin entorno**: `ArmoryQueriesService` (6), `FileBackupStore` (6), `LocalToolRegistry` (5), `ExternalOperationLog` (5), `ApiExceptionHandler` (5), y varias de una o dos líneas (`ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter`, `FileAutostartPreference`).
 
 Siguiente paso propuesto: un bloque 7 con `PieceGenerator` y el resto de `pieces`, y otro con las clases pequeñas sin cobertura; la exclusión de las ligadas al entorno, cuando Raúl decida.
+
+### Exclusión de las clases ligadas al entorno (27 dic, decisión 142)
+
+Raúl decidió excluir de PIT las nueve clases ligadas al entorno (`JdbcDemoDatabase`, `PostgresArchive`, `Desktop`, `EmbeddedPostgres`, `PostgresBinaries`, `DatabaseConfiguration`, `TrayIconInstaller`, `TrayBalloon` y `PowerShellAutostart`). Se han quitado del perfil `pit-unitarias` en el `pom.xml`. Siguen sin medirse en la CI de mutación; sus pruebas se mantienen.
