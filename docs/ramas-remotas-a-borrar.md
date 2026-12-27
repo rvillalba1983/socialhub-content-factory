@@ -160,3 +160,4 @@ Todas están ya mergeadas en `main`. Claude no puede borrarlas desde su entorno 
 - `fase-16-bloque-4b`
 - `fase-16-pieces-4`
 - `fase-16-pieces-5`
+- `fase-16-bloque-5`
