@@ -768,4 +768,31 @@ Pruebas, todas unitarias y sin Spring (JUnit, Mockito, `@TempDir`, `MockHttpServ
 
 Mutantes que quedan: `AppPaths` L37 y L43 (la prueba recorre las tres variantes de sistema operativo, pero el `isBlank()` de `LOCALAPPDATA` y `XDG_DATA_HOME` solo se recorre si esas variables están definidas, y la prueba se salta en ese caso para no crear la carpeta de datos real: el resultado depende del entorno), `LatidoCheckService` L117 (el valor devuelto por `problemOf` ante un error de lectura, que no se puede provocar sin romper el sistema de archivos), `ExternalCallObserver` L47 (`<=` frente a `<` en el recorte de 2000 caracteres: equivalente, el resultado es el mismo) y, en `PostgresBinaries`, 12 sin cobertura: `extractBundled` y `findArchive`, que necesitan el `postgres-*.txz` incluido en el classpath y los recorre `EmbeddedPostgresTest` (integración, fuera de PIT). Cambio de producción mínimo: `untar` y `permissions` pasan de privadas a de paquete para probar el rechazo de entradas y enlaces que se salen de la carpeta y los permisos por bits; por eso corre Windows. Los de `AppModeHolder`, `RequestGuardFilter` y `StartupPhases` que parecían equivalentes no lo eran (los demostró la revisión) y se mataron: salida de `callIn` sin fijar antes, tipo de contenido exacto con `charset=UTF-8` y versión leída de `build-info.properties`. El `FileBackupStore` real sigue sin pruebas unitarias (la de `BackupService` usa una réplica).
 
-Pendiente del bloque 4 (sin tocar todavía): `AppController`, `SafeProcess`, los supervivientes de `StartupLog` y `JvmCrashReports`, `FfmpegTool`, `PowerShellAutostart`, `Desktop`, la bandeja (`TrayIconInstaller`, `TrayBalloon`, `AppIcon`), `ImagingTool`, `OsShell`, `DatabaseConfiguration`, `FileBackupStore` (6), `ArmoryQueriesService` (6), `ArmoryRegistryService` (3), `LocalToolRegistry` (5), `ExternalOperationLog` (5), `ExternalOperationsService` (4), `UncaughtExceptionLogger` (4), `ExternalCalls` (4), `SocialHubProperties` (3), `DemoSeedingService` (3), `BrowserOnStart` (3), `SpanText` (2), `ApiErrorLogFilter` (2) y `FileAutostartPreference` (2). `EmbeddedPostgres`, `PostgresArchive`, `JdbcDemoDatabase` y `DemoSeedingService` piden base de datos o Spring y se excluirán de PIT al cerrar el bloque (decisión 137).
+Pendiente del bloque 4 tras la primera parte (lo de `AppController`, `SafeProcess`, `StartupLog`, `JvmCrashReports`, `FfmpegTool`, `PowerShellAutostart`, `Desktop`, la bandeja, `AppIcon`, `ImagingTool` y `OsShell` está en el bloque 4b): `DatabaseConfiguration`, `FileBackupStore` (6), `ArmoryQueriesService` (6), `ArmoryRegistryService` (3), `LocalToolRegistry` (5), `ExternalOperationLog` (5), `ExternalOperationsService` (4), `UncaughtExceptionLogger` (4), `ExternalCalls` (4), `SocialHubProperties` (3), `DemoSeedingService` (3), `BrowserOnStart` (3), `SpanText` (2), `ApiErrorLogFilter` (2) y `FileAutostartPreference` (2). `EmbeddedPostgres`, `PostgresArchive`, `JdbcDemoDatabase` y `DemoSeedingService` piden base de datos o Spring y se excluirán de PIT al cerrar el bloque (decisión 137).
+
+## Bloque 4b · módulos pequeños, segunda parte (27 dic)
+
+Solo pruebas, unitarias y sin Spring. `SafeProcess` se prueba con `sh` real (se salta donde no exista `/bin/sh`), `FfmpegTool` con scripts que hacen de ffmpeg y ffprobe, y `StartupLog.RedactingLineStream` con un destino que cuenta los `flush`.
+
+| Clase | Antes | Después |
+|---|---|---|
+| `SafeProcess` | 8/16 | 15/16 |
+| `AppController` | 5/12 | 7/12 |
+| `StartupLog` (con `RedactingLineStream`) | 25/40 | 39/40 |
+| `JvmCrashReports` | 15/26 | 24/26 |
+| `FfmpegTool` | 20/35 | 30/35 |
+| `AppIcon` | 0/17 | 13/17 |
+| `ImagingTool` | 0/8 | 5/8 |
+| `OsShell` | 0/7 | 2/7 |
+| `TrayBalloon` | 0/10 | 1/10 |
+| `PowerShellAutostart` | 8/25 | 11/25 |
+| `Desktop` | 4/52 | 5/52 |
+
+Mutantes que quedan y se dan por **equivalentes**: `SafeProcess` L107 (`<=` frente a `<` con 4000 caracteres exactos: devuelve lo mismo), `JvmCrashReports` L64 y L69 (lista vacía cuando la carpeta no existe o no se puede leer), `StartupLog` L129 (la rama de `flush` que ya no encuentra una línea con salto, porque `write` la vacía antes), `AppIcon` L25 y L32 (grosor del trazo y `dispose`: no cambian los píxeles) y L20 (pista de suavizado del texto: no cambió ningún píxel en este entorno), `FfmpegTool` L132 (una clave vacía se ignora) e `ImagingTool` (el texto de ejemplo que dibuja `check()`). Tres que parecían equivalentes no lo eran y se mataron tras la revisión: el nombre que empieza por punto en `rotateIfBig`, el cierre del archivo en `StartupLog.reset` y el suavizado del contorno del icono.
+
+Mutantes que **no se pueden probar sin efectos reales** y se dejan sin matar, sin excluirlos de PIT (la decisión de excluirlos es de Raúl, en el bloque 6): `AppController.openLogsFolder` (L56) y `OsShell.openLogsFolder`/`openBrowser` (lanzan el explorador o el navegador), `AppController.shutdownApp` y `OsShell.exit` (llaman a `System.exit`), `FfmpegTool.executable` (extrae el FFmpeg incluido: quedan L60, L61 y L79), `Desktop.prepare` (bloquea la carpeta de datos real, consulta el puerto 8686 y abre el navegador), la bandeja (`TrayIconInstaller` y `TrayBalloon.icon`: AWT con pantalla y SocialHub instalado) y `PowerShellAutostart.exists`/`register`/`unregister`/`executable`/`windows`/`run` (PowerShell y `SocialHub.exe`). `DatabaseConfiguration` pide PostgreSQL y Flyway.
+
+`SafeProcessUnitTest` y `FfmpegToolUnitTest` usan `sh` y se saltan en Windows. **Para Raúl (producción, fuera de esta PR):** `SafeProcess.stop` toma la lista de descendientes una sola vez; si el programa lanza un hijo justo después, ese hijo puede quedar huérfano (la revisión lo reprodujo con `sh`; con ffmpeg y ffprobe, que no lanzan hijos, el efecto es probablemente nulo).
+
+Sin tocar todavía (bloque 5 o cierre): `FileBackupStore`, `ArmoryQueriesService`, `ArmoryRegistryService`, `LocalToolRegistry`, `ExternalOperationLog`, `ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter` y `FileAutostartPreference`.
+
