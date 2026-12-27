@@ -887,3 +887,16 @@ Pruebas unitarias sin Spring (Mockito, `@TempDir`), sin cambios de código de pr
 | `ApiExceptionHandler` | 0/5 | 5/5 |
 
 `ExternalOperationLog` L55 (`if (deleted > 0)` negado antes de escribir el mensaje del registro) queda sin matar: solo cambia si se escribe una línea de registro.
+
+### Bloque 8 · segunda tanda (27 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `SpanText` | 8/10 | 10/10 |
+| `ExternalOperationsService` | 0/4 | 4/4 |
+| `UncaughtExceptionLogger` | 10/14 | 12/14 |
+| `FileAutostartPreference` | 0/2 | 2/2 |
+| `ExternalCalls` | 2/6 | 6/6 |
+| `ApiErrorLogFilter` | 6/8 | 6/8 |
+
+Sin matar y sin perseguir: `UncaughtExceptionLogger` L25 (el cierre real del instalador `install`, que escribe en el registro de arranque y en el del sistema) y L43 (la resta de memoria libre, solo cambia una cifra del texto de falta de memoria); `ApiErrorLogFilter` L36 (el condicional que elige la causa que se escribe en el registro; la excepción se relanza igual).
