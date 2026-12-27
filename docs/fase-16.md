@@ -744,3 +744,27 @@ Solo pruebas. `PieceScenesUnitTest` (FFmpeg simulado, sin FFmpeg real): la valid
 `PieceGenerator` queda en 60 % (medido antes de las pruebas que añadió la revisión: que FFmpeg reciba el PNG de cada escena, que el título y el texto de una escena se dibujen, la imagen de las escenas de un clip y el inicio del audio; subirá algo al medir de nuevo). `BrandMaterial` quedó en 30/31 con el único superviviente en el desempate por nombre (L42), que el comparador probado aparte debería matar (sin medir de nuevo).
 
 Pendiente, sin perseguir por ahora (168 sin matar: 151 vivos y 17 sin cobertura): `reel` 50, `carousel` 25, `clip` 13, `generate` 8 y `validate` 7. En `reel` no todo es dibujo: también quedan sin fijar que se escriban los fotogramas (L553), que se borre `end.jpg` (L575), la duración total (L576), el inicio, los fundidos y el `-shortest` del audio (L581-L593) y el gancho (L528). Sin cobertura: 17, el grupo mayor en `resolveScene` y sus lambdas (5, las escenas con `plantilla`, que ninguna prueba nueva usa), `resolveTracks` (4) y `story` (2). La medición de esta clase tarda unos 27 minutos (Maven directo, no `pit-clase.sh`).
+
+## Bloque 4 · módulos pequeños, primera tanda (27 dic)
+
+Solo pruebas, todas unitarias y sin Spring (JUnit, Mockito, `@TempDir`, `MockHttpServletRequest`). Línea de base de los módulos `armory`, `backup`, `demo`, `drive`, `launcher`, `operations`, `settings`, `tools`, `updates`, `platform` y `api`: 240 matados, 55 vivos y 647 sin cobertura (25,5 %). Esta tanda cubre las clases puras o casi puras; el «antes» de cada una era 0 salvo donde se indica en la medición de partida (`AppModeHolder` 4 de 27, `AppPaths` 4 de 15, `DriveCheckService` 0 de 13 y `LatidoCheckService` 12 de 25).
+
+| Clase | Después |
+|---|---|
+| `OffsetLimit` | 24/24 |
+| `AppModeHolder` | 26/27 |
+| `AppPaths` | 13/15 |
+| `AudioSettingsService` | 13/13 |
+| `NoticeSettingsService` | 6/6 |
+| `DriveCheckService` | 13/13 |
+| `LatidoCheckService` | 24/25 |
+| `CheckLocalToolsExecutor` | 7/7 |
+| `FileUpdateCache` | 6/6 |
+| `StartupPhases` | 6/8 |
+| `RequestGuardFilter` | 19/21 |
+| `ExternalCallObserver` | 9/10 |
+
+Mutantes que quedan: `AppModeHolder` L62 (`ThreadLocal.remove` al salir de `callIn`: solo libera la variable del hilo; no se observa desde fuera), `AppPaths` L37 y L43 (sin cobertura: ramas de sistema operativo que la prueba no recorre), `LatidoCheckService` L117 (el valor devuelto por `problemOf` ante un error de lectura, que no se puede provocar sin romper el sistema de archivos), `RequestGuardFilter` L48 y L65 (`setCharacterEncoding`: el servlet simulado ya usa UTF-8 por defecto, así que solo se distinguiría con Tomcat real), `ExternalCallObserver` L47 (`<=` frente a `<` en el recorte de 2000 caracteres: equivalente, el resultado es el mismo) y `StartupPhases` L33 (`version()` depende de `build-info.properties`, que solo existe tras compilar con Maven).
+
+Pendiente del bloque 4 (sin tocar todavía): `BackupService`, `PostgresBinaries`, `AppController`, `SafeProcess`, los supervivientes de `StartupLog` y `JvmCrashReports`, `FfmpegTool`, `PowerShellAutostart`, `Desktop`, la bandeja (`TrayIconInstaller`, `TrayBalloon`, `AppIcon`), `ImagingTool`, `OsShell`, `DatabaseConfiguration`, `EmbeddedPostgres`, `PostgresArchive` y `JdbcDemoDatabase`. Las tres últimas y la de demo piden base de datos o Spring y se excluirán de PIT al cerrar el bloque (decisión 137).
+
