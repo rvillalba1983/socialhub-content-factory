@@ -822,3 +822,35 @@ Mutantes equivalentes o inalcanzables que se anotan sin perseguir: `DesktopNotic
 Pendiente de este bloque (no se ha tocado): `BrandKitHandler` (5 vivos), `JacksonKitCodec` (2), `KitPiece.Ratio.matches` (frontera del 1 %), `Station` (2), `FactoryRecommendations` (9 vivos y 2 sin cobertura), `DesktopAlertsService`, `UpdateService`, `Release`, `Slugs` y `TaskSchedules`. Sin matar y sin tocar: `PromotionService` L148 (`Map.clear` en `createBrandFolders`), `GithubReleases` L77 (`Thread.interrupt`), `ProductionAiTasks` L75, `PromotionSaveNotesService` L24, `ServicesWatchSchedule` L17 y `DesktopAlertsSchedule` L17.
 
 Total de los cinco módulos tras el bloque: 1.071 matados, 25 vivos y 10 sin cobertura de 1.106 (96,8 %); antes, 845, 59 y 202 (76,4 %).
+
+## Bloque 6 · medición completa del backend (27 dic)
+
+PIT con el perfil `pit-unitarias` sobre todo el backend, tras los bloques 1 a 5 (la ejecución tardó unos 55 minutos): **6.610 mutantes generados, 5.854 matados (88,6 %), 346 vivos y 410 sin cobertura** (las pruebas unitarias dan 94 % de fuerza de test sobre lo que cubren).
+
+| Módulo | Matados | Vivos | Sin cobertura |
+|---|---|---|---|
+| `publishing` | 2.559 | 36 | 5 |
+| `pieces` | 1.138 | 241 | 22 |
+| `ai` | 595 | 11 | 0 |
+| `production` | 363 | 2 | 3 |
+| `brandkit` | 269 | 8 | 0 |
+| `platform` | 254 | 12 | 138 |
+| `promotion` | 204 | 2 | 2 |
+| `factory` | 193 | 11 | 4 |
+| `backup` | 55 | 0 | 59 |
+| `launcher` | 54 | 13 | 47 |
+| `tools` | 43 | 7 | 9 |
+| `updates` | 42 | 2 | 1 |
+| `settings` | 39 | 0 | 0 |
+| `drive` | 37 | 0 | 3 |
+| `operations` | 9 | 1 | 11 |
+| `demo` | 0 | 0 | 97 |
+| `armory` | 0 | 0 | 9 |
+
+Lo que queda, por clases:
+
+- **Con lógica que se puede probar sin Spring** (vivos): `PieceGenerator` (146 vivos y 17 sin cobertura, es el grueso de `pieces`), `FallbackBackground` (27), `SvgTemplateRenderer` (16), `Drawing` (12), `FileDocumentReader` (11), `SecureXml` (10), `FactoryRecommendations` (9), `BatikSvgRasterizer` (8), `TextFitter` (6), `BrandKitHandler` (5), `FfmpegTool` (4), `AiAutoOrders` (4).
+- **Sin cobertura, ligadas al entorno** (unas 290 de las 410): `JdbcDemoDatabase` (91, necesita base de datos), `PostgresArchive` (52), `Desktop` (47), `EmbeddedPostgres` (37), `TrayIconInstaller` (23), `PostgresBinaries` (12), `DatabaseConfiguration` (11), `PowerShellAutostart` (8) y `TrayBalloon` (7). Probarlas exige un PostgreSQL, un escritorio o un PowerShell reales. **Decisión pendiente de Raúl**: excluirlas de PIT (`excludedClasses` del perfil `pit-unitarias`, como ya se hizo con las pruebas de Spring en las decisiones 136 y 137) o dejarlas contando. Con la exclusión, el porcentaje sube a unos 92 %.
+- **Sin cobertura, pequeñas y sin entorno**: `ArmoryQueriesService` (6), `FileBackupStore` (6), `LocalToolRegistry` (5), `ExternalOperationLog` (5), `ApiExceptionHandler` (5), y varias de una o dos líneas (`ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter`, `FileAutostartPreference`).
+
+Siguiente paso propuesto: un bloque 7 con `PieceGenerator` y el resto de `pieces`, y otro con las clases pequeñas sin cobertura; la exclusión de las ligadas al entorno, cuando Raúl decida.
