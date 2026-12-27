@@ -79,8 +79,9 @@ class PostgresBinariesUnitTest {
         Files.writeString(target.resolve("bin/b"), "x");
         Files.write(marker, List.of("bin/a", "bin/b"));
         assertThat(PostgresBinaries.complete(target, marker)).isTrue();
+        Files.writeString(target.resolve("ok"), "x");
         Files.write(marker, List.of("ok", "bin/a"));
-        assertThat(PostgresBinaries.complete(target, marker)).as("«ok» junto a más archivos es una lista normal").isFalse();
+        assertThat(PostgresBinaries.complete(target, marker)).as("«ok» junto a más archivos es una lista normal").isTrue();
         Files.delete(target.resolve("bin/b"));
         Files.write(marker, List.of("bin/a", "bin/b"));
         assertThat(PostgresBinaries.complete(target, marker)).as("falta un archivo").isFalse();
@@ -110,7 +111,7 @@ class PostgresBinariesUnitTest {
     }
 
     @Test
-    void aFailingCopyDoesNotBreakTheOthers() throws Exception {
+    void aFailingDestinationDoesNotBreakTheCopy() throws Exception {
         Path javaBin = Files.createDirectories(root.resolve("java/bin"));
         Files.writeString(javaBin.resolve("vcruntime140.dll"), "a");
         Files.writeString(javaBin.resolve("vcruntime140_1.dll"), "b");

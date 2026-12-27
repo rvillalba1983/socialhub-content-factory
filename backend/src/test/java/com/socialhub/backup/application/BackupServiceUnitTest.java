@@ -43,7 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Las copias de seguridad: carpetas, rotación, copia diaria y restauración, con almacén real en disco y sin Spring. */
+/** Las copias de seguridad: carpetas, rotación, copia diaria y restauración, con una réplica del almacén que escribe en disco y sin Spring. */
 class BackupServiceUnitTest {
 
     private static final Instant NOW = Instant.parse("2026-12-01T10:00:00Z");

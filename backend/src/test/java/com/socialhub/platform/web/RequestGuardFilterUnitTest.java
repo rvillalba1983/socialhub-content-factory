@@ -43,7 +43,7 @@ class RequestGuardFilterUnitTest {
     void otherHostsAreRejectedBeforeAnythingElse() throws Exception {
         MockHttpServletResponse response = send("GET", "/api/x", "evil.example.com", "1");
         assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(response.getContentType()).startsWith("application/problem+json");
+        assertThat(response.getContentType()).isEqualTo("application/problem+json;charset=UTF-8");
         assertThat(response.getContentAsString()).isEqualTo(
                 "{\"title\":\"Forbidden\",\"status\":403,\"detail\":\"Solo se aceptan peticiones a localhost\"}");
         assertThat(passed).hasValue(0);
@@ -76,7 +76,7 @@ class RequestGuardFilterUnitTest {
         AppModeHolder.halt("Base de datos \"rota\"");
         MockHttpServletResponse response = send("POST", "/api/x", "localhost", "1");
         assertThat(response.getStatus()).isEqualTo(503);
-        assertThat(response.getContentType()).startsWith("application/problem+json");
+        assertThat(response.getContentType()).isEqualTo("application/problem+json;charset=UTF-8");
         assertThat(response.getContentAsString()).isEqualTo(
                 "{\"title\":\"SocialHub está parado\",\"status\":503,\"detail\":\"Base de datos 'rota'\"}");
         assertThat(passed).hasValue(0);

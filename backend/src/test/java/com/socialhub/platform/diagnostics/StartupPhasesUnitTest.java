@@ -57,7 +57,9 @@ class StartupPhasesUnitTest {
     }
 
     @Test
-    void theVersionComesFromTheBuildOrIsUnknown() {
-        assertThat(StartupPhases.version()).matches("\\S+ \\(commit \\S+\\)");
+    void theVersionComesFromTheBuildInfo() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(StartupPhases.class.getResource("/META-INF/build-info.properties") != null,
+                "sin build-info.properties (no se compiló con Maven)");
+        assertThat(StartupPhases.version()).matches("\\S+ \\(commit \\S+\\)").doesNotContain("desconocida");
     }
 }

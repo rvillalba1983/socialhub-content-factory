@@ -29,6 +29,8 @@ class AppPathsUnitTest {
 
     @Test
     void aBlankOrMissingDirectoryMeansTheDefaultOneForThisSystem() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("LOCALAPPDATA") == null && System.getenv("XDG_DATA_HOME") == null,
+                "con LOCALAPPDATA o XDG_DATA_HOME definidas se crearía la carpeta de datos real");
         String saved = System.getProperty("user.home");
         System.setProperty("user.home", temp.toString());
         try {

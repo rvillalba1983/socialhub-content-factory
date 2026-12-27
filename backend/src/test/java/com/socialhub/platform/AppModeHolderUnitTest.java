@@ -113,6 +113,10 @@ class AppModeHolderUnitTest {
         assertThat(inside).isEqualTo("REAL/x");
         assertThat(holder.current()).isEqualTo(AppMode.REAL);
         assertThat(holder.isDemo()).isFalse();
+        // sin fijar nada antes: al salir de la llamada el hilo vuelve a seguir el modo elegido
+        AppModeHolder demo = holder(AppMode.DEMO, true);
+        AppModeHolder.callIn(AppMode.REAL, () -> null);
+        assertThat(demo.current()).isEqualTo(AppMode.DEMO);
         // Tras una excepción también se limpia
         assertThatThrownBy(() -> AppModeHolder.callIn(AppMode.DEMO, () -> { throw new IllegalStateException("x"); }))
                 .isInstanceOf(IllegalStateException.class);
