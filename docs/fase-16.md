@@ -796,3 +796,29 @@ Mutantes que **no se pueden probar sin efectos reales** y se dejan sin matar, si
 
 Sin tocar todavía (bloque 5 o cierre): `FileBackupStore`, `ArmoryQueriesService`, `ArmoryRegistryService`, `LocalToolRegistry`, `ExternalOperationLog`, `ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter` y `FileAutostartPreference`.
 
+
+## Bloque 5 · `promotion`, `brandkit`, `factory` y `production` (27 dic)
+
+Pruebas unitarias sin Spring (JUnit, Mockito, repositorio en memoria, `@TempDir`), sin cambios de código de producción. Línea de base de los módulos `promotion`, `brandkit`, `factory`, `updates` y `production`: 845 matados, 59 vivos y 202 sin cobertura (1.106 mutantes). Las clases que ya tenían una prueba con Spring (`BrandKitServiceTest`) no contaban en PIT, que solo mide las unitarias (decisión 112).
+
+| Clase | Antes | Después |
+|---|---|---|
+| `PromotionQueriesService` | 9/89 | 89/89 |
+| `BrandIdentity` | 2/23 | 23/23 |
+| `BrandKitRequestService` | 0/30 | 30/30 |
+| `BrandKitService` | 17/33 | 33/33 |
+| `KitValidator` | 54/66 | 66/66 |
+| `FactoryAttentionService` | 8/29 | 29/29 |
+| `DesktopNotice` | 13/20 | 19/20 |
+| `ServicesWatch` | 13/25 | 25/25 |
+| `ApprovedKitTemplates` | 0/7 | 7/7 |
+| `ProductionQueriesService` | 0/9 | 9/9 |
+| `DiskFolderMaker` | 0/10 | 9/10 |
+| `Brand` | 3/5 | 5/5 |
+| `KitPiece` | 17/19 | 18/19 |
+
+Mutantes equivalentes o inalcanzables que se anotan sin perseguir: `DesktopNotice.of` con lista vacía (devolver `Collections.emptyList()` en vez de una lista vacía mutable no se distingue) y `DiskFolderMaker.reachable` L30 (la raíz que no existe solo se da en Windows con una unidad ausente; la prueba correspondiente se salta en Linux).
+
+Pendiente de este bloque (no se ha tocado): `BrandKitHandler` (5 vivos), `JacksonKitCodec` (2), `KitPiece.Ratio.matches` (frontera del 1 %), `Station` (2), `FactoryRecommendations` (9 vivos y 2 sin cobertura), `DesktopAlertsService`, `UpdateService`, `Release`, `Slugs` y `TaskSchedules`. Sin matar y sin tocar: `PromotionService` L148 (`Map.clear` en `createBrandFolders`), `GithubReleases` L77 (`Thread.interrupt`), `ProductionAiTasks` L75, `PromotionSaveNotesService` L24, `ServicesWatchSchedule` L17 y `DesktopAlertsSchedule` L17.
+
+Total de los cinco módulos tras el bloque: 1.071 matados, 25 vivos y 10 sin cobertura de 1.106 (96,8 %); antes, 845, 59 y 202 (76,4 %).

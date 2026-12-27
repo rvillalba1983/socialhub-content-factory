@@ -1,4 +1,4 @@
-# Ramas remotas en desuso (22 dic 2026)
+# Ramas remotas en desuso (actualizado el 27 dic 2026)
 
 Todas están ya mergeadas en `main`. Claude no puede borrarlas desde su entorno (el proxy bloquea el borrado de ramas), así que las borra Raúl, desde GitHub (Branches) o en una terminal con `git push origin --delete <rama>`. Se conservan las no mergeadas: `fase-2/frontend-react`, `fase-12-actualizaciones`, `fase-12-arranque-bandeja` y `fase-12-instagram-metricas`. Una vez borradas, este archivo se puede eliminar.
 
@@ -156,3 +156,7 @@ Todas están ya mergeadas en `main`. Claude no puede borrarlas desde su entorno 
 - `fase-12-registros`
 - `fase-12-vista-previa`
 - `fase-12-zoom-minimo`
+- `fase-16-bloque-4`
+- `fase-16-bloque-4b`
+- `fase-16-pieces-4`
+- `fase-16-pieces-5`
