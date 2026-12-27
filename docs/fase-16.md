@@ -863,4 +863,13 @@ Raúl decidió excluir de PIT las nueve clases ligadas al entorno (`JdbcDemoData
 
 Pruebas del reel en `PieceGeneratorUnitTest`: número de fotogramas por segmento (30 por segundo; gancho, versos y tarjeta final), argumentos de FFmpeg (`-framerate`, `-ss`, `-t`, fundidos de entrada y salida con el audio más corto que el reel o con el inicio pasado del final, `-shortest`, parámetros de vídeo), encuadre que avanza por la imagen y sombra bajo el texto. Para que PIT no se eternice, el reel se ejecuta solo 4 veces en toda la clase de pruebas (cada una tarda unos 13 s y los mutantes vivos las corren todas).
 
-La medición local de esta clase no terminó: el entorno corta los procesos largos y la ejecución de PIT de `PieceGenerator` pasa de los 30 minutos. El antes y el después de PIT lo da la comprobación «Mutación de las clases cambiadas» de la PR; las cifras se anotan aquí cuando salgan. Antes: 256 matados, 146 vivos y 17 sin cobertura (419 mutantes, con las clases internas).
+La medición local de esta clase no terminó: el entorno corta los procesos largos y la ejecución de PIT de `PieceGenerator` pasa de los 30 minutos. Tampoco la da la CI: la comprobación «Mutación de las clases cambiadas» solo ejecuta las pruebas cuando una PR toca únicamente pruebas. **Después: sin medir** (queda para la próxima medición completa). Antes: 256 matados, 146 vivos y 17 sin cobertura (419 mutantes, con las clases internas).
+
+### Lo que queda y por qué se deja (27 dic)
+
+- **`PieceGenerator`**: carrusel (25 vivos), clip (13), `generate` (8), `checkPieceExtras` y `validate` (6 cada una) y el dibujo de tarjetas. Es aritmética de coordenadas y pruebas de píxeles; se puede seguir, pero cada prueba nueva con ejecución de reel o de carrusel alarga PIT (cada reel tarda unos 13 s).
+- **`FallbackBackground` (27 vivos) y `SvgTemplateRenderer` (16)**: en su mayoría llamadas de dibujo sin efecto observable (`setRenderingHint`, `dispose`, `setStroke`, `setComposite`), límites de coordenadas y decoración (puntos, olas, rayas). Se tratan como equivalentes en la práctica; las pocas con efecto real (`drawingIsSafe` devuelto como `true`, `number` devuelto como 0) se pueden matar con una prueba corta cada una.
+- **`Drawing`, `FileDocumentReader`, `SecureXml`, `TextFitter`, `BatikSvgRasterizer`, `BrandKitHandler`, `FfmpegTool`, `AiAutoOrders`, `FactoryRecommendations`**: entre 4 y 12 vivos cada una.
+- **Clases pequeñas sin cobertura**: `ArmoryQueriesService`, `FileBackupStore`, `LocalToolRegistry`, `ExternalOperationLog`, `ApiExceptionHandler`, `ExternalOperationsService`, `UncaughtExceptionLogger`, `ExternalCalls`, `SocialHubProperties`, `DemoSeedingService`, `BrowserOnStart`, `SpanText`, `ApiErrorLogFilter` y `FileAutostartPreference`.
+
+La fase queda en un 88,6 % medido (antes del bloque 7 y de la exclusión de la decisión 142, que lo sube a un 92 % aproximadamente). Seguir es decisión de Raúl: cada punto más cuesta bastante más que los anteriores.
