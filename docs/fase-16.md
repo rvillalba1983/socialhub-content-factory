@@ -900,3 +900,12 @@ Pruebas unitarias sin Spring (Mockito, `@TempDir`), sin cambios de código de pr
 | `ApiErrorLogFilter` | 6/8 | 6/8 |
 
 Sin matar y sin perseguir: `UncaughtExceptionLogger` L25 (el cierre real del instalador `install`, que escribe en el registro de arranque y en el del sistema) y L43 (la resta de memoria libre, solo cambia una cifra del texto de falta de memoria); `ApiErrorLogFilter` L36 (el condicional que elige la causa que se escribe en el registro; la excepción se relanza igual).
+
+### Bloque 8 · tercera tanda (27 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `SocialHubProperties` | 2/3 | 3/3 |
+| `SecureXml` | 5/15 | 5/15 |
+
+`SecureXml`: se añade una prueba de su comportamiento (rechaza `DOCTYPE`, entidades externas y XML mal formado; serializa sin declaración y con acentos), pero los 10 mutantes vivos son líneas de endurecimiento redundantes entre sí: con `disallow-doctype-decl` activo, ninguna otra desactivada cambia el resultado observable (defensa en profundidad), y la codificación del serializador no afecta a un `StringWriter`. Se anotan como equivalentes. `BrowserOnStart` y `DemoSeedingService` (1 a 3 mutantes sin cobertura cada una) dependen de `Desktop` (excluida, decisión 142) o del arranque de Spring; no se tocan.
