@@ -464,14 +464,23 @@ jobs:
           mostrar_registro() { [ -f "$logs" ] && tail -80 "$logs" || echo "(no hay registro en $logs)"; }
           esperar() {
             for i in $(seq 1 90); do
-              if curl -fsS --noproxy '*' -m 3 http://127.0.0.1:8686/api/app-mode > "$RUNNER_TEMP/modo.json" 2>/dev/null; then return 0; fi
+              if curl -fsS --noproxy '*' -m 3 http://127.0.0.1:8686/api/app-mode > "$RUNNER_TEMP/modo.json" 2> "$RUNNER_TEMP/curl.txt"; then return 0; fi
               sleep 2
             done
             return 1
           }
+          # Si no responde: qué dijo curl y qué hace cada hilo. El 1 dic 2026 se congeló una vez sin dejar esta pista (fase 18)
+          diagnostico() {
+            d="$RUNNER_TEMP/diagnostico"; mkdir -p "$d"
+            echo "Último intento de curl: $(cat "$RUNNER_TEMP/curl.txt")"
+            cp "$RUNNER_TEMP/curl.txt" "$logs" "$d/" 2>/dev/null || true
+            "$JAVA_HOME/bin/jcmd" "$1" Thread.dump_to_file -overwrite "$d/hilos.txt" || true
+            "$JAVA_HOME/bin/jcmd" "$1" Thread.vthread_scheduler | tee "$d/planificador.txt" || true
+            "$JAVA_HOME/bin/jstack" "$1" > "$d/jstack.txt" || true
+          }
           "$exe" > "$RUNNER_TEMP/salida.log" 2>&1 &
           app=$!
-          if ! esperar; then mostrar_registro; cat "$RUNNER_TEMP/salida.log"; echo "::error::SocialHub instalado no respondió en 127.0.0.1:8686"; exit 1; fi
+          if ! esperar; then diagnostico "$app"; mostrar_registro; cat "$RUNNER_TEMP/salida.log"; echo "::error::SocialHub instalado no respondió en 127.0.0.1:8686"; exit 1; fi
           echo "Responde: $(cat "$RUNNER_TEMP/modo.json")"
           curl -fsS --noproxy '*' http://127.0.0.1:8686/api/system/version > "$RUNNER_TEMP/version.json"
           echo "Versión: $(cat "$RUNNER_TEMP/version.json")"
@@ -543,6 +552,14 @@ jobs:
       - name: Registro de SocialHub
         if: always()
         run: tail -80 "$HOME/Library/Application Support/SocialHub/logs/socialhub.log" 2>/dev/null || true
+      - name: Subir el diagnóstico si no arrancó
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostico-macos
+          path: ${{ runner.temp }}/diagnostico
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v7
         with:
           name: instalador-macos

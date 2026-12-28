@@ -21,7 +21,8 @@ public final class ModeDataSources implements AutoCloseable {
     /**
      * Conexiones aparte a la base de datos real, para lo que siempre se guarda en ella (ajustes y avisos). Se usan a menudo
      * dentro de una transacción que ya ocupa una conexión de su modo: si salieran del mismo grupo, con todas ocupadas cada
-     * transacción esperaría a las demás. Solo para sentencias sueltas: quien tenga una de estas no puede pedir otra.
+     * transacción esperaría a las demás. Dentro de una transacción, Spring no la suelta hasta el final, así que hay una por
+     * cada transacción que pueda haber a la vez.
      */
     public DataSource settings() { return settings; }
 

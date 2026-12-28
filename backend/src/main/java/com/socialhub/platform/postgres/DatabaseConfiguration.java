@@ -9,6 +9,7 @@ import com.socialhub.platform.observability.ExternalCalls;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -37,7 +38,7 @@ class DatabaseConfiguration {
     ModeDataSources modeDataSources(EmbeddedPostgres postgres, ExternalCalls calls) {
         Map<AppMode, HikariDataSource> pools = new EnumMap<>(AppMode.class);
         for (AppMode mode : AppMode.values()) {
-            HikariDataSource pool = pool(postgres, mode, mode == AppMode.REAL ? 8 : 4, mode.name().toLowerCase());
+            HikariDataSource pool = pool(postgres, mode, size(mode), mode.name().toLowerCase());
             StartupLog.phase("Flyway: migrando la base de datos " + mode.database());
             calls.run("postgres", "migrate", mode.database(), () -> Flyway.configure()
                     .dataSource(pool)
@@ -47,8 +48,14 @@ class DatabaseConfiguration {
             StartupLog.phase("Flyway: base de datos " + mode.database() + " al día");
             pools.put(mode, pool);
         }
-        return new ModeDataSources(pools, pool(postgres, AppMode.REAL, 2, "ajustes"));
+        // Una por cada transacción que pueda haber a la vez: cada una retiene la suya hasta terminar
+        int transactions = Arrays.stream(AppMode.values()).mapToInt(DatabaseConfiguration::size).sum();
+        HikariDataSource settings = pool(postgres, AppMode.REAL, transactions, "ajustes");
+        settings.setMinimumIdle(2);
+        return new ModeDataSources(pools, settings);
     }
+
+    private static int size(AppMode mode) { return mode == AppMode.REAL ? 8 : 4; }
 
     private static HikariDataSource pool(EmbeddedPostgres postgres, AppMode mode, int size, String name) {
         HikariConfig config = new HikariConfig();
