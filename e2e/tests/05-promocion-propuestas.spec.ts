@@ -56,7 +56,8 @@ test.describe('Promoción y propuestas', () => {
     await tab('Métricas').click();
     await expect(tab('Métricas')).toHaveAttribute('aria-selected', 'true');
     await tab('Configuración').click();
-    await expect(page.getByRole('columnheader', { name: 'Parámetro' })).toBeVisible();
+    // Una promoción recién creada no tiene parámetros: lo dice en vez de enseñar una tabla vacía
+    await expect(page.getByText('Esta promoción no tiene parámetros configurados.')).toBeVisible();
 
     // «Editar» abre el formulario con los datos guardados
     await page.getByRole('button', { name: 'Editar', exact: true }).click();
