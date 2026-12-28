@@ -407,7 +407,8 @@ class FactoryRecommendations {
                 one ? "«" + first.title() + "» está aprobada, pero no programada"
                         : list.size() + " publicaciones de «" + promotion.name() + "» están aprobadas, pero no programadas",
                 (one ? "Sale" : "La más urgente, «" + first.title() + "», sale") + " el " + dayAndHour(first.scheduledAt())
-                        + ". No se publicará sola: pásala a «Programada» antes del " + dayAndHour(first.deadline()),
+                        + " y no se publicará sola. Prográmala cuanto antes: el último momento es el " + dayAndHour(first.deadline())
+                        + ", pero con poco tiempo puede quedar para publicarla a mano",
                 Recommendation.Screen.PUBLICATIONS, promotion.brandId(), promotion.id())
                 .promotionId(promotion.id()).publicationIds(list.stream().map(PublishingQueries.NotScheduled::publicationId).toList());
     }

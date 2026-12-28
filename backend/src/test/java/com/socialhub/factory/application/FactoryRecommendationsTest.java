@@ -438,7 +438,8 @@ class FactoryRecommendationsTest {
         assertThat(r.id()).isEqualTo("publication-not-scheduled:lit-1");
         assertThat(r.kind()).isEqualTo(Kind.PUBLICATION_NOT_SCHEDULED);
         assertThat(r.title()).isEqualTo("«Poema 1» está aprobada, pero no programada");
-        assertThat(r.detail()).isEqualTo("Sale el 9 de nov a las 21:00. No se publicará sola: pásala a «Programada» antes del 9 de nov a las 15:00");
+        assertThat(r.detail()).isEqualTo("Sale el 9 de nov a las 21:00 y no se publicará sola. Prográmala cuanto antes: "
+                + "el último momento es el 9 de nov a las 15:00, pero con poco tiempo puede quedar para publicarla a mano");
         assertThat(r.publicationIds()).containsExactly("p1");
         assertThat(r.promotionId()).isEqualTo("lit-1");
         assertThat(r.target()).isEqualTo(new Recommendation.Target(Screen.PUBLICATIONS, "litoques", "lit-1"));
@@ -447,7 +448,7 @@ class FactoryRecommendationsTest {
         var rows = subject().compute().stream().filter(x -> x.kind() == Kind.PUBLICATION_NOT_SCHEDULED).toList();
         assertThat(rows).singleElement().satisfies(x -> {
             assertThat(x.title()).isEqualTo("2 publicaciones de «Test inicial» están aprobadas, pero no programadas");
-            assertThat(x.detail()).startsWith("La más urgente, «Poema 1», sale el 9 de nov a las 21:00. ");
+            assertThat(x.detail()).startsWith("La más urgente, «Poema 1», sale el 9 de nov a las 21:00 y no se publicará sola");
             assertThat(x.publicationIds()).containsExactly("p1", "p2");
         });
     }
