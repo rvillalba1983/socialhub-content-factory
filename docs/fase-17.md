@@ -1,6 +1,6 @@
 # Fase 17 · Pendientes técnicos tras Calidad II
 
-Estado (28 dic 2026): **en curso; bloques 1 a 3 hechos.** Una rama y una PR por bloque (reglas de `CLAUDE.md`).
+Estado (28 dic 2026): **FASE CERRADA.** Bloque 1, PR #187; bloques 2 y 3 y cierre, PR #188; el 4 (opcional) no se hace (decisión 147). Una rama y una PR por bloque (reglas de `CLAUDE.md`).
 
 ## Bloques
 
@@ -24,7 +24,7 @@ Rama `fase-17-procesos`. **La carrera se reproduce:** `stop` mataba primero a lo
 
 ## Bloque 2 · Dependabot
 
-Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). La primera tanda llegará el 1 de enero; cada PR pasa por la CI y el proceso de siempre.
+Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). La primera tanda se espera nada más mergear la PR #188 (Dependabot se lanza al cambiar su configuración) y después, una al mes; cada PR pasa por la CI y el proceso de siempre. **Al llegar la de Maven:** seguramente traerá PIT 1.31.0; comprobar antes que funciona con `pitest-history-plugin` 0.0.1 (decisión 140).
 
 ## Bloque 3 · Las 18 clases de `application`
 
@@ -36,4 +36,4 @@ Borrar las ramas remotas fusionadas (`docs/ramas-remotas-a-borrar.md`): lo hace 
 
 ## Cómo retomar
 
-Leer `docs/estado.md`, este documento y las decisiones 126, 138 a 143.
+La fase está cerrada. Lo siguiente es la «prueba de cero» (`docs/estado.md`, «Siguiente»). Decisiones de la fase: 143 a 147.

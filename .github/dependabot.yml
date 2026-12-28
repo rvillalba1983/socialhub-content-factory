@@ -35,6 +35,9 @@ updates:
       # openapi-typescript no admite TypeScript 7: frontend/tools/openapi se queda en la 5 (el frontal ya usa la 7)
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # La CI y las herramientas usan Node 22 (decisión 102)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
       # Las versiones nuevas de three rompen el mapa 3D
       - dependency-name: "three"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
