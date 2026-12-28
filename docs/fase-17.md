@@ -13,8 +13,9 @@ Estado (28 dic 2026): **en curso; bloque 1 hecho.** Una rama y una PR por bloque
 
 Rama `fase-17-procesos`. **La carrera se reproduce:** `stop` mataba primero a los descendientes y al final al padre; si el padre esperaba a uno de ellos, al verlo morir podía lanzar otro que ya no estaba en la lista. Con un guion `sh` que relanza a su hijo y tiene veinte más abiertos, quedó un huérfano en 5 de 10 repeticiones. Con un solo hijo no se reprodujo.
 
-- **Arreglo:** se toma la lista, se mata al padre y después a cada descendiente de arriba abajo, volviendo a mirar los suyos. 30 de 30 repeticiones sin huérfanos. No cambian resultados, mensajes ni tiempos.
-- **Lo que queda:** un hijo lanzado justo entre tomar la lista y matar al padre aún podría escapar. Java no ofrece grupos de procesos para cerrarlo del todo. FFmpeg y ffprobe, los programas que se ejecutan así, no lanzan hijos.
+- **Arreglo:** se toma la lista, se mata al padre y después a los descendientes, de arriba abajo. 20 de 20 repeticiones sin huérfanos. No cambian resultados, mensajes ni tiempos.
+- **Lo que queda:** un hijo lanzado justo entre tomar la lista y matar al padre aún podría escapar. Java no ofrece grupos de procesos para cerrarlo del todo. FFmpeg y ffprobe, los únicos programas que se ejecutan así, no lanzan hijos por su cuenta.
+- **Revisión (Opus):** una primera versión volvía a mirar los hijos de cada descendiente; se quitó porque en Windows, con un PID reutilizado, podía parar programas ajenos a SocialHub.
 - **Prueba:** `SafeProcessUnitTest.aProgramThatRelaunchesItsChildLeavesNoOrphan` (5 repeticiones; usa `sh`, no corre en Windows).
 
 | Clase | Antes | Después |

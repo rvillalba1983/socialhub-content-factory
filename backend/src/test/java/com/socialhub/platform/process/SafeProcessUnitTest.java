@@ -157,7 +157,7 @@ class SafeProcessUnitTest {
     void aProgramThatRelaunchesItsChildLeavesNoOrphan() throws Exception {
         Path pids = dir.resolve("pids");
         String child = "sh -c 'echo $$ >> " + pids + "; exec sleep 60'";
-        assertThatThrownBy(() -> sh("while :; do " + child + " & last=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do "
+        assertThatThrownBy(() -> sh("echo $$ >> " + pids + "; for turn in 1 2 3 4 5; do " + child + " & last=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do "
                 + "[ -n \"$ready\" ] || sleep 60 & done; ready=1; wait $last; done", Duration.ofMillis(500)))
                 .isInstanceOf(ProcessFailedException.class);
         Thread.sleep(300); // un huérfano tarda un poco en apuntar su pid
