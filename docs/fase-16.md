@@ -943,3 +943,26 @@ Se miden con el historial de PIT borrado, para descartar que el resultado fuera 
 | `FileDocumentReader` | 56/67 | 56/67 |
 
 Los 11 vivos son equivalentes y no llevan prueba nueva: tres comparan `System.nanoTime()` con el plazo (`>` frente a `>=`, no se puede fijar el reloj) y ocho son el endurecimiento del analizador XML (`setFeature`, `setXIncludeAware`, `setEntityResolver`…), redundante como en `SecureXml`. `BatikSvgRasterizer` y `Drawing` no se han podido medir en local: cada una pasa de 10 minutos con `pit-clase.sh` y el entorno corta el proceso; quedan para la próxima medición completa.
+
+## Pasada completa de PIT del 28 dic (tras los bloques 1 a 8)
+
+Flujo `mutacion-semanal` lanzado a mano sobre `main` (tras la PR #179): **5.872 matados de 6.264 mutantes (94 %)**, 305 vivos, 85 sin cobertura y 2 de otro tipo. La pasada del 4 dic (punto de partida) y la de 27 dic daban 88,6 %.
+
+| Módulo | % |
+|---|---:|
+| `settings` | 100 |
+| `production` | 99 |
+| `publishing`, `ai`, `promotion` | 98 |
+| `brandkit` | 97 |
+| `factory` | 95 |
+| `backup` | 94 |
+| `updates` | 93 |
+| `drive` | 92 |
+| `platform` | 89 |
+| `tools`, `operations` | 81 |
+| `launcher` | 79 |
+| `pieces` | 83 |
+| `armory` | 67 (9 mutantes) |
+| `demo` | 0 (6 mutantes, ligado al entorno, decisión 142) |
+
+El mayor margen que queda está en `pieces` (217 vivos): gráficos de `PieceGenerator`, `FallbackBackground`, `SvgTemplateRenderer` y `Drawing`. El resto de vivos son en su mayoría equivalentes anotados.
