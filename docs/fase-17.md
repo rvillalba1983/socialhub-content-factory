@@ -24,7 +24,9 @@ Rama `fase-17-procesos`. **La carrera se reproduce:** `stop` mataba primero a lo
 
 ## Bloque 2 · Dependabot
 
-Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). La primera tanda se espera nada más mergear la PR #188 (Dependabot se lanza al cambiar su configuración) y después, una al mes; cada PR pasa por la CI y el proceso de siempre. **Al llegar la de Maven:** seguramente traerá PIT 1.31.0; comprobar antes que funciona con `pitest-history-plugin` 0.0.1 (decisión 140).
+Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). Cada PR pasa por la CI y el proceso de siempre.
+
+**Primera tanda (28 dic), en `main`:** #115 (acciones), #190 (npm) y #189 (Maven: Spring Boot 4.2.1, PostgreSQL 18.7, PIT 1.31.1 y otras). PIT 1.31.1 funciona con `pitest-history-plugin` 0.0.1: con `PublerCapacity`, la segunda pasada reutiliza los 19 mutantes y da el mismo 19 de 19. Al mergear, los recorridos fallaron una vez por un 429 de Maven Central y pasaron al relanzarlos.
 
 ## Bloque 3 · Las 18 clases de `application`
 
