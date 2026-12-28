@@ -926,3 +926,12 @@ Pruebas nuevas en `FactoryRecommendationsTest`: los cuatro textos del aviso de I
 | `BrandKitHandler` | 73/78 | 74/78 |
 
 `BrandKitHandler`: prueba de que el kit de referencia lleva `notes` solo si las tiene. `AiAutoOrders`: se copian a `AiAutoOrdersUnitTest` las pruebas de `cadenceSlots` y `firstWeek` (pasan), pero PIT sigue dando `cadenceSlots` y `firstWeek` como vivos (L213, L257), así que PIT no las asocia a esas pruebas y no se persigue. El resto de vivos son lambdas de filtro y fronteras de tamaño (512 KB) sin efecto observable; se anotan como equivalentes.
+
+### Bloque 8 · sexta tanda (28 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `TextFitter` | 61/67 | 61/67 |
+| `FfmpegTool` | 30/35 | 30/35 |
+
+Se miden con el historial de PIT borrado, para descartar que el resultado fuera antiguo. `TextFitter`: dos pruebas nuevas con interlineado 1,5 (el bloque alto se encoge hasta caber; el interlineado limita las líneas), pero los mutantes de L54, L56 y L59 siguen vivos porque la comprobación de `limit` y la de altura se cubren entre sí (equivalentes por redundancia), y `nonBlankCount` solo corta antes de tiempo un recorte que luego se vuelve a hacer. `FfmpegTool`: los vivos son `makeExecutable` (permisos del sistema de archivos) y el borde `eq < 0` al leer `ffprobe`; no cambian nada observable. Se anotan, no se persiguen (decisión 126).

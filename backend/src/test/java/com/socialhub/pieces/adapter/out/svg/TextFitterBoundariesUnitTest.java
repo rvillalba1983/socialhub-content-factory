@@ -112,4 +112,19 @@ class TextFitterBoundariesUnitTest {
         TextFitter.Result r = fit("aaaa aaaa aaaa", w("aaaa aaa…", 20), 100, 20, 20, 1);
         assertThat(r.lines()).isEqualTo(List.of("aaaa aaa…"));
     }
+
+    @Test
+    void aLineHeightAboveOneShrinksTheTextUntilTheTallBlockFits() {
+        TextFitter.Result r = TextFitter.fit("a\nb\nc", base, 1000, 60, 20, 10, 1.5, 5, 0);
+        assertThat(r.size()).isEqualTo(13);
+        assertThat(r.lines()).containsExactly("a", "b", "c");
+        assertThat(r.truncated()).isFalse();
+    }
+
+    @Test
+    void theLineHeightLimitsHowManyLinesFitBeforeTheMaximumIsApplied() {
+        TextFitter.Result r = TextFitter.fit("uno dos tres cuatro", base, w("uno dos", 20), 60, 20, 20, 1.5, 9, 0);
+        assertThat(r.lines()).hasSize(2);
+        assertThat(r.truncated()).isTrue();
+    }
 }
