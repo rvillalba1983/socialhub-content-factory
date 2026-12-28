@@ -972,3 +972,7 @@ El mayor margen que queda está en `pieces` (217 vivos): gráficos de `PieceGene
 Partida (pasada completa del 28 dic): `PieceGenerator` con 138 mutantes vivos o sin cobertura, 26 en `reel`, 25 en `carousel`, 14 en `clip` y 9 en `generate` (gráficos y coordenadas, sin tocar aquí), y 6 en `validate`, 6 en `checkPieceExtras`, 9 en `generate` y 7 en `resolveTracks` (lógica).
 
 Pruebas nuevas en `PieceGeneratorUnitTest`: spec con 60 piezas (pasa) y con 61 (se rechaza), spec sin piezas, sonido no válido, `litoques_track` sin tema, `audio` y `sonido` a la vez, tema de 200 y de 201 caracteres, y el aviso de sonido sin `publicacion`. Pasan. **Después: SIN MEDIR.** `pit-clase.sh` tarda más de 30 min con esta clase y el entorno corta el proceso; la cifra la dará la siguiente pasada completa en GitHub.
+
+### Bloque 9 · temas de Litoques en `PieceGenerator` (28 dic)
+
+Pruebas nuevas en `PieceGeneratorUnitTest` para `resolveTracks`: el tema se resuelve solo para la pieza que lo pide (la segunda del lote) y se anota en el registro; una pieza que no es reel ni clip solo anota el aviso y no busca el tema; un tema que falta o una carpeta ilegible paran el lote antes de dibujar nada (ni una operación de FFmpeg). Pasan. **Después: SIN MEDIR**, por la misma razón que el bloque anterior; la dará la siguiente pasada completa en GitHub.
