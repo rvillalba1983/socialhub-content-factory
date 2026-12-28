@@ -1,0 +1,61 @@
+name: Diagnóstico macOS (temporal)
+on:
+  push:
+    branches: [diag-macos]
+permissions:
+  contents: read
+jobs:
+  arranques:
+    name: ${{ matrix.nombre }} ${{ matrix.tanda }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        nombre: [falla-1-dic, actual]
+        tanda: [a, b]
+        include:
+          - { nombre: falla-1-dic, ref: b733a71e }
+          - { nombre: actual, ref: "" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: |
+          if [ "${{ matrix.nombre }}" = falla-1-dic ]; then git checkout -q b733a71; fi
+          git log -1 --format='%h %s'; sysctl -n hw.ncpu
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "25" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "22" }
+      - working-directory: frontend
+        run: npm ci && npm run build
+      - working-directory: backend
+        run: mvn -B -ntp -q -DskipTests package
+      - name: Diez arranques en frío
+        run: |
+          mkdir -p diag; malos=0; url=http://127.0.0.1:8686
+          for n in $(seq 1 10); do
+            d="$RUNNER_TEMP/datos$n"; mkdir -p "$d"
+            java -Dsocialhub.desktop=true -jar backend/target/socialhub.jar --socialhub.data-dir="$d" --socialhub.postgres.runtime-dir="$RUNNER_TEMP/pg" > diag/app$n.log 2>&1 & p=$!
+            ok=no; ult=""; t0=$(date +%s)
+            while [ $(( $(date +%s) - t0 )) -lt 90 ]; do
+              if curl -sS --noproxy '*' -m 3 -o /dev/null -w '%{http_code}' $url/api/app-mode > diag/c.txt 2> diag/e.txt; then [ "$(cat diag/c.txt)" = 200 ] && { ok=si; break; }; fi
+              ult="$(cat diag/c.txt) $(cat diag/e.txt)"; sleep 2
+            done
+            echo "arranque $n: $ok en $(( $(date +%s) - t0 )) s · última respuesta antes: $ult"
+            if [ $ok = no ]; then
+              malos=$((malos+1))
+              jcmd $p Thread.dump_to_file -overwrite "$PWD/diag/hilos$n.txt"; jstack $p > diag/jstack$n.txt; jcmd $p Thread.vthread_scheduler > diag/sched$n.txt 2>&1; tail -15 diag/app$n.log; cat diag/sched$n.txt
+              lsof -nP -iTCP:8686 | head
+              kill $p; sleep 5; kill -9 $p 2>/dev/null; pkill -9 -f bin/postgres || true
+            else
+              curl -s --noproxy '*' -m 60 -X POST -H 'X-SocialHub-Request: 1' $url/api/app/shutdown > /dev/null || true
+              for i in $(seq 1 60); do kill -0 $p 2>/dev/null || break; sleep 1; done
+              kill -9 $p 2>/dev/null && { echo "  no se cerró"; pkill -9 -f bin/postgres || true; } || true
+            fi
+            wait 2>/dev/null || true
+          done
+          echo "malos: $malos de 10"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "diag-${{ matrix.nombre }}-${{ matrix.tanda }}", path: diag, retention-days: 3 }
