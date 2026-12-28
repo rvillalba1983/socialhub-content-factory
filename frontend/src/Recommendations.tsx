@@ -41,7 +41,7 @@ const VISIBLE = 3;
 /** «Qué hacer ahora»: 3 a la vista y «Ver N más» para el resto. Sin recomendaciones no se pinta nada. */
 
 export function NextSteps({ items, onOpen, onDismissPublora, onRequestContent, publications, onDiscard, onMove }: {
-  items: Recommendation[]; onOpen: (target: RecommendationTarget) => void;
+  items: Recommendation[]; onOpen: (target: RecommendationTarget, publicationIds?: string[]) => void;
   /** «Pedir contenido ya» en CONTENT_MISSING: pide un spec urgente de esas publicaciones. */
   onRequestContent?: (promotionId: string, publicationIds: string[]) => void;
   /** «No uso Publora» para la marca de la recomendación PUBLORA_MISSING. */
@@ -67,7 +67,7 @@ export function NextSteps({ items, onOpen, onDismissPublora, onRequestContent, p
         const target = r.target;
         const main = canOpen(target)
           ? (
-            <button className="aitem" onClick={() => onOpen(target)} aria-label={`${r.title}. ${buttonLabel(target)}`}>
+            <button className="aitem" onClick={() => (r.publication_ids?.length ? onOpen(target, r.publication_ids) : onOpen(target))} aria-label={`${r.title}. ${buttonLabel(target)}`}>
               {body}<span className="go" aria-hidden="true">→</span>
             </button>
           )

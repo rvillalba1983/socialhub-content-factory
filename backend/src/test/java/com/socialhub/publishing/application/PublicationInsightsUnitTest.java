@@ -417,7 +417,7 @@ class PublicationInsightsUnitTest {
         PublicationInsights insights = insights();
 
         assertThatThrownBy(() -> insights.proposal(scheduled)).isInstanceOf(DomainException.class)
-                .hasMessage("Está programada: para moverla, vuelve a «Aprobada» y prográmala otra vez.");
+                .hasMessage("Está programada: su fecha se cambia con «Cambiar fecha», en su ficha (si ya está en Publer, ahí te dirá qué hacer antes).");
         assertThatThrownBy(() -> insights.proposal(published)).isInstanceOf(DomainException.class)
                 .hasMessage("No se puede mover una publicación «" + PublicationStatus.PUBLISHED.label() + "».");
     }

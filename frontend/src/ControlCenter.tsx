@@ -317,7 +317,10 @@ export function ControlCenter({ p, brand, data, initialTab, initialFilter = 'all
 
         {tab === 'metricas' && <PromotionMetricsTab promotionId={p.id} source={p.metrics_source} />}
 
-        {tab === 'config' && (
+        {tab === 'config' && p.settings.length === 0 && (
+          <p className="empty">Esta promoción no tiene parámetros configurados.</p>
+        )}
+        {tab === 'config' && p.settings.length > 0 && (
           <div className="tbl-wrap"><table>
             <thead><tr><th>Parámetro</th><th>Valor</th><th>Origen</th></tr></thead>
             <tbody>{p.settings.map((s, i) => (

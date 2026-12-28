@@ -1368,6 +1368,24 @@ describe('Cambiar fecha, historial y motivos (decisión 39)', () => {
   });
 });
 
+describe('Pestaña Configuración', () => {
+  const show = (settings: typeof snapshot.promotions[0]['settings']) => render(<ControlCenter
+    p={{ ...snapshot.promotions[0], settings }} data={snapshot} initialTab="config" highlight={null}
+    onClose={() => {}} onTask={() => {}} onEdit={() => {}} />);
+
+  it('sin parámetros lo dice en vez de enseñar una tabla vacía', () => {
+    show([]);
+    expect(screen.getByText('Esta promoción no tiene parámetros configurados.')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Parámetro' })).toBeNull();
+  });
+
+  it('con parámetros enseña la tabla', () => {
+    show([{ label: 'Zona horaria', value: 'Europe/Madrid', origin: 'BRAND' }]);
+    expect(screen.getByRole('cell', { name: 'Heredado de la marca' })).toBeInTheDocument();
+    expect(screen.queryByText('Esta promoción no tiene parámetros configurados.')).toBeNull();
+  });
+});
+
 describe('Filtro de Aprobadas', () => {
   it('muestra solo las publicaciones aprobadas', () => {
     const approved: Publication = {
@@ -1608,10 +1626,10 @@ describe('Qué hacer ahora dentro de la ficha de una marca', () => {
     const open = vi.fn();
     render(<NextSteps onOpen={open} items={[
       rec({ id: 'brand-identity:b', kind: 'IDENTITY_MISSING', title: 'Cuéntale a Claude cómo es b', target: { screen: 'BRAND_IDENTITY', brand_id: 'b' } }),
-      rec({ id: 'publication-too-soon:p', kind: 'PUBLICATION_TOO_SOON', title: 'Sale pronto', target: { screen: 'PUBLICATIONS', brand_id: 'b', promotion_id: 'p' } }),
+      rec({ id: 'publication-too-soon:p', kind: 'PUBLICATION_TOO_SOON', title: 'Sale pronto', publication_ids: ['a'], target: { screen: 'PUBLICATIONS', brand_id: 'b', promotion_id: 'p' } }),
     ]} />);
     fireEvent.click(screen.getByRole('button', { name: /Sale pronto/ }));
-    expect(open).toHaveBeenCalledWith({ screen: 'PUBLICATIONS', brand_id: 'b', promotion_id: 'p' });
+    expect(open).toHaveBeenCalledWith({ screen: 'PUBLICATIONS', brand_id: 'b', promotion_id: 'p' }, ['a']);
     expect(screen.getByRole('button', { name: /Ir a la identidad de la marca/ })).toBeInTheDocument();
   });
 
@@ -1756,6 +1774,20 @@ describe('Qué hacer ahora', () => {
     world(withRecs(three));
     expect(screen.getByText(/No ha llegado el resultado de los encargos/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /No ha llegado el resultado/ })).not.toBeInTheDocument();
+  });
+
+  it('en la fábrica, el aviso de una aprobada sin programar abre la lista con esa publicación a la vista y señalada', async () => {
+    vi.spyOn(api, 'appMode').mockResolvedValue({ mode: 'REAL', demo_available: false } as never);
+    const approved: Publication = {
+      id: '2030-11-20-instagram', promotion_id: 'p', platform: 'INSTAGRAM', type: 'Carrusel', title: 'Versos aprobados',
+      scheduled_on: '2030-11-20', scheduled_time: '19:00', timezone: 'Europe/Madrid', status: 'APPROVED', route: 'Publer', note: '', demo: false,
+    };
+    const notice = rec({ id: 'publication-not-scheduled:p', kind: 'PUBLICATION_NOT_SCHEDULED', title: 'Una aprobada, pero no programada',
+      promotion_id: 'p', publication_ids: [approved.id], target: { screen: 'PUBLICATIONS', brand_id: 'b', promotion_id: 'p' } });
+    const { container } = render(<Factory data={{ ...withRecs([notice]), publications: [approved] }} live={false} onRefresh={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /pero no programada/ }));
+    await waitFor(() => expect(container.querySelector(`#row-${CSS.escape(approved.id)}`)).not.toBeNull());
+    expect(container.querySelector('.filters .on')).toHaveTextContent('Todas');
   });
 
   it('en la fábrica, el botón de propuestas abre la promoción con el filtro «Propuestas»', async () => {

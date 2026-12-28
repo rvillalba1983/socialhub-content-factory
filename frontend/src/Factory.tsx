@@ -310,10 +310,14 @@ export function Factory({ data, live, onRefresh }: {
     setSel({ type: null, id: null }); setCc({ promo: pub.promotion_id, tab: 'publicaciones', hl: id, edit: id });
   }, [data.publications]);
   /** Lleva a la pantalla donde se resuelve una recomendación de «Qué hacer ahora». */
-  const goRecommendation = useCallback((t: RecommendationTarget) => {
+  const goRecommendation = useCallback((t: RecommendationTarget, publicationIds?: string[]) => {
     setSel({ type: null, id: null }); setCc(null); setOps(false); setClaude(false); setCopias(false); setReg(false);
     if (t.screen === 'PROPOSALS' && t.promotion_id) setCc({ promo: t.promotion_id, tab: 'publicaciones', hl: null, filter: 'PROPOSAL' });
-    else if (t.screen === 'PUBLICATIONS' && t.promotion_id) setCc({ promo: t.promotion_id, tab: 'publicaciones', hl: null, filter: 'pending' });
+    else if (t.screen === 'PUBLICATIONS' && t.promotion_id) {
+      // Si el aviso dice cuáles son, se señala la primera entre todas: puede estar aprobada, que no sale en «Pendientes»
+      const first = publicationIds?.[0] ?? null;
+      setCc({ promo: t.promotion_id, tab: 'publicaciones', hl: first, filter: first ? 'all' : 'pending' });
+    }
     else if ((t.screen === 'BRAND_FOLDERS' || t.screen === 'PUBLORA' || t.screen === 'PUBLER' || t.screen === 'BRAND_IDENTITY' || t.screen === 'BRAND_DATA' || t.screen === 'BRAND_KIT') && t.brand_id) {
       setReg({ kind: 'brand', id: t.brand_id,
         focus: t.screen === 'PUBLORA' ? 'publora' : t.screen === 'PUBLER' ? 'publer' : t.screen === 'BRAND_IDENTITY' ? 'identity' : t.screen === 'BRAND_KIT' ? 'kit' : t.screen === 'BRAND_DATA' ? undefined : 'folders' });

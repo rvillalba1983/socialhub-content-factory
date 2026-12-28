@@ -134,6 +134,7 @@ Encima del mapa hay una franja con lo siguiente que te toca hacer, por ejemplo c
 
 - **Posible duplicado:** si hay dos o más publicaciones de la misma marca y red el mismo día con el mismo título **y el mismo tipo** (por ejemplo, dos reels), o a la misma hora con el mismo texto, sale una fila con un botón «Descartar esta» por publicación. Pide confirmación y la cancela con el motivo «Repetido». Solo cuentan las publicaciones desde «En producción» en adelante: las ideas, las propuestas y las canceladas no se comparan. Es solo un aviso: no bloquea nada.
 - **Color de la marca:** el color es obligatorio al crear y al editar una marca. Si una marca anterior no lo tiene, sale «Elige el color de X» con un botón que abre su ficha; sin color, SocialHub no genera fondos para esa marca (ni los de SocialHub ni los SVG de Claude) y las piezas sin imagen ni portada no se generan. No hay un color por defecto.
+- **Aprobada, pero no programada:** una publicación aprobada no sale sola. Desde 24 horas antes de que se acabe el plazo para programarla, una fila te avisa y te dice hasta cuándo puedes pasarla a «Programada». No lo apures: con poco tiempo, Publer o la API oficial pueden no llegar y te tocaría publicarla a mano.
 - **Sin margen:** la fila de una publicación que ya no deja el margen mínimo tiene el botón «Mover a la siguiente hora libre» (ver el apartado 4).
 
 ### Necesita atención y resumen de hoy
@@ -214,7 +215,7 @@ Cada promoción tiene su centro de control («Abrir centro de control →» en s
 
 En la pestaña «Publicaciones», la columna «Resultado» dice si ha salido: **Publicada ✓**, **Falló**, **Retrasada**, **Pendiente** o **Sin confirmar**, con la hora real, la vía usada (API oficial, Publer, Publora o Manual) y el enlace «Ver post» cuando existe. Solo salen datos reales (el trabajo de publicación, el calendario que lee Claude y la API de Meta): si nadie ha confirmado que salió, pone «Sin confirmar». Cuando falla o se retrasa, el motivo y qué hacer salen en la misma fila y en «Necesita atención» (solo dentro de la app). La pestaña «Resumen» cuenta cuántas hay de cada.
 
-Si dos publicaciones se parecen, la fila dice «Posible duplicado» y tiene «Descartar esta». Si una publicación ha perdido el margen o choca con otra (menos de 30 minutos con otra de la misma marca y red), tiene «Mover a la siguiente hora libre»: un diálogo enseña la hora actual y la nueva (la primera libre, en cuartos de hora, con el margen de publicación de ese ajuste) y **no mueve nada hasta que confirmes**. Si la hora nueva cae en otro día se avisa, y si pasa del fin de la promoción tienes que aceptarlo expresamente. Las programadas no se mueven: vuelve antes a «Aprobada». **«Mover» solo retrasa, nunca adelanta:** la hora nueva es siempre igual o posterior a la actual (o a «ahora» más el margen, si la hora actual ya no lo respeta); nunca se coloca antes de la hora que tenía.
+Si dos publicaciones se parecen, la fila dice «Posible duplicado» y tiene «Descartar esta». Si una publicación ha perdido el margen o choca con otra (menos de 30 minutos con otra de la misma marca y red), tiene «Mover a la siguiente hora libre»: un diálogo enseña la hora actual y la nueva (la primera libre, en cuartos de hora, con el margen de publicación de ese ajuste) y **no mueve nada hasta que confirmes**. Si la hora nueva cae en otro día se avisa, y si pasa del fin de la promoción tienes que aceptarlo expresamente. Las programadas no se mueven así: abre su ficha y usa «Cambiar fecha», que la deja programada. Si ya está en Publer, pásala antes a «Aprobada», espera a que Claude la borre allí, cambia la fecha y vuelve a programarla. **«Mover» solo retrasa, nunca adelanta:** la hora nueva es siempre igual o posterior a la actual (o a «ahora» más el margen, si la hora actual ya no lo respeta); nunca se coloca antes de la hora que tenía.
 
 ### Editar una publicación
 
@@ -265,7 +266,7 @@ En el editor de cada publicación, debajo del estado, está **Vista previa**:
 - **Panel «Métricas»:** cuando está publicada, muestra reproducciones, alcance, me gusta, comentarios, guardados y compartidos, leídos a los 7 días. Lo que no se pudo ver sale como «Sin dato». En Instagram, si salió por la API oficial, SocialHub las lee directamente de Meta (sin pedírselas a Claude); si la API falla o la clave no tiene permiso de estadísticas, se piden a Claude con Chrome y el panel dice por qué. TikTok siempre por Chrome.
 - **Incidencias:** si tiene una anotada, se da por resuelta con el botón **Resuelto**.
 
-Una publicación **programada no se edita**: para cambiarla, vuelve a «Aprobada» y prográmala otra vez.
+En una publicación **programada** solo se cambia la fecha, con «Cambiar fecha» (salvo si ya está en Publer: primero hay que pasarla a «Aprobada»). Para cambiar lo demás, vuelve a «Aprobada» y **acuérdate de programarla otra vez**: si no, no sale.
 
 ## 5. Ciclo de vida de una publicación
 
