@@ -1,7 +1,6 @@
 package com.socialhub.backup.adapter.out.postgres;
 
 import com.socialhub.backup.domain.SettingsRepository;
-import com.socialhub.platform.AppMode;
 import com.socialhub.platform.postgres.ModeDataSources;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,7 +13,7 @@ class JdbcSettingsRepository implements SettingsRepository {
     private final JdbcClient jdbc;
 
     JdbcSettingsRepository(ModeDataSources databases) {
-        this.jdbc = JdbcClient.create(databases.of(AppMode.REAL));
+        this.jdbc = JdbcClient.create(databases.settings());
     }
 
     @Override

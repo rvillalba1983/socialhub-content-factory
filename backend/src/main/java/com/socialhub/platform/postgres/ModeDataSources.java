@@ -9,12 +9,21 @@ import javax.sql.DataSource;
 public final class ModeDataSources implements AutoCloseable {
 
     private final Map<AppMode, HikariDataSource> pools;
+    private final HikariDataSource settings;
 
-    ModeDataSources(Map<AppMode, HikariDataSource> pools) {
+    ModeDataSources(Map<AppMode, HikariDataSource> pools, HikariDataSource settings) {
         this.pools = Map.copyOf(pools);
+        this.settings = settings;
     }
 
     public DataSource of(AppMode mode) { return pools.get(mode); }
+
+    /**
+     * Conexiones aparte a la base de datos real, para lo que siempre se guarda en ella (ajustes y avisos). Se usan a menudo
+     * dentro de una transacción que ya ocupa una conexión de su modo: si salieran del mismo grupo, con todas ocupadas cada
+     * transacción esperaría a las demás. Solo para sentencias sueltas: quien tenga una de estas no puede pedir otra.
+     */
+    public DataSource settings() { return settings; }
 
     /** Dirección JDBC de la base de datos de un modo, para quien necesite conexiones propias (restaurar copias). */
     public String jdbcUrl(AppMode mode) { return pools.get(mode).getJdbcUrl(); }
@@ -24,6 +33,7 @@ public final class ModeDataSources implements AutoCloseable {
 
     @Override
     public void close() {
+        settings.close();
         pools.values().forEach(HikariDataSource::close);
     }
 }

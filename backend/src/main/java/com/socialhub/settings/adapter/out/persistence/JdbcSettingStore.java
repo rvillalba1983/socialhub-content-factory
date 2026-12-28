@@ -1,6 +1,5 @@
 package com.socialhub.settings.adapter.out.persistence;
 
-import com.socialhub.platform.AppMode;
 import com.socialhub.platform.postgres.ModeDataSources;
 import com.socialhub.settings.domain.SettingStore;
 import java.util.Optional;
@@ -14,7 +13,7 @@ class JdbcSettingStore implements SettingStore {
     private final JdbcClient jdbc;
 
     JdbcSettingStore(ModeDataSources databases) {
-        this.jdbc = JdbcClient.create(databases.of(AppMode.REAL));
+        this.jdbc = JdbcClient.create(databases.settings());
     }
 
     @Override

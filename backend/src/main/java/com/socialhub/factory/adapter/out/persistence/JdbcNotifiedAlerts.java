@@ -1,7 +1,6 @@
 package com.socialhub.factory.adapter.out.persistence;
 
 import com.socialhub.factory.domain.NotifiedAlerts;
-import com.socialhub.platform.AppMode;
 import com.socialhub.platform.postgres.ModeDataSources;
 import java.util.Collection;
 import java.util.HashSet;
@@ -16,7 +15,7 @@ class JdbcNotifiedAlerts implements NotifiedAlerts {
     private final JdbcClient jdbc;
 
     JdbcNotifiedAlerts(ModeDataSources databases) {
-        this.jdbc = JdbcClient.create(databases.of(AppMode.REAL));
+        this.jdbc = JdbcClient.create(databases.settings());
     }
 
     @Override

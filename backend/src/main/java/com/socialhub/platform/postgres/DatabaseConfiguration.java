@@ -37,13 +37,7 @@ class DatabaseConfiguration {
     ModeDataSources modeDataSources(EmbeddedPostgres postgres, ExternalCalls calls) {
         Map<AppMode, HikariDataSource> pools = new EnumMap<>(AppMode.class);
         for (AppMode mode : AppMode.values()) {
-            HikariConfig config = new HikariConfig();
-            config.setJdbcUrl(postgres.jdbcUrl(mode.database()));
-            config.setUsername(EmbeddedPostgres.USER);
-            config.setPassword("");
-            config.setMaximumPoolSize(mode == AppMode.REAL ? 8 : 4);
-            config.setPoolName("socialhub-" + mode.name().toLowerCase());
-            HikariDataSource pool = new HikariDataSource(config);
+            HikariDataSource pool = pool(postgres, mode, mode == AppMode.REAL ? 8 : 4, mode.name().toLowerCase());
             StartupLog.phase("Flyway: migrando la base de datos " + mode.database());
             calls.run("postgres", "migrate", mode.database(), () -> Flyway.configure()
                     .dataSource(pool)
@@ -53,7 +47,17 @@ class DatabaseConfiguration {
             StartupLog.phase("Flyway: base de datos " + mode.database() + " al día");
             pools.put(mode, pool);
         }
-        return new ModeDataSources(pools);
+        return new ModeDataSources(pools, pool(postgres, AppMode.REAL, 2, "ajustes"));
+    }
+
+    private static HikariDataSource pool(EmbeddedPostgres postgres, AppMode mode, int size, String name) {
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(postgres.jdbcUrl(mode.database()));
+        config.setUsername(EmbeddedPostgres.USER);
+        config.setPassword("");
+        config.setMaximumPoolSize(size);
+        config.setPoolName("socialhub-" + name);
+        return new HikariDataSource(config);
     }
 
     @Bean

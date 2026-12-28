@@ -1,6 +1,5 @@
 package com.socialhub.promotion.adapter.out.persistence;
 
-import com.socialhub.platform.AppMode;
 import com.socialhub.platform.postgres.ModeDataSources;
 import com.socialhub.promotion.domain.PublicShareMemo;
 import java.util.Optional;
@@ -14,7 +13,7 @@ class JdbcPublicShareMemo implements PublicShareMemo {
     private final JdbcClient jdbc;
 
     JdbcPublicShareMemo(ModeDataSources databases) {
-        this.jdbc = JdbcClient.create(databases.of(AppMode.REAL));
+        this.jdbc = JdbcClient.create(databases.settings());
     }
 
     private static String key(String brandId) { return "public-share:" + brandId; }

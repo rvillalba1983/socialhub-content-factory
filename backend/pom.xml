@@ -507,6 +507,7 @@
               <param>*.BrandKitApiTest</param>
               <param>*.BrandKitServiceTest</param>
               <param>*.JdbcNotifiedAlertsTest</param>
+              <param>*.SettingsConnectionsTest</param>
               <param>*.PublicationInsightsTest</param>
               <param>*.SoundMigrationTest</param>
               <param>*.AudioSettingsApiTest</param>
