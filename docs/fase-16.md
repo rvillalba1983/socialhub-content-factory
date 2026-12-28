@@ -980,3 +980,13 @@ Pruebas nuevas en `PieceGeneratorUnitTest` para `resolveTracks`: el tema se resu
 ### Bloque 9 · pruebas ligeras (28 dic)
 
 La pasada completa del 28 dic (14:19) se cortó: el trabajo del módulo `pieces` llegó a su límite de 90 minutos, frente a unos 50 minutos de la pasada anterior. La causa son mis pruebas nuevas de `PieceGenerator`: usaban reels, y PIT las vuelve a ejecutar para cada mutante que cubren (cada reel tarda unos 13 s). Se cambian a clips, que no dibujan nada. Regla: una prueba nueva de `PieceGenerator` que ejecute `generate` usa clip, no reel ni carrusel, salvo que pruebe el dibujo.
+
+## Segunda pasada completa del 28 dic (tras el bloque 9)
+
+Flujo `mutacion-semanal` sobre `main` tras la PR #183: **5.883 matados de 6.264 (94 %)**, 299 vivos, 79 sin cobertura y 3 de otro tipo (antes: 5.872, 305, 85 y 2).
+
+| Clase | Antes (partida) | Medición de la mañana | Ahora |
+|---|---|---|---|
+| `PieceGenerator` | 256/419 | 281/419 (138 sin matar) | 292/419 (70 %): 117 vivos y 10 sin cobertura |
+
+Módulo `pieces`: 84 % (1.174 de 1.401), frente a 83 %. Lo que queda en `PieceGenerator` es sobre todo dibujo y coordenadas (`reel`, `carousel`, `clip`). El resto de módulos no cambia.
