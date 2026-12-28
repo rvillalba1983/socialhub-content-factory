@@ -357,4 +357,49 @@ class PieceGeneratorUnitTest {
         generate(reelWith(", \"sonido\": {\"modo\": \"network\"}"), log);
         assertThat(log).noneMatch(l -> l.contains("no indica «publicacion»"));
     }
+
+    private void useTracks(LitoquesTracks tracks) {
+        var rasterizer = new BatikSvgRasterizer();
+        generator = new PieceGenerator(ffmpeg, rasterizer, new SvgTemplateRenderer(rasterizer), brand -> List.of(), tracks);
+        reader = new SpecReader(new SpecFileLoader(JsonMapper.builder().build()), generator);
+    }
+
+    private static final String PLAIN_REEL = """
+            {"tipo": "reel", "nombre": "a", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"], "final": ["fin"]}""";
+    private static final String TRACK_REEL = """
+            {"tipo": "reel", "nombre": "b", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"], "final": ["fin"],
+             "publicacion": "p1", "sonido": {"modo": "litoques_track", "tema": "Púa"}}""";
+
+    @Test
+    void aLitoquesTrackIsResolvedForTheReelThatAsksForItAndLogged() throws Exception {
+        Path mp3 = drive.resolve("material").resolve("pua.mp3");
+        Files.write(mp3, new byte[] {1});
+        useTracks(name -> mp3);
+        List<String> log = new ArrayList<>();
+        generate("{\"piezas\": [" + PLAIN_REEL + "," + TRACK_REEL + "]}", log);
+        assertThat(log).contains("b: se mezcla el tema «Púa» (pua.mp3)");
+        assertThat(log).noneMatch(l -> l.startsWith("a: se mezcla"));
+    }
+
+    @Test
+    void aLitoquesTrackOnAPieceWithoutVideoIsOnlyNoted() throws Exception {
+        useTracks(name -> { throw new AssertionError("no debe buscarse el tema"); });
+        List<String> log = new ArrayList<>();
+        generate("""
+                {"piezas": [{"tipo": "historia", "nombre": "h", "img": "material/page 46.png", "titulo": "T", "texto": "x",
+                 "publicacion": "p1", "sonido": {"modo": "litoques_track", "tema": "Púa"}}]}
+                """, log);
+        assertThat(log).contains("h: el tema de Litoques solo se mezcla en reels y clips; esta pieza («historia») sale sin audio y el sonido queda anotado en la publicación");
+    }
+
+    @Test
+    void aMissingTrackStopsTheBatchBeforeDrawingAnything() throws Exception {
+        useTracks(name -> { throw new IllegalArgumentException("No existe el tema «" + name + "»"); });
+        assertThatThrownBy(() -> generate("{\"piezas\": [" + TRACK_REEL + "]}", new ArrayList<>()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("No existe el tema «Púa»");
+        assertThat(ffmpeg.operations).isEmpty();
+        useTracks(name -> { throw new java.io.UncheckedIOException(new IOException("x")); });
+        assertThatThrownBy(() -> generate("{\"piezas\": [" + TRACK_REEL + "]}", new ArrayList<>()))
+                .hasMessageContaining("No se puede leer la carpeta de audio de Litoques");
+    }
 }
