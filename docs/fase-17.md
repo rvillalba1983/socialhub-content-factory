@@ -1,6 +1,6 @@
 # Fase 17 · Pendientes técnicos tras Calidad II
 
-Estado (28 dic 2026): **en curso; bloque 1 hecho.** Una rama y una PR por bloque (reglas de `CLAUDE.md`).
+Estado (28 dic 2026): **FASE CERRADA.** Bloque 1, PR #187; bloques 2 y 3 y cierre, PR #188; el 4 (opcional) no se hace (decisión 147). Una rama y una PR por bloque (reglas de `CLAUDE.md`).
 
 ## Bloques
 
@@ -22,10 +22,18 @@ Rama `fase-17-procesos`. **La carrera se reproduce:** `stop` mataba primero a lo
 |---|---|---|
 | `SafeProcess` | 15/16 | 15/16 (el que queda es el equivalente anotado en la fase 16: `<=` con 4000 caracteres exactos) |
 
+## Bloque 2 · Dependabot
+
+Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). La primera tanda se espera nada más mergear la PR #188 (Dependabot se lanza al cambiar su configuración) y después, una al mes; cada PR pasa por la CI y el proceso de siempre. **Al llegar la de Maven:** seguramente traerá PIT 1.31.0; comprobar antes que funciona con `pitest-history-plugin` 0.0.1 (decisión 140).
+
+## Bloque 3 · Las 18 clases de `application`
+
+Se quedan donde están (decisión 146); no hay cambio de código. Corrección al plan: no son todas de `publishing`, sino 11 de `publishing`, 2 de `ai`, 2 de `brandkit`, 2 de `pieces` y 1 de `tools`.
+
 ## Fuera de la fase
 
 Borrar las ramas remotas fusionadas (`docs/ramas-remotas-a-borrar.md`): lo hace Raúl, el proxy no lo permite.
 
 ## Cómo retomar
 
-Leer `docs/estado.md`, este documento y las decisiones 126, 138 a 143.
+La fase está cerrada. Lo siguiente es la «prueba de cero» (`docs/estado.md`, «Siguiente»). Decisiones de la fase: 143 a 147.
