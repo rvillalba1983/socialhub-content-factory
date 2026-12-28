@@ -42,6 +42,8 @@ import org.springframework.stereotype.Component;
  *   para su red (sin clave, sin cuenta de esa red o «No uso Publora»). Va la primera, con la siguiente, porque
  *   bloquea publicaciones reales. Botón a la tarjeta de Publora de la marca si falta algo que Raúl puede conectar; sin
  *   botón si ha elegido no usarla.</li>
+ *   <li>Publicaciones aprobadas que nadie ha pasado a «Programada», desde 24 horas antes de que se acabe el plazo para
+ *   programarlas (su hora menos el margen de su red). Una fila por promoción, con botón a sus publicaciones.</li>
  *   <li>Marca con promoción activa sin cuenta de Publer en alguna red, o con publicaciones retenidas por eso: una fila por
  *   marca y red, con botón a la tarjeta «Cuenta en Publer» de la ficha. Va tras las de publicación: bloquea publicaciones reales.</li>
  *   <li>La tarea «Publicar con Chrome» no contesta: encargos de {@code para-claude-pc} sin resultado desde hace 90
@@ -143,6 +145,15 @@ class FactoryRecommendations {
             boolean tiktok = isTikTok(list.getFirst());
             all.add(noMargin(promotion, list, now, settings.minMarginFor(list.getFirst().platform()), tiktok));
         });
+
+        // 0c. Aprobadas que nadie ha programado y a las que se les acaba el plazo: no saldrán solas (24 nov, hallazgo 24-1)
+        publishing.approvedNotScheduled(now, NOT_SCHEDULED_AHEAD).stream()
+                .filter(n -> promotionById.containsKey(n.promotionId()))
+                .collect(Collectors.groupingBy(PublishingQueries.NotScheduled::promotionId, LinkedHashMap::new, Collectors.toList()))
+                .forEach((promotionId, list) -> {
+                    var promotion = promotionById.get(promotionId);
+                    if (promotion.active() || promotion.plannedAhead(today)) all.add(notScheduled(promotion, list));
+                });
 
         // 0d. Posibles duplicados: dos o más publicaciones activas que se repiten (aviso, no bloquea)
         for (var group : publishing.duplicateGroups()) {
@@ -384,6 +395,26 @@ class FactoryRecommendations {
         return recommendation("publication-too-soon:" + promotion.id() + (tiktok ? ":tiktok" : ""), Recommendation.Kind.PUBLICATION_TOO_SOON,
                 title, detail, Recommendation.Screen.PUBLICATIONS, promotion.brandId(), promotion.id())
                 .promotionId(promotion.id()).publicationIds(list.stream().map(PublishingQueries.WithoutMargin::publicationId).toList());
+    }
+
+    /** Con cuánta antelación se avisa de una aprobada sin programar, antes de que se acabe el plazo para programarla. */
+    static final java.time.Duration NOT_SCHEDULED_AHEAD = java.time.Duration.ofHours(24);
+
+    private static Recommendation notScheduled(PromotionQueries.PromotionRef promotion, List<PublishingQueries.NotScheduled> list) {
+        var first = list.getFirst();
+        boolean one = list.size() == 1;
+        return recommendation("publication-not-scheduled:" + promotion.id(), Recommendation.Kind.PUBLICATION_NOT_SCHEDULED,
+                one ? "«" + first.title() + "» está aprobada, pero no programada"
+                        : list.size() + " publicaciones de «" + promotion.name() + "» están aprobadas, pero no programadas",
+                (one ? "Sale" : "La más urgente, «" + first.title() + "», sale") + " el " + dayAndHour(first.scheduledAt())
+                        + ". No se publicará sola: pásala a «Programada» antes del " + dayAndHour(first.deadline()),
+                Recommendation.Screen.PUBLICATIONS, promotion.brandId(), promotion.id())
+                .promotionId(promotion.id()).publicationIds(list.stream().map(PublishingQueries.NotScheduled::publicationId).toList());
+    }
+
+    private static String dayAndHour(Instant at) {
+        var when = at.atZone(ClaudePickups.ZONE);
+        return when.getDayOfMonth() + " de " + when.getMonth().getDisplayName(TextStyle.SHORT, Locale.of("es", "ES")) + " a las " + hour(when);
     }
 
     private static Recommendation heldRow(PromotionQueries.PromotionRef promotion, String reason,

@@ -38,6 +38,15 @@ public interface PublishingQueries {
      */
     List<WithoutMargin> withoutMargin(java.time.Instant now);
 
+    /** Una publicación aprobada que nadie ha pasado a «Programada»; {@code deadline} es la última hora para hacerlo. */
+    record NotScheduled(String promotionId, String publicationId, String title, java.time.Instant scheduledAt, java.time.Instant deadline) {}
+
+    /**
+     * Publicaciones aprobadas y sin programar a las que les quedan menos de {@code ahead} para poder programarse (su hora
+     * menos el margen mínimo de su red), por esa última hora. Las que ya no llegan salen en {@link #withoutMargin}.
+     */
+    List<NotScheduled> approvedNotScheduled(java.time.Instant now, java.time.Duration ahead);
+
     /** Por qué una publicación puede moverse a la siguiente hora libre. */
     enum MoveReason { LOST_MARGIN, CLASH }
 

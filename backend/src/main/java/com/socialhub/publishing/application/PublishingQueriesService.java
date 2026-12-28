@@ -77,6 +77,17 @@ class PublishingQueriesService implements PublishingQueries {
     }
 
     @Override
+    public List<NotScheduled> approvedNotScheduled(java.time.Instant now, java.time.Duration ahead) {
+        return publications.findAll().stream()
+                .filter(p -> p.getStatus() == com.socialhub.publishing.domain.PublicationStatus.APPROVED)
+                .map(p -> new NotScheduled(p.getPromotionId(), p.getId(), p.getTitle(), p.scheduledAt(),
+                        p.scheduledAt().minus(settings.minMarginFor(p.getPlatform().name()))))
+                .filter(n -> !n.deadline().isBefore(now) && n.deadline().isBefore(now.plus(ahead)))
+                .sorted(java.util.Comparator.comparing(NotScheduled::deadline))
+                .toList();
+    }
+
+    @Override
     public java.util.Map<String, Insight> insights() { return insights.all(); }
 
     @Override

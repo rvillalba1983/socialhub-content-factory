@@ -22,11 +22,12 @@ Las fases 0 a 12 están hechas y en `main`:
 | 10 · Primera semana real | `fase-10.md` | ✅ |
 | 11 · Arreglos de la primera semana | `fase-11.md` | ✅ |
 | 12 · Todo lo pendiente | `fase-12.md` | ✅ Código hecho y en `main` (PR #36 a #78). Pruebas de uso en curso; falta la «prueba de cero» con Raúl |
-| 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta el cierre (bloque 6): reactivar «Publicar con Chrome» con tu OK y la «prueba de cero» con Raúl |
+| 13 · Skills de diseño y contenido en el flujo de Claude, más pendientes | `fase-13.md` | **Código hecho y en `main`** (bloque 1: PR #81; 2: #83; 3: #84; 4: #85; 5: #86; 7: #87; 8: #88 a #95, 1 dic). Falta la «prueba de cero» con Raúl; las tareas programadas se reactivaron el 2 dic |
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
 | 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **Cerrada en código y en `main`** (PR #120 a #184, 4 a 28 dic). Gateways HTTP unificados y PIT del backend **del 51 % al 94 %** (5.883 de 6.264 mutantes matados en la pasada completa del 28 dic). Ligadas al entorno, excluidas de PIT (decisión 142). Queda lo que da menos retorno: dibujo de `pieces` (`PieceGenerator` 70 %, `FallbackBackground`, `SvgTemplateRenderer`, `Drawing`); el resto de vivos son equivalentes anotados |
 | 17 · Pendientes técnicos tras Calidad II | `fase-17.md` | **Cerrada** (PR #187 y #188, 28 dic; carrera de `SafeProcess.stop`; Dependabot reactivado, decisión 145; las 18 clases de `application` se quedan, decisión 146). Subir `pieces` en PIT, opcional, no se hace (decisión 147) |
+| 18 · Pendientes sin el PC | `fase-18.md` | **En curso** (28 dic). Bloque 1: causa probable del 24 nov en Instagram, aviso de aprobadas sin programar y arreglos pequeños de pantalla (decisión 148) |
 
 ## Fase 16 · Calidad II
 
@@ -70,9 +71,8 @@ El 22 nov se probó SocialHub 1.2.61 con El DeLito y «Primera»: «Prueba 1» (
 ## Situación de las cuentas y tareas (decisiones de Raúl; comprobado el 1 dic)
 
 - Las cuentas de Instagram (@litoques, @elde_lito) y el TikTok compartido son **de prueba**. Nunca se publica al instante.
-- **«Encargos de SocialHub»** (la de la nube): **activa** desde el 25 nov (~10:59, con `socialhub.brand-kit` en su texto); última ejecución correcta el 1 dic a las 19:45 UTC.
+- **«Encargos de SocialHub»** (la de la nube): **activa** desde el 25 nov; actualizada el 2 dic con el texto del bloque 4 (skills, reglas fijas, citas, textos). Última ejecución correcta comprobada: 1 dic, 19:45 UTC.
 - **«Publicar con Chrome»** (la del PC): estuvo desactivada desde el 24 nov (decisión 45). **Actualizada y reactivada el 2 dic**, con el OK de Raúl, con el texto de la fase 13 (incluido `socialhub.publer-cancel`) y permiso sobre la carpeta `G:\Mi unidad\socialhub` (decisión 42). Su próxima pasada es la de las 20:50. Sin probar aún con una publicación real.
-- **«Encargos de SocialHub»** (la de la nube): actualizada el 2 dic con el texto del bloque 4 (skills, reglas fijas, citas, textos); sigue activa.
 - Se cancelaron las 27 publicaciones de prueba y las tareas de espera de la app.
 
 ## Siguiente
@@ -80,7 +80,7 @@ El 22 nov se probó SocialHub 1.2.61 con El DeLito y «Primera»: «Prueba 1» (
 1. **Raúl (no es código):** ver el globo de Windows con el `.msi` nuevo (bloque 8b, nº 9); mirar en Instagram si sus cuentas tienen programar desde la web (nº 10); programar la historia de imagen de prueba en Publora, con el margen mínimo (nº 14); borrar a mano en GitHub las releases `v1.0.0` y `v0.9.0`; confirmar que están hechos los nº 4 a 7 del 8.2 (el nº 8, la torre HP, se descartó); y confirmar el punto pendiente de la decisión 99 (el nº 15 no pide los días ya pasados de la semana en curso) y de la 92.
 2. **Cerrar la fase 13** (bloque 6, esta PR): estado, manual y copias al proyecto de Claude.
 3. ~~Actualizar y reactivar las tareas programadas~~ **Hecho el 2 dic** (ver arriba). Queda vigilar la primera pasada de cada una (20:30 la nube, 20:50 el PC).
-4. **Prueba de cero, con Raúl** (una sola, con todo): desinstalar; carpetas de Drive nuevas; configurar con Chrome; comprobar si las skills están disponibles en las tareas programadas y medir los tokens de un kit y de un spec; publicaciones reales de prueba en Instagram y TikTok respetando el margen.
+4. **Prueba de cero, con Raúl** (una sola, con todo): **antes de desinstalar, mirar el registro de las publicaciones de Instagram del 24 nov (`fase-18.md`)**; desinstalar; carpetas de Drive nuevas; configurar con Chrome; comprobar si las skills están disponibles en las tareas programadas y medir los tokens de un kit y de un spec; publicaciones reales de prueba en Instagram y TikTok respetando el margen.
 5. ~~**Después de cerrar la 13 (decisión 77):** revisión de arquitectura, PIT y actualización de dependencias~~ **Hecho en la fase 15** (3 y 4 dic). Queda a decidir por Raúl el umbral del 75 % de PIT.
 6. **Aparcado:** el `.dmg` de macOS falla en la prueba de arranque (la app arranca pero no responde; pasó por última vez el 22 nov) y no se ha probado en un Mac real (nº 20). Registros del 1 dic (2 dic): la app llega a «Tomcat started» en 18,6 s, igual que el 22 nov (18,2 s), y atiende una sola petición a los 7 s; después no registra nada en 7 min, ni siquiera las tareas que el 22 nov salieron a los 16 s (Drive, FFmpeg, copia). La prueba esconde el error de `curl` (`2>/dev/null`), así que no se sabe si la petición se colgó, falló o se agotó el tiempo. Para saberlo hace falta una ejecución en macOS (cuesta ×10 minutos) que muestre el código HTTP de `curl` y un volcado de hilos al fallar; se pide permiso a Raúl antes de lanzarla; «Publicar con Chrome»; TikTok por API oficial, OpenCode, Whisper, presupuestos y varias instalaciones, descartados (decisiones 94 a 96, 98).
 
@@ -88,9 +88,9 @@ El 22 nov se probó SocialHub 1.2.61 con El DeLito y «Primera»: «Prueba 1» (
 
 Recorrido de solo lectura por la SocialHub instalada (1.2.66, commit `28f5e0b`): todas las pantallas cargan, sin errores de consola ni llamadas fallidas. De ahí y de la conversación salen:
 
-1. **Posible fallo real, sin confirmar:** el 24 nov ninguna de las 5 publicaciones de Instagram por la API oficial salió. Hay que repetir una prueba real, con margen, en la «prueba de cero».
+1. **Causa probable encontrada el 28 dic (`fase-18.md`), sin confirmar:** el 24 nov ninguna de las 5 publicaciones de Instagram por la API oficial salió. Hay que repetir una prueba real, con margen, en la «prueba de cero».
 2. **Mirar tras la pasada de las 20:30 del 2 dic:** el «Balance semanal» de El DeLito (encargo de la nube, enviado el 30 nov) sigue «Esperando a Claude» mientras el de Litoques se completó. Si sigue así, investigar por qué la tarea de la nube no lo recoge. Los encargos del PC que esperan (calendario, métricas, comprobaciones) se explican porque «Publicar con Chrome» estuvo parada hasta el 2 dic; los cerrará la pasada de las 20:50.
-3. **Arreglos pequeños (una sola PR):**
+3. ~~**Arreglos pequeños (una sola PR):**~~ **Hechos el 28 dic** (fase 18, bloque 1), salvo la copia de `decisiones.md` al proyecto:
    - Pestaña «Configuración» de la promoción: tabla vacía sin mensaje.
    - «Qué hacer ahora»: tarjetas muy apretadas con la ventana estrecha (800×600); a 1366×768 se ven bien.
    - Este `estado.md`: la fila de la fase 13 todavía dice que falta reactivar «Publicar con Chrome», y las dos viñetas de «Situación de las cuentas y tareas» sobre las tareas están repetidas.

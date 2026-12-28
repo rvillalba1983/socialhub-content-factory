@@ -426,6 +426,44 @@ class FactoryRecommendationsTest {
                 .satisfies(x -> assertThat(x.detail()).contains("Margen mínimo de publicación en TikTok"));
     }
 
+    private void approvedNotScheduled(PublishingQueries.NotScheduled... items) {
+        when(publishing.approvedNotScheduled(now, java.time.Duration.ofHours(24))).thenReturn(List.of(items));
+    }
+
+    @Test
+    void anApprovedPublicationNobodyScheduledIsAnnouncedWithItsDeadline() {
+        var poem = new PublishingQueries.NotScheduled("lit-1", "p1", "Poema 1", madrid(11, 9, 21, 0), madrid(11, 9, 15, 0));
+        approvedNotScheduled(poem);
+        var r = subject().compute().getFirst();
+        assertThat(r.id()).isEqualTo("publication-not-scheduled:lit-1");
+        assertThat(r.kind()).isEqualTo(Kind.PUBLICATION_NOT_SCHEDULED);
+        assertThat(r.title()).isEqualTo("«Poema 1» está aprobada, pero no programada");
+        assertThat(r.detail()).isEqualTo("Sale el 9 de nov a las 21:00. No se publicará sola: pásala a «Programada» antes del 9 de nov a las 15:00");
+        assertThat(r.publicationIds()).containsExactly("p1");
+        assertThat(r.promotionId()).isEqualTo("lit-1");
+        assertThat(r.target()).isEqualTo(new Recommendation.Target(Screen.PUBLICATIONS, "litoques", "lit-1"));
+        // Varias: una sola fila, con la más urgente
+        approvedNotScheduled(poem, new PublishingQueries.NotScheduled("lit-1", "p2", "Poema 2", madrid(11, 9, 22, 0), madrid(11, 9, 16, 0)));
+        var rows = subject().compute().stream().filter(x -> x.kind() == Kind.PUBLICATION_NOT_SCHEDULED).toList();
+        assertThat(rows).singleElement().satisfies(x -> {
+            assertThat(x.title()).isEqualTo("2 publicaciones de «Test inicial» están aprobadas, pero no programadas");
+            assertThat(x.detail()).startsWith("La más urgente, «Poema 1», sale el 9 de nov a las 21:00. ");
+            assertThat(x.publicationIds()).containsExactly("p1", "p2");
+        });
+    }
+
+    @Test
+    void approvedPublicationsOfAPausedOrUnknownPromotionAreNotAnnounced() {
+        var item = new PublishingQueries.NotScheduled("lit-1", "p1", "Poema 1", madrid(11, 9, 21, 0), madrid(11, 9, 15, 0));
+        approvedNotScheduled(new PublishingQueries.NotScheduled("otra", "p9", "Otra", madrid(11, 9, 21, 0), madrid(11, 9, 15, 0)));
+        assertThat(kinds()).doesNotContain(Kind.PUBLICATION_NOT_SCHEDULED);
+        approvedNotScheduled(item);
+        when(promotions.promotionRefs()).thenReturn(List.of(ref("PAUSED", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31))));
+        assertThat(kinds()).doesNotContain(Kind.PUBLICATION_NOT_SCHEDULED);
+        when(promotions.promotionRefs()).thenReturn(List.of(ref("PLANNED", LocalDate.of(2026, 11, 20), LocalDate.of(2026, 12, 31))));
+        assertThat(kinds()).contains(Kind.PUBLICATION_NOT_SCHEDULED);
+    }
+
     @Test
     void aPublicationOnItsWayWithoutSixHoursOfMarginAsksToChangeItsTime() {
         var soon = new PublishingQueries.WithoutMargin("lit-1", "2026-11-09-instagram", "Poema 1", madrid(11, 9, 14, 0), "INSTAGRAM");

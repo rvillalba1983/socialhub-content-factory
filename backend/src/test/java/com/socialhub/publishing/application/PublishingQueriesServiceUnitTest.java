@@ -223,6 +223,25 @@ class PublishingQueriesServiceUnitTest {
         assertThat(result.get(2).platform()).isEqualTo("TIKTOK");
     }
 
+    @Test
+    void approvedPublicationsNobodyScheduledAreListedByTheirDeadlineWhileThereIsStillTime() {
+        // Son las 11:00. Plazo para programar: Instagram, 30 min antes de su hora; TikTok, 8 h antes
+        pub("late", "promo", Platform.INSTAGRAM, "2026-12-01T11:29", PublicationStatus.APPROVED);
+        pub("just", "promo", Platform.INSTAGRAM, "2026-12-01T11:30", PublicationStatus.APPROVED);
+        pub("instagram", "promo", Platform.INSTAGRAM, "2026-12-02T11:29", PublicationStatus.APPROVED);
+        pub("day", "promo", Platform.INSTAGRAM, "2026-12-02T11:30", PublicationStatus.APPROVED);
+        pub("tiktok", "promo", Platform.TIKTOK, "2026-12-02T18:00", PublicationStatus.APPROVED);
+        pub("scheduled", "promo", Platform.INSTAGRAM, "2026-12-01T20:00", PublicationStatus.SCHEDULED);
+        pub("review", "promo", Platform.INSTAGRAM, "2026-12-01T20:00", PublicationStatus.IN_REVIEW);
+
+        var result = service().approvedNotScheduled(NOW, java.time.Duration.ofHours(24));
+
+        assertThat(result).extracting(com.socialhub.publishing.PublishingQueries.NotScheduled::publicationId)
+                .containsExactly("just", "tiktok", "instagram");
+        assertThat(result.get(1)).isEqualTo(new com.socialhub.publishing.PublishingQueries.NotScheduled("promo", "tiktok",
+                "Título tiktok", madrid("2026-12-02T18:00"), madrid("2026-12-02T10:00")));
+    }
+
     // ------------------------------------------------------------------ Duplicados
 
     @Test

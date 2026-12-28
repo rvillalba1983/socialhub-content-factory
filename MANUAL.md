@@ -134,6 +134,7 @@ Encima del mapa hay una franja con lo siguiente que te toca hacer, por ejemplo c
 
 - **Posible duplicado:** si hay dos o más publicaciones de la misma marca y red el mismo día con el mismo título **y el mismo tipo** (por ejemplo, dos reels), o a la misma hora con el mismo texto, sale una fila con un botón «Descartar esta» por publicación. Pide confirmación y la cancela con el motivo «Repetido». Solo cuentan las publicaciones desde «En producción» en adelante: las ideas, las propuestas y las canceladas no se comparan. Es solo un aviso: no bloquea nada.
 - **Color de la marca:** el color es obligatorio al crear y al editar una marca. Si una marca anterior no lo tiene, sale «Elige el color de X» con un botón que abre su ficha; sin color, SocialHub no genera fondos para esa marca (ni los de SocialHub ni los SVG de Claude) y las piezas sin imagen ni portada no se generan. No hay un color por defecto.
+- **Aprobada, pero no programada:** una publicación aprobada no sale sola. Desde 24 horas antes de que se acabe el plazo para programarla, una fila te avisa y te dice hasta cuándo puedes pasarla a «Programada».
 - **Sin margen:** la fila de una publicación que ya no deja el margen mínimo tiene el botón «Mover a la siguiente hora libre» (ver el apartado 4).
 
 ### Necesita atención y resumen de hoy

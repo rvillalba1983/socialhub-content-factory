@@ -1368,6 +1368,24 @@ describe('Cambiar fecha, historial y motivos (decisión 39)', () => {
   });
 });
 
+describe('Pestaña Configuración', () => {
+  const show = (settings: typeof snapshot.promotions[0]['settings']) => render(<ControlCenter
+    p={{ ...snapshot.promotions[0], settings }} data={snapshot} initialTab="config" highlight={null}
+    onClose={() => {}} onTask={() => {}} onEdit={() => {}} />);
+
+  it('sin parámetros lo dice en vez de enseñar una tabla vacía', () => {
+    show([]);
+    expect(screen.getByText('Esta promoción no tiene parámetros configurados.')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Parámetro' })).toBeNull();
+  });
+
+  it('con parámetros enseña la tabla', () => {
+    show([{ label: 'Zona horaria', value: 'Europe/Madrid', origin: 'BRAND' }]);
+    expect(screen.getByRole('cell', { name: 'Heredado de la marca' })).toBeInTheDocument();
+    expect(screen.queryByText('Esta promoción no tiene parámetros configurados.')).toBeNull();
+  });
+});
+
 describe('Filtro de Aprobadas', () => {
   it('muestra solo las publicaciones aprobadas', () => {
     const approved: Publication = {

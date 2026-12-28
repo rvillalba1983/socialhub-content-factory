@@ -150,7 +150,7 @@ class PublicationInsights {
         Instant now = clock.instant();
         if (!MOVABLE.contains(p.getStatus())) {
             throw new DomainException(p.getStatus() == PublicationStatus.SCHEDULED
-                    ? "Está programada: para moverla, vuelve a «Aprobada» y prográmala otra vez."
+                    ? "Está programada: usa «Cambiar fecha» y seguirá programada."
                     : "No se puede mover una publicación «" + p.getStatus().label() + "».");
         }
         String brand = promotions.brandOf(p.getPromotionId());
