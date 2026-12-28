@@ -73,7 +73,7 @@ public class SafeProcess {
             if (workDir != null) builder.directory(workDir.toFile());
             process = builder.start();
             if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                stop(process);
+                stop(process.toHandle());
                 throw new ProcessFailedException(name(command) + " no terminó en " + timeout.toSeconds() + " s", tail(output));
             }
             Result result = new Result(process.exitValue(), tail(output));
@@ -82,7 +82,7 @@ public class SafeProcess {
             }
             return result;
         } catch (InterruptedException e) {
-            if (process != null) stop(process);
+            if (process != null) stop(process.toHandle());
             Thread.currentThread().interrupt();
             throw new InterruptedRuntime(e);
         } catch (IOException e) {
@@ -92,9 +92,15 @@ public class SafeProcess {
         }
     }
 
-    private static void stop(Process process) {
-        process.descendants().forEach(ProcessHandle::destroyForcibly);
+    /**
+     * Para el proceso y todo lo que haya lanzado, de arriba abajo: primero el padre, para que no pueda lanzar otro hijo al
+     * ver morir al que esperaba, y después cada descendiente, volviendo a mirar los suyos. La lista se toma antes de matar
+     * al padre, porque después sus hijos ya no cuelgan de él.
+     */
+    private static void stop(ProcessHandle process) {
+        List<ProcessHandle> descendants = process.descendants().toList();
         process.destroyForcibly();
+        descendants.forEach(SafeProcess::stop);
     }
 
     private static String name(List<String> command) {
