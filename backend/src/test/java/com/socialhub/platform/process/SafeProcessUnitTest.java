@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.io.TempDir;
@@ -146,5 +147,26 @@ class SafeProcessUnitTest {
         assertThat(worker.isAlive()).isFalse();
         assertThat(thrown.get()).isInstanceOf(InterruptedException.class);
         waitUntilDead(child);
+    }
+
+    /**
+     * Al morir el hijo al que espera, el guion lanza otro enseguida: si se mata antes a los hijos que al padre, el nuevo
+     * queda huérfano. Los otros veinte hijos alargan el rato que se tarda en llegar al padre.
+     */
+    @RepeatedTest(5)
+    void aProgramThatRelaunchesItsChildLeavesNoOrphan() throws Exception {
+        Path pids = dir.resolve("pids");
+        String child = "sh -c 'echo $$ >> " + pids + "; exec sleep 60'";
+        assertThatThrownBy(() -> sh("echo $$ >> " + pids + "; for turn in 1 2 3 4 5; do " + child + " & last=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do "
+                + "[ -n \"$ready\" ] || sleep 60 & done; ready=1; wait $last; done", Duration.ofMillis(500)))
+                .isInstanceOf(ProcessFailedException.class);
+        Thread.sleep(300); // un huérfano tarda un poco en apuntar su pid
+        List<ProcessHandle> launched = Files.readAllLines(pids).stream()
+                .map(pid -> ProcessHandle.of(Long.parseLong(pid.trim()))).flatMap(Optional::stream).toList();
+        try {
+            for (ProcessHandle handle : launched) waitUntilDead(handle.pid());
+        } finally {
+            launched.forEach(ProcessHandle::destroyForcibly);
+        }
     }
 }
