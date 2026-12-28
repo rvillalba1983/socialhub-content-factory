@@ -976,3 +976,7 @@ Pruebas nuevas en `PieceGeneratorUnitTest`: spec con 60 piezas (pasa) y con 61 (
 ### Bloque 9 · temas de Litoques en `PieceGenerator` (28 dic)
 
 Pruebas nuevas en `PieceGeneratorUnitTest` para `resolveTracks`: el tema se resuelve solo para la pieza que lo pide (la segunda del lote) y se anota en el registro; una pieza que no es reel ni clip solo anota el aviso y no busca el tema; un tema que falta o una carpeta ilegible paran el lote antes de dibujar nada (ni una operación de FFmpeg). Pasan. **Después: SIN MEDIR**, por la misma razón que el bloque anterior; la dará la siguiente pasada completa en GitHub.
+
+### Bloque 9 · pruebas ligeras (28 dic)
+
+La pasada completa del 28 dic (14:19) se cortó: el trabajo del módulo `pieces` llegó a su límite de 90 minutos, frente a unos 50 minutos de la pasada anterior. La causa son mis pruebas nuevas de `PieceGenerator`: usaban reels, y PIT las vuelve a ejecutar para cada mutante que cubren (cada reel tarda unos 13 s). Se cambian a clips, que no dibujan nada. Regla: una prueba nueva de `PieceGenerator` que ejecute `generate` usa clip, no reel ni carrusel, salvo que pruebe el dibujo.
