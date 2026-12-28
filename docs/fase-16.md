@@ -935,3 +935,11 @@ Pruebas nuevas en `FactoryRecommendationsTest`: los cuatro textos del aviso de I
 | `FfmpegTool` | 30/35 | 30/35 |
 
 Se miden con el historial de PIT borrado, para descartar que el resultado fuera antiguo. `TextFitter`: dos pruebas nuevas con interlineado 1,5 (el bloque alto se encoge hasta caber; el interlineado limita las líneas), pero los mutantes de L54, L56 y L59 siguen vivos porque la comprobación de `limit` y la de altura se cubren entre sí (equivalentes por redundancia), y `nonBlankCount` solo corta antes de tiempo un recorte que luego se vuelve a hacer. `FfmpegTool`: los vivos son `makeExecutable` (permisos del sistema de archivos) y el borde `eq < 0` al leer `ffprobe`; no cambian nada observable. Se anotan, no se persiguen (decisión 126).
+
+### Bloque 8 · séptima tanda (28 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `FileDocumentReader` | 56/67 | 56/67 |
+
+Los 11 vivos son equivalentes y no llevan prueba nueva: tres comparan `System.nanoTime()` con el plazo (`>` frente a `>=`, no se puede fijar el reloj) y ocho son el endurecimiento del analizador XML (`setFeature`, `setXIncludeAware`, `setEntityResolver`…), redundante como en `SecureXml`. `BatikSvgRasterizer` y `Drawing` no se han podido medir en local: cada una pasa de 10 minutos con `pit-clase.sh` y el entorno corta el proceso; quedan para la próxima medición completa.
