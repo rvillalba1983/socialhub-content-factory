@@ -310,8 +310,8 @@ class PieceGeneratorUnitTest {
 
     private static String reelWith(String extra) {
         return """
-                {"piezas": [{"tipo": "reel", "nombre": "r", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"],
-                 "final": ["fin"], "publicacion": "p1" %s}]}
+                {"piezas": [{"tipo": "clip", "nombre": "r", "video": "material/video.mp4", "inicio": 1, "duracion": 5,
+                 "publicacion": "p1" %s}]}
                 """.formatted(extra);
     }
 
@@ -349,8 +349,8 @@ class PieceGeneratorUnitTest {
     void aSoundWithoutPublicationIsLoggedAndNotSaved() throws Exception {
         List<String> log = new ArrayList<>();
         generate("""
-                {"piezas": [{"tipo": "reel", "nombre": "r", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"],
-                 "final": ["fin"], "sonido": {"modo": "network"}}]}
+                {"piezas": [{"tipo": "clip", "nombre": "r", "video": "material/video.mp4", "inicio": 1, "duracion": 5,
+                 "sonido": {"modo": "network"}}]}
                 """, log);
         assertThat(log).anyMatch(l -> l.contains("el spec pide sonido pero la pieza no indica «publicacion»"));
         log.clear();
@@ -365,13 +365,13 @@ class PieceGeneratorUnitTest {
     }
 
     private static final String PLAIN_REEL = """
-            {"tipo": "reel", "nombre": "a", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"], "final": ["fin"]}""";
+            {"tipo": "clip", "nombre": "a", "video": "material/video.mp4", "inicio": 1, "duracion": 5}""";
     private static final String TRACK_REEL = """
-            {"tipo": "reel", "nombre": "b", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"], "final": ["fin"],
+            {"tipo": "clip", "nombre": "b", "video": "material/video.mp4", "inicio": 1, "duracion": 5,
              "publicacion": "p1", "sonido": {"modo": "litoques_track", "tema": "Púa"}}""";
 
     @Test
-    void aLitoquesTrackIsResolvedForTheReelThatAsksForItAndLogged() throws Exception {
+    void aLitoquesTrackIsResolvedForThePieceThatAsksForItAndLogged() throws Exception {
         Path mp3 = drive.resolve("material").resolve("pua.mp3");
         Files.write(mp3, new byte[] {1});
         useTracks(name -> mp3);
