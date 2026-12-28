@@ -909,3 +909,11 @@ Sin matar y sin perseguir: `UncaughtExceptionLogger` L25 (el cierre real del ins
 | `SecureXml` | 5/15 | 5/15 |
 
 `SecureXml`: se añade una prueba de su comportamiento (rechaza `DOCTYPE`, entidades externas y XML mal formado; serializa sin declaración y con acentos), pero los 10 mutantes vivos son líneas de endurecimiento redundantes entre sí: con `disallow-doctype-decl` activo, ninguna otra desactivada cambia el resultado observable (defensa en profundidad), y la codificación del serializador no afecta a un `StringWriter`. Se anotan como equivalentes. `BrowserOnStart` y `DemoSeedingService` (1 a 3 mutantes sin cobertura cada una) dependen de `Desktop` (excluida, decisión 142) o del arranque de Spring; no se tocan.
+
+### Bloque 8 · cuarta tanda (28 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `FactoryRecommendations` | 106/117 (9 vivos y 2 sin cobertura de la medición completa) | 110/117 |
+
+Pruebas nuevas en `FactoryRecommendationsTest`: los cuatro textos del aviso de Instagram (hoy, mañana, en N días, caducada) y sus tres detalles; el aviso de publicaciones sin margen con una y con varias (también TikTok) y la frontera `scheduledAt == now`; y la lista de materiales que faltan con exactamente 5 títulos y con 7. Quedan 7 vivos, todos lambdas de filtro que no cambian el resultado observable (L112, L137, L138, L250, L361, L384, L413); se anotan como equivalentes y no se persiguen.
