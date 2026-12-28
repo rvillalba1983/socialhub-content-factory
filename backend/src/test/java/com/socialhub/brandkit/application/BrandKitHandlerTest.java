@@ -244,4 +244,21 @@ class BrandKitHandlerTest {
         assertThat(inputs.get("reference_note").toString()).contains("no lleva los SVG");
         assertThat(JSON.writeValueAsString(inputs).length()).isLessThan(BrandKitHandler.MAX_INPUTS_BYTES);
     }
+
+    @Test
+    void theReferenceKitCarriesItsNotesOnlyWhenItHasThem() {
+        when(promotions.brandRefs()).thenReturn(List.of());
+        when(promotions.folderMap("poemario")).thenReturn(Map.of());
+        when(promotions.colorOf("el-delito")).thenReturn("");
+        when(promotions.visualStyleOf("poemario")).thenReturn("");
+        var base = KitFixtures.delito();
+        var withNotes = new com.socialhub.brandkit.domain.KitContent(base.palette(), "Sobrio", base.templates());
+        when(kits.approved("el-delito")).thenReturn(java.util.Optional.of(new BrandKit(5L, "el-delito", 2, KitStatus.APPROVED,
+                withNotes, "{}", null, "t0", Instant.now(), Instant.now())));
+        assertThat(((JsonNode) handler.inputs(job("pieza:cierre")).get("approved_kit")).get("notes").asString()).isEqualTo("Sobrio");
+        var noNotes = new com.socialhub.brandkit.domain.KitContent(base.palette(), null, base.templates());
+        when(kits.approved("el-delito")).thenReturn(java.util.Optional.of(new BrandKit(5L, "el-delito", 2, KitStatus.APPROVED,
+                noNotes, "{}", null, "t0", Instant.now(), Instant.now())));
+        assertThat(((JsonNode) handler.inputs(job("pieza:cierre")).get("approved_kit")).has("notes")).isFalse();
+    }
 }

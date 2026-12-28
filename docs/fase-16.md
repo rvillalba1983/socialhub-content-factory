@@ -917,3 +917,12 @@ Sin matar y sin perseguir: `UncaughtExceptionLogger` L25 (el cierre real del ins
 | `FactoryRecommendations` | 106/117 (9 vivos y 2 sin cobertura de la medición completa) | 110/117 |
 
 Pruebas nuevas en `FactoryRecommendationsTest`: los cuatro textos del aviso de Instagram (hoy, mañana, en N días, caducada) y sus tres detalles; el aviso de publicaciones sin margen con una y con varias (también TikTok) y la frontera `scheduledAt == now`; y la lista de materiales que faltan con exactamente 5 títulos y con 7. Quedan 7 vivos, todos lambdas de filtro que no cambian el resultado observable (L112, L137, L138, L250, L361, L384, L413); se anotan como equivalentes y no se persiguen.
+
+### Bloque 8 · quinta tanda (28 dic)
+
+| Clase | Antes | Después |
+|---|---|---|
+| `AiAutoOrders` | 92/96 | 92/96 |
+| `BrandKitHandler` | 73/78 | 74/78 |
+
+`BrandKitHandler`: prueba de que el kit de referencia lleva `notes` solo si las tiene. `AiAutoOrders`: se copian a `AiAutoOrdersUnitTest` las pruebas de `cadenceSlots` y `firstWeek` (pasan), pero PIT sigue dando `cadenceSlots` y `firstWeek` como vivos (L213, L257), así que PIT no las asocia a esas pruebas y no se persigue. El resto de vivos son lambdas de filtro y fronteras de tamaño (512 KB) sin efecto observable; se anotan como equivalentes.
