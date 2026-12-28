@@ -41,4 +41,20 @@ class PowerShellAutostartTest {
         autostart.register();
         autostart.unregister();
     }
+
+    @Test
+    void evenInDesktopModeOnWindowsItIsNotSupportedWithoutSocialHubExe() {
+        String desktop = System.getProperty("socialhub.desktop");
+        String os = System.getProperty("os.name");
+        try {
+            System.setProperty("socialhub.desktop", "true");
+            System.setProperty("os.name", "Windows 11");
+            var autostart = new PowerShellAutostart();
+            assertThat(autostart.supported()).as("el programa en marcha no es SocialHub.exe").isFalse();
+            assertThat(autostart.exists()).isFalse();
+        } finally {
+            if (desktop == null) System.clearProperty("socialhub.desktop"); else System.setProperty("socialhub.desktop", desktop);
+            System.setProperty("os.name", os);
+        }
+    }
 }

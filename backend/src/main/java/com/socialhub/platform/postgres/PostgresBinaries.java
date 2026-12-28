@@ -158,7 +158,7 @@ public final class PostgresBinaries {
         }
     }
 
-    private static List<String> untar(Resource archive, Path target) throws IOException {
+    static List<String> untar(Resource archive, Path target) throws IOException {
         List<String> files = new ArrayList<>();
         try (InputStream raw = new BufferedInputStream(archive.getInputStream());
              XZCompressorInputStream xz = new XZCompressorInputStream(raw);
@@ -192,7 +192,7 @@ public final class PostgresBinaries {
         return files;
     }
 
-    private static Set<PosixFilePermission> permissions(int mode) {
+    static Set<PosixFilePermission> permissions(int mode) {
         Set<PosixFilePermission> perms = EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
         if ((mode & 0100) != 0) perms.add(PosixFilePermission.OWNER_EXECUTE);
         if ((mode & 0040) != 0) perms.add(PosixFilePermission.GROUP_READ);

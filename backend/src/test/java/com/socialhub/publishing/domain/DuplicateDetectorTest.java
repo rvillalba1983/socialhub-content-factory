@@ -110,4 +110,18 @@ class DuplicateDetectorTest {
                 DuplicateDetectorTest::brand);
         assertThat(inProduction).hasSize(1);
     }
+
+    @Test
+    void groupsComeOrderedByTheIdOfTheirFirstPublicationWhateverTheirReason() {
+        var groups = DuplicateDetector.find(List.of(
+                pub("y", "l1", Platform.INSTAGRAM, "Uno", "2026-11-25", "10:00", "x1", PublicationStatus.DRAFT),
+                pub("z", "l1", Platform.INSTAGRAM, "Uno", "2026-11-25", "11:00", "x2", PublicationStatus.DRAFT),
+                pub("a", "l1", Platform.INSTAGRAM, "Dos", "2026-11-25", "12:00", "igual", PublicationStatus.DRAFT),
+                pub("b", "l1", Platform.INSTAGRAM, "Tres", "2026-11-25", "12:00", "igual", PublicationStatus.DRAFT)),
+                DuplicateDetectorTest::brand);
+        assertThat(groups).hasSize(2);
+        assertThat(groups.get(0).publicationIds()).containsExactly("a", "b");
+        assertThat(groups.get(0).reason()).isEqualTo(DuplicateDetector.Reason.SAME_TIME_AND_TEXT);
+        assertThat(groups.get(1).publicationIds()).containsExactly("y", "z");
+    }
 }

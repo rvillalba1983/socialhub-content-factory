@@ -757,4 +757,33 @@ class AiAutoOrdersUnitTest {
         assertThat(transactionManager.rolledBack).isEqualTo(1);
         assertThat(transactionManager.committed).isZero();
     }
+
+    private static java.util.Optional<FirstWeek> firstWeekFrom(int day, int hour, LocalDate startsOn, LocalDate endsOn, String cadence) {
+        return AiAutoOrders.firstWeek(ZonedDateTime.of(2026, 11, day, hour, 0, 0, 0, MADRID), startsOn, endsOn, cadence, FixedMargin.SIX_HOURS);
+    }
+
+    @Test
+    void theCadenceIsReadFromFreeText() {
+        assertThat(AiAutoOrders.cadenceSlots("x/v a las 19:00")).containsExactlyInAnyOrder(
+                java.util.Map.entry(DayOfWeek.WEDNESDAY, LocalTime.of(19, 0)),
+                java.util.Map.entry(DayOfWeek.FRIDAY, LocalTime.of(19, 0)));
+        assertThat(AiAutoOrders.cadenceSlots("Posts L/X/V 19:00 · historias M/J 13:00")).hasSize(5);
+        assertThat(AiAutoOrders.cadenceSlots("dos veces por semana")).isEmpty();
+        assertThat(AiAutoOrders.cadenceSlots(null)).isEmpty();
+    }
+
+    @Test
+    void aFirstWindowThatStartsOnADayWithoutCadenceIsExtendedToTheFirstCadenceDateWithMargin() {
+        LocalDate week = LocalDate.of(2026, 11, 9), end = LocalDate.of(2026, 12, 31);
+        assertThat(firstWeekFrom(15, 10, LocalDate.of(2026, 11, 15), end, "x/v a las 19:00"))
+                .contains(new FirstWeek(week, LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 18)));
+        assertThat(firstWeekFrom(13, 2, LocalDate.of(2026, 11, 13), end, "x/v a las 19:00"))
+                .contains(new FirstWeek(week, LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 15)));
+        assertThat(firstWeekFrom(13, 10, LocalDate.of(2026, 11, 13), end, "x/v a las 19:00"))
+                .contains(new FirstWeek(week, LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 18)));
+        assertThat(firstWeekFrom(15, 10, LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 17), "x/v a las 19:00"))
+                .contains(new FirstWeek(week, LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 15)));
+        assertThat(firstWeekFrom(15, 10, LocalDate.of(2026, 11, 15), end, "a menudo"))
+                .contains(new FirstWeek(week, LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 15)));
+    }
 }

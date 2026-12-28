@@ -39,7 +39,7 @@ public final class DuplicateDetector {
 
     /**
      * @param brandOf marca de cada promoción (una promoción sin marca conocida se ignora)
-     * @return los grupos, ordenados por la hora de su primera publicación
+     * @return los grupos, ordenados por el id de su primera publicación
      */
     public static List<Group> find(Collection<Publication> publications, Function<String, String> brandOf) {
         record TitleKey(String brand, Platform platform, LocalDate day, String type, String title) {}

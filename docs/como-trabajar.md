@@ -47,12 +47,12 @@ Reglas:
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `backend.yml` | Cada PR con cambios en `backend/` | Pruebas en Windows (donde se usa SocialHub) y arranque real del jar. Si falla una prueba, anota la prueba y su error (se leen con `scripts/estado-pr.sh`) |
+| `backend.yml` | PR con cambios en `backend/` que no sean solo pruebas (`src/test/java`), y cada push a `main` | Pruebas en Windows (donde se usa SocialHub) y arranque real del jar. Si falla una prueba, anota la prueba y su error (se leen con `scripts/estado-pr.sh`) |
 | `frontend.yml` | Cada PR con cambios en `frontend/` o `contracts/` | Tipos de la API frente al contrato, pruebas y compilación |
 | `e2e.yml` | Cada PR con cambios en `e2e/`, `frontend/`, `backend/` o `contracts/` | Recorridos con navegador real (Playwright) sobre SocialHub arrancado de verdad, en Linux. Si falla, capturas y trazas como artefacto |
 | `mapa-codigo.yml` | Cada PR | Mapa 3D del código, enlazado en un comentario de la PR |
 | `diagramas.yml` | PR que cambia un `.d2` | Genera los SVG con D2 y los sube a la rama: no hace falta instalar D2 |
-| `mutacion.yml` | Cada PR con cambios en `backend/src` | PIT (pruebas de mutación) solo sobre las clases cambiadas, en Linux; informe HTML como artefacto. Informativo hasta que Raúl apruebe el umbral (variable `PIT_UMBRAL`) |
+| `mutacion.yml` | Cada PR con cambios en `backend/src` | PIT (pruebas de mutación) solo sobre las clases cambiadas (sin adaptadores web ni de persistencia), en Linux; si la PR solo cambia pruebas, ejecuta esas pruebas; informe HTML como artefacto. Informativo hasta que Raúl apruebe el umbral (variable `PIT_UMBRAL`) |
 | `mutacion-semanal.yml` | Lunes 03:00 UTC o a mano | PIT sobre todo el backend; informe como artefacto, sin bloquear |
 | `instaladores.yml` | A mano, o PR que lo cambia | `.msi` (y `.dmg` si se pide), instalado y probado en Windows |
 
@@ -69,6 +69,7 @@ Se pierde al reiniciar el contenedor; `scripts/entorno/preparar.sh` lo deja list
 - `/opt/jdk/npmp`: npm con el proxy de la sesión.
 - **Pruebas del backend:** `bash scripts/entorno/pruebas.sh 'ClaseTest,OtraTest'`. Imprime el resumen; el registro completo queda en `/tmp/socialhub-pruebas.txt`.
 - **Mutación (PIT), en local:** `cd backend && /opt/jdk/mvnu -Ppit-unitarias test-compile org.pitest:pitest-maven:mutationCoverage -Dpit.targetClasses='com.socialhub.production.domain.Task*'` y el informe en `backend/target/pit-reports/index.html`. Resumen por módulo: `python3 .github/scripts/resumen-mutacion.py backend/target/pit-reports/mutations.xml`. Si el entorno va justo de memoria, un minion puede morir (otros procesos en la máquina). En cada PR del bloque de pruebas se mide así, clase a clase, antes y después (decisión 122); una clase por ejecución da el número más limpio, y no se ejecutan pruebas a la vez que PIT.
+- **Mutación, antes y después de una o varias clases:** `bash scripts/entorno/pit-clase.sh 'com.socialhub.x.Clase1,com.socialhub.x.Clase2'` (unos 3 minutos por clase pequeña; `--sin-antes` si ya tienes el «antes»). Imprime la tabla para `docs/fase-16.md` y los supervivientes. En PR de solo pruebas, Windows no corre; las pruebas cambiadas se ejecutan en Linux (`mutacion.yml`) y Windows corre al mergear a `main` (decisión 140).
 - **Frontal:** en `frontend/`, `npm test` y `npm run build`. Nunca `npx tsc -b`, que deja `.js` dentro de `src/`.
 - **Tipos de la API:** `cd frontend/tools/openapi && /opt/jdk/npmp run generate`.
 - **Arranque real:**

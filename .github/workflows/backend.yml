@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    # Windows solo cuando la PR cambia algo que no son pruebas: una PR solo de pruebas las ejecuta en Linux
+    # (mutacion.yml) y Windows corre igualmente al llegar a main (decisión 140)
+    paths: ["backend/**", ".github/workflows/backend.yml", "!backend/src/test/java/**"]
   workflow_dispatch:
     inputs:
       otros_sistemas:

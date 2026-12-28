@@ -798,4 +798,58 @@ class FactoryRecommendationsTest {
         assertThat(row.title()).isEqualTo("Revisa el kit de Litoques");
         assertThat(row.target().screen()).isEqualTo(Screen.BRAND_KIT);
     }
+
+    private com.socialhub.factory.domain.Recommendation instagramNotice(boolean expired, int daysLeft, boolean systemKey) {
+        when(instagramOAuth.notice()).thenReturn(java.util.Optional.of(new com.socialhub.publishing.InstagramOAuth.Notice(expired, daysLeft, systemKey)));
+        return subject().compute().stream().filter(x -> x.kind() == Kind.INSTAGRAM_CONNECTION_EXPIRING).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theInstagramNoticeWordsEachSituationItsOwnWay() {
+        assertThat(instagramNotice(false, 0, false).title()).isEqualTo("La conexión con Instagram caduca hoy");
+        assertThat(instagramNotice(false, 1, false).title()).isEqualTo("La conexión con Instagram caduca mañana");
+        assertThat(instagramNotice(false, 2, false).title()).isEqualTo("La conexión con Instagram caduca en 2 días");
+        assertThat(instagramNotice(false, 3, false).detail()).isEqualTo("Pulsa «Renovar conexión» (un clic) antes de que caduque");
+        assertThat(instagramNotice(true, 0, false).detail())
+                .isEqualTo("Sin ella no se puede publicar por la API oficial: pulsa «Renovar conexión» (un clic)");
+        assertThat(instagramNotice(false, 3, true).detail())
+                .isEqualTo("Mientras no la renueves se usa la clave de usuario del sistema. Pulsa «Renovar conexión» (un clic)");
+        assertThat(instagramNotice(true, 0, true).title()).isEqualTo("La conexión con Instagram ha caducado");
+    }
+
+    private com.socialhub.factory.domain.Recommendation tooSoon(PublishingQueries.WithoutMargin... items) {
+        when(publishing.withoutMargin(now)).thenReturn(List.of(items));
+        return subject().compute().stream().filter(x -> x.kind() == Kind.PUBLICATION_TOO_SOON).findFirst().orElseThrow();
+    }
+
+    @Test
+    void severalPublicationsWithoutMarginShareOneRowThatNamesTheFirstAndAllTheirIds() {
+        var first = new PublishingQueries.WithoutMargin("lit-1", "p1", "Poema 1", madrid(11, 9, 14, 0), "INSTAGRAM");
+        var second = new PublishingQueries.WithoutMargin("lit-1", "p2", "Poema 2", madrid(11, 9, 15, 0), "INSTAGRAM");
+        var r = tooSoon(first, second);
+        assertThat(r.title()).startsWith("2 publicaciones de «").endsWith("» ya no dejan 6 horas de margen");
+        assertThat(r.detail()).startsWith("La primera, «Poema 1»: sale el 9 de nov a las 14:00 (faltan menos de 6 horas) y aún no está programada.");
+        assertThat(r.publicationIds()).containsExactly("p1", "p2");
+        var tiktok = new PublishingQueries.WithoutMargin("lit-1", "t1", "Vídeo 1", madrid(11, 9, 14, 0), "TIKTOK");
+        var tiktok2 = new PublishingQueries.WithoutMargin("lit-1", "t2", "Vídeo 2", madrid(11, 9, 15, 0), "TIKTOK");
+        assertThat(tooSoon(tiktok, tiktok2).title()).startsWith("2 publicaciones de TikTok de «");
+    }
+
+    @Test
+    void aPublicationScheduledForExactlyNowHasAlreadyPassedItsTime() {
+        var atNow = new PublishingQueries.WithoutMargin("lit-1", "p1", "Poema 1", now, "INSTAGRAM");
+        assertThat(tooSoon(atNow).detail()).startsWith("su hora (el 9 de nov a las 11:00) ya pasó y aún no está programada.");
+        var later = new PublishingQueries.WithoutMargin("lit-1", "p1", "Poema 1", now.plusSeconds(1), "INSTAGRAM");
+        assertThat(tooSoon(later).detail()).startsWith("sale el 9 de nov a las 11:00");
+    }
+
+    @Test
+    void theMissingMaterialTitleListsFiveAndCountsTheRest() {
+        when(missingMaterial.of("lit-1")).thenReturn(new com.socialhub.pieces.MissingMaterial.Report(true, 5, List.of("a", "b", "c", "d", "e"), null, ""));
+        var five = subject().compute().stream().filter(x -> x.kind() == Kind.MATERIAL_MISSING).findFirst().orElseThrow();
+        assertThat(five.title()).isEqualTo("Faltan imágenes o vídeos para: a, b, c, d, e");
+        when(missingMaterial.of("lit-1")).thenReturn(new com.socialhub.pieces.MissingMaterial.Report(true, 7, List.of("a", "b", "c", "d", "e", "f", "g"), null, ""));
+        var seven = subject().compute().stream().filter(x -> x.kind() == Kind.MATERIAL_MISSING).findFirst().orElseThrow();
+        assertThat(seven.title()).isEqualTo("Faltan imágenes o vídeos para: a, b, c, d, e y 2 más");
+    }
 }

@@ -1,10 +1,13 @@
 # Dependabot solo propone las subidas (una PR por grupo y semana); no se mergea nada solo.
+# PAUSADO hasta que acabe la fase 16 (decisión 139, Raúl, 21 dic 2026): `open-pull-requests-limit: 0` no abre PR de versiones
+# (las de seguridad siguen). Para reanudarlo, quita esa línea de cada bloque.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       acciones:
         patterns: ["*"]
@@ -12,6 +15,7 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       maven:
         patterns: ["*"]
@@ -23,6 +27,7 @@ updates:
       - /scripts/mapa-codigo
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       npm:
         patterns: ["*"]

@@ -406,9 +406,9 @@
           </dependency>
         </dependencies>
         <configuration>
-          <targetClasses>
-            <param>${pit.targetClasses}</param>
-          </targetClasses>
+          <!-- Una lista separada por comas (varias clases): como un único <param>, PIT la tomaba por un solo patrón y no
+               encontraba ninguna clase («No mutations found») -->
+          <targetClasses>${pit.targetClasses}</targetClasses>
           <targetTests>
             <param>com.socialhub.*</param>
           </targetTests>
@@ -421,6 +421,17 @@
                  mapeadores y los repositorios JPA. PIT solo mide pruebas unitarias (decisión 111); la lógica va en application y domain -->
             <param>*.adapter.in.web.*</param>
             <param>*.adapter.out.persistence.*</param>
+            <!-- Clases ligadas al entorno (decisión 142, Raúl 27 dic): solo se pueden ejercitar con un PostgreSQL, un escritorio
+                 o un PowerShell reales, que una prueba unitaria no levanta -->
+            <param>com.socialhub.demo.adapter.out.jdbc.JdbcDemoDatabase</param>
+            <param>com.socialhub.backup.adapter.out.postgres.PostgresArchive</param>
+            <param>com.socialhub.platform.desktop.Desktop*</param>
+            <param>com.socialhub.platform.postgres.EmbeddedPostgres*</param>
+            <param>com.socialhub.platform.postgres.PostgresBinaries*</param>
+            <param>com.socialhub.platform.postgres.DatabaseConfiguration*</param>
+            <param>com.socialhub.launcher.adapter.in.tray.TrayIconInstaller*</param>
+            <param>com.socialhub.launcher.adapter.out.tray.TrayBalloon*</param>
+            <param>com.socialhub.launcher.adapter.out.windows.PowerShellAutostart*</param>
           </excludedClasses>
           <mutationThreshold>${pit.threshold}</mutationThreshold>
           <threads>${pit.threads}</threads>
@@ -455,7 +466,18 @@
           <plugin>
             <groupId>org.pitest</groupId>
             <artifactId>pitest-maven</artifactId>
+            <dependencies>
+              <!-- Mutación incremental (decisión 140, OK de Raúl 21 dic): plugin gratuito de PIT (Apache 2.0) -->
+              <dependency>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-history-plugin</artifactId>
+                <version>0.0.1</version>
+              </dependency>
+            </dependencies>
             <configuration>
+              <!-- El historial solo vive en local (target/, que no se sube) -->
+              <historyInputFile>${project.build.directory}/pit-history/history.bin</historyInputFile>
+              <historyOutputFile>${project.build.directory}/pit-history/history.bin</historyOutputFile>
               <excludedTestClasses>
               <param>*.StartUpTest</param>
               <param>*.AiAutoRetryTest</param>
