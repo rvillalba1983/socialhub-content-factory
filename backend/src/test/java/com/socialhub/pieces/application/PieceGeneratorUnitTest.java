@@ -302,4 +302,59 @@ class PieceGeneratorUnitTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Pieza «x»");
         assertThat(drive.resolve("salida")).doesNotExist();
     }
+
+    private LoadedSpec load(String specJson) throws Exception {
+        Files.writeString(drive.resolve("spec.json"), specJson);
+        return reader.load(drive.resolve("spec.json").toString(), List.of(drive.toString()));
+    }
+
+    private static String reelWith(String extra) {
+        return """
+                {"piezas": [{"tipo": "reel", "nombre": "r", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"],
+                 "final": ["fin"], "publicacion": "p1" %s}]}
+                """.formatted(extra);
+    }
+
+    @Test
+    void aSpecMayHaveSixtyPiecesButNotSixtyOne() throws Exception {
+        String one = "{\"tipo\": \"comprimir\", \"nombre\": \"n%d\", \"video\": \"material/grande.mp4\"}";
+        for (int count : new int[] {60, 61}) {
+            StringBuilder json = new StringBuilder("{\"piezas\": [");
+            for (int i = 0; i < count; i++) json.append(i > 0 ? "," : "").append(one.formatted(i));
+            json.append("]}");
+            if (count == 60) assertThat(load(json.toString()).spec().piezas()).hasSize(60);
+            else assertThatThrownBy(() -> load(json.toString())).hasMessageContaining("máximo 60");
+        }
+    }
+
+    @Test
+    void anEmptySpecIsRejected() {
+        assertThatThrownBy(() -> load("{\"piezas\": []}")).hasMessageContaining("no tiene piezas");
+    }
+
+    @Test
+    void theSoundOfAPieceIsValidated() throws Exception {
+        assertThatThrownBy(() -> load(reelWith(", \"sonido\": {\"modo\": \"raro\"}"))).hasMessageContaining("sonido no válido");
+        assertThatThrownBy(() -> load(reelWith(", \"sonido\": {\"modo\": \"litoques_track\"}"))).hasMessageContaining("nombre del tema");
+        assertThatThrownBy(() -> load(reelWith(", \"sonido\": {\"modo\": \"network\"}, \"audio\": \"material/15 pua.m4a\"")))
+                .hasMessageContaining("usa solo uno");
+        String theme200 = "a".repeat(200), theme201 = "a".repeat(201);
+        assertThat(load(reelWith(", \"sonido\": {\"modo\": \"network\", \"tema\": \"" + theme200 + "\"}")).spec().piezas()).hasSize(1);
+        assertThatThrownBy(() -> load(reelWith(", \"sonido\": {\"modo\": \"network\", \"tema\": \"" + theme201 + "\"}")))
+                .hasMessageContaining("200 caracteres");
+        assertThat(load(reelWith(", \"sonido\": {\"modo\": \"none\"}")).spec().piezas()).hasSize(1);
+    }
+
+    @Test
+    void aSoundWithoutPublicationIsLoggedAndNotSaved() throws Exception {
+        List<String> log = new ArrayList<>();
+        generate("""
+                {"piezas": [{"tipo": "reel", "nombre": "r", "img": "material/page 46.png", "gancho": "Hola", "versos": ["v"],
+                 "final": ["fin"], "sonido": {"modo": "network"}}]}
+                """, log);
+        assertThat(log).anyMatch(l -> l.contains("el spec pide sonido pero la pieza no indica «publicacion»"));
+        log.clear();
+        generate(reelWith(", \"sonido\": {\"modo\": \"network\"}"), log);
+        assertThat(log).noneMatch(l -> l.contains("no indica «publicacion»"));
+    }
 }
