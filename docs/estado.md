@@ -26,7 +26,7 @@ Las fases 0 a 12 están hechas y en `main`:
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
 | 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **Cerrada en código y en `main`** (PR #120 a #184, 4 a 28 dic). Gateways HTTP unificados y PIT del backend **del 51 % al 94 %** (5.883 de 6.264 mutantes matados en la pasada completa del 28 dic). Ligadas al entorno, excluidas de PIT (decisión 142). Queda lo que da menos retorno: dibujo de `pieces` (`PieceGenerator` 70 %, `FallbackBackground`, `SvgTemplateRenderer`, `Drawing`); el resto de vivos son equivalentes anotados |
-| 17 · Pendientes técnicos tras Calidad II | `fase-17.md` | **En curso: bloques 1 y 2 hechos** (carrera de `SafeProcess.stop`; Dependabot reactivado, decisión 145). Quedan las 18 clases de `application` (decide Raúl) y, opcional, subir `pieces` en PIT |
+| 17 · Pendientes técnicos tras Calidad II | `fase-17.md` | **En curso: bloques 1 a 3 hechos** (carrera de `SafeProcess.stop`; Dependabot reactivado, decisión 145; las 18 clases de `application` se quedan, decisión 146). Queda, opcional, subir `pieces` en PIT |
 
 ## Fase 16 · Calidad II
 
@@ -34,7 +34,7 @@ Las fases 0 a 12 están hechas y en `main`:
 
 **Cómo retomar:** la fase 16 está cerrada. Si algún día se quiere subir `pieces`, medir en GitHub (el flujo `mutacion-semanal` se lanza a mano; `pit-clase.sh` pasa de 10 minutos con `PieceGenerator`, `Drawing` y `BatikSvgRasterizer`) y escribir las pruebas nuevas de `PieceGenerator` con clips, no con reels (cada reel tarda unos 13 s por mutante). Leer `docs/fase-16.md` y las decisiones 126 y 136 a 142.
 
-**Pendiente de Raúl:** nada bloquea. Borrar las ramas remotas ya fusionadas (lista en `docs/ramas-remotas-a-borrar.md`; el proxy no deja borrarlas desde aquí); decidir qué hacer con las 18 clases de `application` de `publishing` que implementan puertos raíz; PostgreSQL 19 queda fuera de la fase.
+**Pendiente de Raúl:** nada bloquea. Borrar las ramas remotas ya fusionadas (lista en `docs/ramas-remotas-a-borrar.md`; el proxy no deja borrarlas desde aquí); PostgreSQL 19 queda fuera de la fase.
 
 ## Fase 15 · Calidad
 
@@ -51,7 +51,7 @@ Las fases 0 a 12 están hechas y en `main`:
 - Un puerto secundario no declara tipos anidados (decisión 120): sus tipos son del dominio, con nombre propio.
 - Una interfaz del dominio que implementa código de fuera es puerto de salida y lleva `@SecondaryPort`; los puertos de salida del dominio los implementa `adapter.out` (decisión 121).
 
-**Pendiente de Raúl:** nada bloquea. Decidido el 4 dic: sin umbral de PIT pero con mejora en cada tarea hasta cerca del 100 % (126) y gateways HTTP unificados (127); el plan está en `docs/fase-16.md` (se trabaja en una conversación nueva, una fase por conversación). Sigue sin decidir: las 18 clases de `application` que implementan puertos raíz (nota del bloque 2 de la fase 15). Dependabot empezará a abrir PR semanales de versiones: cada una pasa por la CI y el mismo proceso.
+**Pendiente de Raúl:** nada bloquea. Decidido el 4 dic: sin umbral de PIT pero con mejora en cada tarea hasta cerca del 100 % (126) y gateways HTTP unificados (127); el plan está en `docs/fase-16.md` (se trabaja en una conversación nueva, una fase por conversación). Las 18 clases de `application` que implementan puertos raíz se quedan donde están (decisión 146). Dependabot empezará a abrir PR semanales de versiones: cada una pasa por la CI y el mismo proceso.
 
 ## Fase 12: cerrada en código
 
