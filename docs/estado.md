@@ -26,7 +26,7 @@ Las fases 0 a 12 están hechas y en `main`:
 | 14 | `fase-14.md` | Fusionada en la 13 (solo queda un aviso) |
 | 15 · Calidad: arquitectura, pruebas y código | `fase-15.md` | **Cerrada en código y en `main`** (PR #103 a #114, 2 a 4 dic). Medición fiable de PIT, arquitectura (28 reglas de ArchUnit con 24 sondas, fugas de tipos anidados cerradas), pruebas puras de la lógica de negocio, limpieza de código sin usar y actualización de la CI. **PIT global del backend: del 31 % al 51 %** (3595 de 7055 mutantes matados); producción 90 %, publicación 59 % |
 | 16 · Calidad II: gateways unificados y PIT hacia el 100 % | `fase-16.md` | **Cerrada en código y en `main`** (PR #120 a #184, 4 a 28 dic). Gateways HTTP unificados y PIT del backend **del 51 % al 94 %** (5.883 de 6.264 mutantes matados en la pasada completa del 28 dic). Ligadas al entorno, excluidas de PIT (decisión 142). Queda lo que da menos retorno: dibujo de `pieces` (`PieceGenerator` 70 %, `FallbackBackground`, `SvgTemplateRenderer`, `Drawing`); el resto de vivos son equivalentes anotados |
-| 17 · Pendientes técnicos tras Calidad II | `fase-17.md` | **En curso: bloque 1 hecho** (carrera de `SafeProcess.stop`). Quedan Dependabot y las 18 clases de `application` (decide Raúl) y, opcional, subir `pieces` en PIT |
+| 17 · Pendientes técnicos tras Calidad II | `fase-17.md` | **En curso: bloques 1 y 2 hechos** (carrera de `SafeProcess.stop`; Dependabot reactivado, decisión 145). Quedan las 18 clases de `application` (decide Raúl) y, opcional, subir `pieces` en PIT |
 
 ## Fase 16 · Calidad II
 

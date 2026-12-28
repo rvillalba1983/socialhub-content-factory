@@ -1,24 +1,25 @@
-# Dependabot solo propone las subidas (una PR por grupo y semana); no se mergea nada solo.
-# PAUSADO hasta que acabe la fase 16 (decisión 139, Raúl, 21 dic 2026): `open-pull-requests-limit: 0` no abre PR de versiones
-# (las de seguridad siguen). Para reanudarlo, quita esa línea de cada bloque.
+# Dependabot solo propone las subidas (una PR por grupo y mes); no se mergea nada solo. Decisión 145 (Raúl, 28 dic 2026).
+# Los filtros usan `update-types` para que solo afecten a las subidas de versión: las PR de seguridad siguen llegando.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+      interval: monthly
     groups:
       acciones:
         patterns: ["*"]
   - package-ecosystem: maven
     directory: /backend
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+      interval: monthly
     groups:
       maven:
         patterns: ["*"]
+    ignore:
+      # PostgreSQL 19 necesita pg_upgrade y una decisión de Raúl; las menores de la 18 sí entran
+      - dependency-name: "io.zonky.test.postgres:*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directories:
       - /frontend
@@ -26,8 +27,14 @@ updates:
       - /e2e
       - /scripts/mapa-codigo
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+      interval: monthly
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # openapi-typescript no admite TypeScript 7: frontend/tools/openapi se queda en la 5 (el frontal ya usa la 7)
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Las versiones nuevas de three rompen el mapa 3D
+      - dependency-name: "three"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]

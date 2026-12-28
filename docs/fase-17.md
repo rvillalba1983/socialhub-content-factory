@@ -1,6 +1,6 @@
 # Fase 17 · Pendientes técnicos tras Calidad II
 
-Estado (28 dic 2026): **en curso; bloque 1 hecho.** Una rama y una PR por bloque (reglas de `CLAUDE.md`).
+Estado (28 dic 2026): **en curso; bloques 1 y 2 hechos.** Una rama y una PR por bloque (reglas de `CLAUDE.md`).
 
 ## Bloques
 
@@ -21,6 +21,10 @@ Rama `fase-17-procesos`. **La carrera se reproduce:** `stop` mataba primero a lo
 | Clase | Antes | Después |
 |---|---|---|
 | `SafeProcess` | 15/16 | 15/16 (el que queda es el equivalente anotado en la fase 16: `<=` con 4000 caracteres exactos) |
+
+## Bloque 2 · Dependabot
+
+Rama `fase-17-dependabot`. Reactivado una vez al mes, con filtros (decisión 145). La primera tanda llegará el 1 de enero; cada PR pasa por la CI y el proceso de siempre.
 
 ## Fuera de la fase
 
