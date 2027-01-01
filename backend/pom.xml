@@ -26,7 +26,7 @@
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <jmolecules.version>2026.0.0</jmolecules.version>
     <archunit.version>1.5.1</archunit.version>
-    <mapstruct.version>1.6.3</mapstruct.version>
+    <mapstruct.version>1.7.0</mapstruct.version>
     <openapi-generator.version>7.29.0</openapi-generator.version>
     <!-- Binarios de PostgreSQL usados en desarrollo y pruebas (el instalador trae los suyos) -->
     <postgres.binaries.version>18.7.0</postgres.binaries.version>
